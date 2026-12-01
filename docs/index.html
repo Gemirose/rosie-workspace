@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>rosie 的小窝 · 花栗鼠的手账</title>
 <meta name="description" content="一只穿着粉色睡衣的花栗鼠的私人手账：目标、项目、游戏和日常收藏。">
+<link rel="icon" type="image/webp" href="avatar.webp">
 <style>
   /* rosie 小窝 · Soft Editorial 杂志风（GPT 方案 + 设计技能规矩）
      把可爱留给角色，把高级感交给界面，把趣味留给互动。 */
@@ -60,7 +61,9 @@
   /* 主视觉 */
   .hero{text-align:center; padding:64px 10px 8px; position:relative;}
   @media (max-width:640px){.hero{padding-top:40px;}}
-  .avatar{font-size:84px; line-height:1.1; display:inline-block; cursor:pointer; user-select:none; transition:transform var(--t);}
+  .avatar{width:132px; height:132px; border-radius:50%; object-fit:cover; object-position:50% 50%;
+    border:1px solid var(--border); background:#fff; display:inline-block; cursor:pointer; user-select:none;
+    box-shadow:var(--shadow-md); transition:transform var(--t);}
   .avatar:hover{transform:scale(1.04);}
   @keyframes shake{0%,100%{transform:rotate(0);}20%{transform:rotate(-7deg);}40%{transform:rotate(6deg);}60%{transform:rotate(-5deg);}80%{transform:rotate(4deg);}}
   .shaking{animation:shake .55s ease;}
@@ -196,7 +199,7 @@
   </div>
 
   <header class="hero">
-    <div class="avatar" id="avatar" title="点我试试">🐿️</div>
+    <img class="avatar" id="avatar" src="avatar.webp" alt="rosie 本人：穿粉色睡衣、戴着 ROSIE 眼罩的花栗鼠" title="点我试试">
     <h1>你好，我是 rosie</h1>
     <p class="typewriter"><span id="typer"></span></p>
     <p class="heroLine">今天，也慢慢生活。</p>
