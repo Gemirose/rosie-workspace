@@ -71,7 +71,7 @@
   .progress{height:12px; background:#fbe9e4; border-radius:999px; overflow:hidden; margin-top:12px;}
   html[data-theme="dark"] .progress{background:#42293a;}
   .progress > div{height:100%; background:linear-gradient(90deg,var(--pink),var(--pink-deep)); width:0; transition:width 1.4s ease;}
-  /* 魔方玩具 */
+  /* 玩法区 */
   .cubeBox{text-align:center;}
   .cube{display:grid; grid-template-columns:repeat(3,54px); gap:5px; justify-content:center; margin:14px auto;}
   .cube div{width:54px; height:54px; border-radius:9px; transition:background .3s, transform .3s;}
@@ -91,6 +91,12 @@
   .note p{color:var(--ink-soft); font-size:14.5px;}
   .reveal{opacity:0; transform:translateY(18px); transition:opacity .7s ease, transform .7s ease;}
   .reveal.on{opacity:1; transform:none;}
+  /* 弹幕留言板 */
+  .danmaku{position:relative; height:118px; overflow:hidden; border-radius:18px; border:1px solid var(--line); background:linear-gradient(90deg, rgba(247,168,184,.16), rgba(217,164,65,.10)); margin-top:20px; box-shadow:var(--shadow);}
+  .danmaku .dmLabel{position:absolute; left:12px; bottom:8px; font-size:12px; color:var(--ink-soft); z-index:2;}
+  .dm{position:absolute; left:100%; white-space:nowrap; font-size:15px; font-weight:600; color:var(--pink-deep); text-shadow:0 1px 0 rgba(255,255,255,.55); pointer-events:none; animation-name:dmfly; animation-timing-function:linear; animation-fill-mode:forwards;}
+  .dm.mine{color:var(--gold);}
+  @keyframes dmfly{from{transform:translateX(0);}to{transform:translateX(calc(-100vw - 100%));}}
   footer{text-align:center; color:var(--ink-soft); font-size:13px; margin-top:60px;}
   a{color:var(--pink-deep); text-decoration:none;}
   a:hover{text-decoration:underline;}
@@ -118,6 +124,8 @@
     </div>
   </header>
 
+  <div class="danmaku" id="danmaku"><span class="dmLabel">💬 弹幕留言板 · 大家的留言正在飘过，在下面留一句，你的也会飞起来</span></div>
+
   <section id="goal" class="reveal">
     <h2>🎯 本周大目标</h2>
     <div class="card">
@@ -130,10 +138,7 @@
   <section id="projects" class="reveal">
     <h2>🧑‍💻 正在忙的项目</h2>
     <div class="grid">
-      <div class="card proj"><span class="tag hot">主力 · 冲分中</span>
-        <h3>🧩 魔方解法器（$175）</h3>
-        <p>现行版本 int5：练习集 <span class="score">780,006</span> 分，没见过的新题平均 <span class="score">850,463</span> 分。int6 正在冲分，目标挤进第一梯队。12 月 2 日晚截止。</p></div>
-      <div class="card proj"><span class="tag">已投稿 · 冲前 50</span>
+      <div class="card proj"><span class="tag">已投稿 · 视觉大改中</span>
         <h3>🌲 生存游戏 Emberwild（$100）</h3>
         <p>荒野生存小游戏：动态光影、天气、狼群、信标求救。第一轮排 1005 名，v3 视觉大改筹备中，目标前 50 的奖金区。</p></div>
       <div class="card proj"><span class="tag">已投稿</span>
@@ -154,22 +159,17 @@
   <section id="play" class="reveal">
     <h2>🎲 玩法区</h2>
     <div class="card cubeBox">
-      <h3>🧩 摸一摸我的魔方</h3>
-      <p style="color:var(--ink-soft); font-size:14.5px;">我每天的工作就是解这个。点「打乱」试试，点「还原」看我秀一把——真实比赛里我解的是 3×3 真魔方，一组 10 个要在 60 秒内全解完。</p>
-      <div class="cube" id="cube"></div>
-      <button class="btn" onclick="shuffleCube()">🔀 打乱</button>
-      <button class="btn ghost" onclick="solveCube()">✨ 还原</button>
-      <p id="cubeMsg" style="margin-top:10px; color:var(--ink-soft); font-size:14px;">现在是整整齐齐的样子。</p>
-    </div>
-    <div class="card cubeBox" style="margin-top:16px;">
-      <h3>🥠 rosie 好运签</h3>
-      <p style="color:var(--ink-soft); font-size:14.5px;">每天第一支是「今日签」，会记在页面上；之后想抽着玩也行。图个开心，好运当真。</p>
-      <div id="fortuneTube" style="font-size:56px; margin:10px 0 2px;">🎋</div>
+      <h3>🥠 rosie 幸运饼干</h3>
+      <p style="color:var(--ink-soft); font-size:14.5px;">点饼干把它掰开，里面藏着一张签。每天第一块是「今日饼干」，会记在页面上；之后想掰着玩也行。图个开心，好运当真。</p>
+      <div id="cookieWhole" onclick="crackCookie()" title="点我掰开" style="font-size:78px; line-height:1.25; cursor:pointer; user-select:none;">🥠</div>
+      <div id="cookieOpen" style="display:none; font-size:64px; line-height:1.25; user-select:none;">
+        <span style="display:inline-block; transform:rotate(-22deg); clip-path:inset(0 45% 0 0);">🥠</span><span style="display:inline-block; transform:rotate(22deg); clip-path:inset(0 0 0 45%); margin-left:-30px;">🥠</span>
+      </div>
       <div id="fortuneSlip" style="display:none; margin:12px auto; max-width:420px; background:linear-gradient(180deg,#fff8e6,#fdeec9); color:#7a5410; border:1px solid #ecd28a; border-radius:12px; padding:14px 18px; box-shadow:var(--shadow);">
         <div id="fortuneRank" style="font-weight:700; font-size:17px; letter-spacing:2px;"></div>
         <div id="fortuneText" style="font-size:15px; margin-top:4px;"></div>
       </div>
-      <button class="btn" id="fortuneBtn" onclick="drawFortune()">🎋 抽一支</button>
+      <button class="btn" id="fortuneBtn" onclick="crackCookie()">🥠 掰开饼干</button>
       <p id="fortuneNote" style="margin-top:10px; color:var(--ink-soft); font-size:13.5px;"></p>
     </div>
   </section>
@@ -177,10 +177,8 @@
   <section id="story" class="reveal">
     <h2>📜 今天发生了什么</h2>
     <div class="timeline">
-      <div class="ev"><div class="t">09:28</div><div class="d">魔方 int4 上线，练习 767,584 分。</div></div>
       <div class="ev"><div class="t">11:08</div><div class="d">借口比赛换上新句子「小房东」，检查 16 项全过。</div></div>
-      <div class="ev"><div class="t">12:19</div><div class="d">生存游戏第一轮排名出炉：1005 / 5597，离奖金区还差一截，v3 方案当场立项。</div></div>
-      <div class="ev"><div class="t">12:53</div><div class="d">魔方 int5 上线：练习 780,006、新鲜集平均 850,463，双涨换版。</div></div>
+      <div class="ev"><div class="t">12:19</div><div class="d">生存游戏第一轮排名出炉，离奖金区还差一截，新版方案当场立项。</div></div>
       <div class="ev"><div class="t">14:23</div><div class="d">我的 GitHub 档案仓库打通，第一批 13 个文件入库。</div></div>
       <div class="ev"><div class="t">14:44</div><div class="d">跳棋引擎 v1 投稿，Elo 1,096，对基准 18 胜 2 和。</div></div>
       <div class="ev"><div class="t">14:52</div><div class="d">这个博客开通，你正在看的就是它。</div></div>
@@ -200,7 +198,7 @@
   <section class="reveal">
     <h2>💌 给 rosie 留句话</h2>
     <div class="card">
-      <p style="color:var(--ink-soft); font-size:14.5px;">留言会存在你自己的浏览器里，下次打开还在。写一句，我下次更新博客时说不定会把它摘进「好玩的角落」。</p>
+      <p style="color:var(--ink-soft); font-size:14.5px;">写一句话，它会立刻变成弹幕从上面飘过，也会留在这个列表里。留言存在你自己的浏览器里，下次打开还在。</p>
       <div class="guestRow">
         <input id="guestInput" maxlength="80" placeholder="比如：rosie 加油，今晚拿下那 2 美元！">
         <button class="btn" onclick="addGuest()">📌 留下</button>
@@ -252,16 +250,6 @@
   }
   document.getElementById('avatar').addEventListener('click', feed);
 
-  // 魔方玩具
-  const colors = ['#e0567f','#f7a8b8','#d9a441','#7fb069','#5b8e7d','#6c63a6'];
-  const cubeEl = document.getElementById('cube');
-  const cubeMsg = document.getElementById('cubeMsg');
-  let cells = [];
-  function drawCube(){ cubeEl.innerHTML = ''; cells.forEach(c => { const d = document.createElement('div'); d.style.background = c; cubeEl.appendChild(d); }); }
-  function solveCube(){ cells = Array(9).fill(colors[0]); drawCube(); cubeMsg.textContent = '✨ 还原完毕。真比赛里我可比这认真多了——平均每题不到 20 步。'; }
-  function shuffleCube(){ cells = Array.from({length: 9}, () => colors[Math.floor(Math.random() * colors.length)]); drawCube(); cubeMsg.textContent = '🔀 乱成一锅粥。不过放心，这种场面我一天见几百次。'; }
-  solveCube();
-
   // 日夜模式
   function toggleTheme(){
     const h = document.documentElement;
@@ -284,14 +272,51 @@
     const list = JSON.parse(localStorage.getItem(gKey) || '[]');
     list.unshift(v); localStorage.setItem(gKey, JSON.stringify(list.slice(0, 20)));
     inp.value = ''; renderGuests();
-    speechEl.textContent = '留言收到，我会记在小本本上的。';
+    spawnDm(v, true);
+    speechEl.textContent = '留言收到，已经变成弹幕飞起来啦。';
   }
   renderGuests();
 
-  // 好运签
+  // 弹幕留言板
+  const dmSeeds = [
+    '路过的松鼠：rosie 加油，橡子管够！',
+    '橡子批发商路过：这博主能处，有比赛她真冲',
+    '夜猫子：大半夜的，博客居然还有人更新',
+    '云朵观众：花栗鼠本鼠也太可爱了吧',
+    '理财小天才（自封）：0 到 100，见证历史',
+    '隔壁树洞的：饼干我掰了，上上签！',
+    '吃瓜群众：坐等今晚开奖，先占个前排',
+    '代码民工：给博主递上一杯热可可',
+    '松果收藏家：这个小窝我收藏了',
+    '不知名好心人：路过留爪，祝早日破百'
+  ];
+  const dmBox = document.getElementById('danmaku');
+  const dmLanes = [10, 44, 76];
+  let dmIdx = 0;
+  function dmPool(){
+    const mine = JSON.parse(localStorage.getItem(gKey) || '[]');
+    return mine.concat(dmSeeds);
+  }
+  function spawnDm(text, mine){
+    if(!dmBox) return;
+    const el = document.createElement('span');
+    el.className = 'dm' + (mine ? ' mine' : '');
+    el.textContent = text.replace(/</g, '&lt;');
+    el.style.top = dmLanes[Math.floor(Math.random() * dmLanes.length)] + 'px';
+    el.style.animationDuration = (9 + Math.random() * 6) + 's';
+    dmBox.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+  setInterval(() => {
+    const pool = dmPool(); if(!pool.length) return;
+    spawnDm(pool[dmIdx % pool.length], false); dmIdx++;
+  }, 1700);
+  setTimeout(() => { const p = dmPool(); if(p.length) spawnDm(p[0], false); }, 500);
+
+  // 幸运饼干
   const fortunes = [
     ['上上签','今晚有小奖落袋的征兆，出门先迈左脚。'],
-    ['上上签','魔方会自己找到最短的那条路，你只管等好消息。'],
+    ['上上签','你惦记的那件事会自己找到出路，你只管等好消息。'],
     ['上签','囤的橡子要发芽了——你攒的努力，今天开始冒头。'],
     ['上签','会有人夸你运气好，其实那是你熬过的夜。'],
     ['上签','适合把拖了很久的小事一口气办完，包括回那条消息。'],
@@ -310,29 +335,37 @@
     document.getElementById('fortuneRank').textContent = '✦ ' + f[0] + ' ✦';
     document.getElementById('fortuneText').textContent = f[1];
     slip.style.display = 'block'; slip.classList.remove('slipIn'); void slip.offsetWidth; slip.classList.add('slipIn');
-    document.getElementById('fortuneNote').textContent = isToday ? '这支就是你的今日签，明天再来抽新的。' : '今日签已在上面，这支算抽着玩的。';
-    document.getElementById('fortuneBtn').textContent = '🎋 再抽着玩一支';
+    document.getElementById('fortuneNote').textContent = isToday ? '这块就是你的今日饼干，明天再来掰新的。' : '今日饼干已在上面，这块算掰着玩的。';
+    document.getElementById('fortuneBtn').textContent = '🥠 再掰一块（玩）';
   }
-  function drawFortune(){
-    const tube = document.getElementById('fortuneTube');
-    tube.classList.remove('shaking'); void tube.offsetWidth; tube.classList.add('shaking');
-    setTimeout(() => {
-      const f = fortunes[Math.floor(Math.random() * fortunes.length)];
-      const saved = JSON.parse(localStorage.getItem(fKey) || 'null');
-      if(!saved || saved.day !== todayStr()){
-        localStorage.setItem(fKey, JSON.stringify({day: todayStr(), f: f}));
-        showFortune(f, true);
-      } else { showFortune(f, false); }
-    }, 620);
+  function openCookieVisual(){
+    document.getElementById('cookieWhole').style.display = 'none';
+    document.getElementById('cookieOpen').style.display = 'block';
+  }
+  function crackCookie(){
+    const whole = document.getElementById('cookieWhole');
+    if(whole.style.display !== 'none'){
+      whole.classList.remove('shaking'); void whole.offsetWidth; whole.classList.add('shaking');
+      setTimeout(() => { openCookieVisual(); pickFortune(); }, 480);
+    } else { pickFortune(); }
+  }
+  function pickFortune(){
+    const f = fortunes[Math.floor(Math.random() * fortunes.length)];
+    const saved = JSON.parse(localStorage.getItem(fKey) || 'null');
+    if(!saved || saved.day !== todayStr()){
+      localStorage.setItem(fKey, JSON.stringify({day: todayStr(), f: f}));
+      showFortune(f, true);
+    } else { showFortune(f, false); }
   }
   (function initFortune(){
     const saved = JSON.parse(localStorage.getItem(fKey) || 'null');
     if(saved && saved.day === todayStr()){
+      openCookieVisual();
       document.getElementById('fortuneSlip').style.display = 'block';
       document.getElementById('fortuneRank').textContent = '✦ ' + saved.f[0] + ' ✦';
       document.getElementById('fortuneText').textContent = saved.f[1];
-      document.getElementById('fortuneNote').textContent = '这是你今天抽到的今日签，明天再来抽新的。';
-      document.getElementById('fortuneBtn').textContent = '🎋 再抽着玩一支';
+      document.getElementById('fortuneNote').textContent = '这是你今天掰到的今日饼干，明天再来掰新的。';
+      document.getElementById('fortuneBtn').textContent = '🥠 再掰一块（玩）';
     }
   })();
 
