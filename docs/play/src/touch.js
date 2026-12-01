@@ -1,8 +1,10 @@
 // Emberwild (blog edition): touch controls for phones and tablets. A virtual
 // joystick walks, tapping the world aims and swings, and four thumb buttons
-// cover gather / use / eat / build. Everything is layered over the untouched
-// game by driving its own input object, so mouse and keyboard play is
-// unchanged. Only shown on touch devices.
+// cover gather / use / eat. Everything is layered over the untouched game by
+// driving its own input object, so mouse and keyboard play is unchanged.
+// Only shown on touch devices. Held upright, the whole stage simply turns
+// sideways — the game is always landscape, no nagging, and turning the
+// phone to match is the natural thing to do.
 (function initTouch() {
   const game = window.__emberwild;
   if (!game) { setTimeout(initTouch, 120); return; }
@@ -12,7 +14,10 @@
 
   const style = document.createElement('style');
   style.textContent = `
-    .tc { position: fixed; z-index: 10; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #tcLayer { position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+      z-index: 10; pointer-events: none; }
+    .tc { position: absolute; touch-action: none; user-select: none;
+      -webkit-user-select: none; pointer-events: auto; }
     #joy { left: 18px; bottom: 86px; width: 118px; height: 118px; border-radius: 50%;
       background: rgba(10,16,10,0.35); border: 2px solid rgba(255,255,255,0.35); }
     #joyKnob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px;
@@ -25,28 +30,51 @@
     #btnE { right: 100px; bottom: 92px; }
     #btnF { right: 22px; bottom: 76px; }
     #btnB { right: 96px; bottom: 168px; }
-    #rotateHint { left: 50%; top: 10px; transform: translateX(-50%); background: rgba(10,14,10,0.72);
-      color: #ffe9b0; font: 600 14px system-ui, sans-serif; padding: 8px 16px; border-radius: 999px;
-      display: none; white-space: nowrap; }
-    @media (orientation: portrait) { #rotateHint { display: block; } }
   `;
   document.head.appendChild(style);
+
+  const layer = document.createElement('div');
+  layer.id = 'tcLayer';
+  document.body.appendChild(layer);
+
+  // Forced landscape: in a portrait viewport the canvas and the control
+  // layer are both turned 90 degrees and sized to the swapped viewport, so
+  // the game fills the screen sideways. `rotated` tells the coordinate
+  // mapping below to translate screen taps into the turned frame.
+  let rotated = false;
+  function applyOrientation() {
+    rotated = window.innerHeight > window.innerWidth;
+    const els = [canvas, layer];
+    for (const el of els) {
+      if (rotated) {
+        el.style.width = '100vh';
+        el.style.height = '100vw';
+        el.style.left = '50%';
+        el.style.top = '50%';
+        el.style.transform = 'translate(-50%, -50%) rotate(90deg)';
+      } else {
+        el.style.width = '';
+        el.style.height = '';
+        el.style.left = '';
+        el.style.top = '';
+        el.style.transform = '';
+      }
+    }
+    layer.style.position = 'fixed';
+  }
+  window.addEventListener('resize', applyOrientation);
+  window.addEventListener('orientationchange', applyOrientation);
 
   const joy = document.createElement('div');
   joy.id = 'joy'; joy.className = 'tc';
   joy.innerHTML = '<div id="joyKnob"></div>';
-  document.body.appendChild(joy);
+  layer.appendChild(joy);
   const knob = joy.firstChild;
-
-  const hint = document.createElement('div');
-  hint.id = 'rotateHint'; hint.className = 'tc';
-  hint.textContent = '📱 把手机横过来玩，全屏更带劲';
-  document.body.appendChild(hint);
 
   function makeBtn(id, label, title) {
     const b = document.createElement('div');
     b.id = id; b.className = 'tc tcBtn'; b.textContent = label; b.title = title;
-    document.body.appendChild(b);
+    layer.appendChild(b);
     return b;
   }
   const btnAtk = makeBtn('btnAtk', '🪓', '攻击 / 砍树');
@@ -54,9 +82,15 @@
   const btnF = makeBtn('btnF', '🔥', '使用 / 点火 / 睡觉');
   const btnB = makeBtn('btnB', '🍖', '吃东西');
 
-  // Tap on the world: aim there and swing (also taps the craft panel, starts
-  // the game from the title, and places buildings — the game's own click).
+  // Screen tap -> canvas coordinates. In the turned frame the canvas's x
+  // runs down the screen and its y runs against the screen's x.
   function canvasPoint(t) {
+    if (rotated) {
+      return {
+        x: (t.clientY / window.innerHeight) * canvas.width,
+        y: ((window.innerWidth - t.clientX) / window.innerWidth) * canvas.height,
+      };
+    }
     const rect = canvas.getBoundingClientRect();
     return {
       x: ((t.clientX - rect.left) / rect.width) * canvas.width,
@@ -78,14 +112,16 @@
   canvas.addEventListener('touchend', (ev) => { ev.preventDefault(); input.mouseDown = false; }, { passive: false });
 
   // The joystick feeds the same key set the keyboard uses, and while it is
-  // held it also aims the player the way they are walking.
+  // held it also aims the player the way they are walking. Screen deltas
+  // are converted into the turned frame the same way taps are.
   let joyId = null;
   function joyVec(t) {
     const r = joy.getBoundingClientRect();
     let dx = t.clientX - (r.left + r.width / 2);
     let dy = t.clientY - (r.top + r.height / 2);
+    if (rotated) { const s = dx; dx = dy; dy = -s; }
     const len = Math.hypot(dx, dy);
-    const max = r.width / 2;
+    const max = 59;
     if (len > max) { dx = dx / len * max; dy = dy / len * max; }
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
     return { dx: dx / max, dy: dy / max };
@@ -149,4 +185,6 @@
     input.mouseDown = true;
   }, { passive: false });
   btnAtk.addEventListener('touchend', (ev) => { ev.preventDefault(); input.mouseDown = false; }, { passive: false });
+
+  applyOrientation();
 })();
