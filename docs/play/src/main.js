@@ -1,5 +1,15 @@
 // Emberwild: the game loop and the state machine. Title → playing → paused → game over
 // or rescued. This file wires input, world, entities, crafting and rendering together.
+//
+// The eight systems, one file each:
+//   config.js    — every tuning number, the palette, the recipes, the day script
+//   world.js     — the island: terrain, weather, fire, the day/night clock
+//   entities.js  — the player and the wolves (the PredatorAI state machine)
+//   craft.js     — gathering, eating, building, sleeping: verbs on the world
+//   director.js  — SurvivalDirector: each day's weather, threat and objective
+//   particles.js — embers, smoke, rain splashes, floating text
+//   render.js    — everything the eye sees, incl. the LightingRenderer
+//   shots.js     — staged scenes for the four story screenshots
 import { VIEW_W, VIEW_H, WORLD_W, WORLD_H, WIN_DAY, WOLF_DAMAGE, WOLF_SPAWN_PER_NIGHT, WOLF_SPAWN_EXTRA_PER_DAY, RECIPES } from './config.js';
 import { clamp, makeRng, range } from './random.js';
 import { createInput } from './input.js';

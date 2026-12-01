@@ -131,6 +131,7 @@ export function applyShot(game, name, seed) {
     world.day = 5;
     world.dayTime = 0.72;
     setWeather(world, 'storm', 1);
+    world.wet = 1; // the ground is already soaked through — puddles mirror the lightning
     world.stormHold = true;
     world.lightningT = 0.8;
     world.lightningTimer = 0.5;
@@ -153,12 +154,17 @@ export function applyShot(game, name, seed) {
     world.shelters.push({ kind: 'shelter', x: player.x - 190, y: player.y + 90 });
     world.chests.push({ kind: 'chest', x: player.x + 170, y: player.y - 40, store: { wood: 6 } });
     world.spikes.push({ kind: 'spikes', x: player.x + 40, y: player.y - 170, armed: true, hits: 0 });
-    const spots = [placeNear(350, -190), placeNear(380, 150), placeNear(-330, -230), placeNear(-90, 360)];
+    // The pack presses closer than in earlier cuts — three pacing the beacon's
+    // glow and a fourth already committed, mid-lunge through the rain.
+    const spots = [placeNear(265, -150), placeNear(285, 110), placeNear(-250, -175)];
     game.wolves = spots.map((s) => {
       const w = createWolf(s.x, s.y);
       w.state = 'track';
       return w;
     });
+    const lunger = createWolf(player.x + 120, player.y + 205);
+    lunger.state = 'attack';
+    game.wolves.push(lunger);
     player.facing = -0.4;
     announce(game);
     frame(game);

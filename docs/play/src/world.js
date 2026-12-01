@@ -21,6 +21,7 @@ export function createWorld(seed) {
     tufts: [],
     decor: [], // pebbles, fallen leaves, moss patches, branches, shoreline shells
     foam: [], // precomputed shoreline points where waves break white
+    puddles: [], // fixed low spots that hold rainwater once the ground is wet
     campfires: [],
     shelters: [],
     spikes: [],
@@ -34,6 +35,7 @@ export function createWorld(seed) {
     lightningTimer: 4,
     stormHold: false, // screenshot staging: hold a flash (a real storm state, frozen)
     rain: 0, // derived mirror of the weather for the renderer: intensity when raining
+    wet: 0, // how soaked the ground is, 0..1 — another renderer mirror, trails the rain
     rainTimer: 0,
     timeMs: 0,
   };
@@ -135,6 +137,14 @@ export function createWorld(seed) {
     });
   }
 
+  // Rain puddles: low spots scattered over the grass at creation. They hold no
+  // water until the ground soaks (world.wet), then mirror the sky and ring
+  // with ripples while it rains — drawn only, never simulated.
+  for (let i = 0; i < 26; i++) {
+    const p = randomLandPoint(130);
+    world.puddles.push({ x: p.x, y: p.y, r: range(rng, 24, 58), phase: rng() * 6.28 });
+  }
+
   // A few berry bushes and a tree near the spawn clearing so the first minutes teach gathering.
   world.spawn = { x: WORLD_W / 2, y: WORLD_H / 2 };
   for (let i = 0; i < 3; i++) {
@@ -229,6 +239,9 @@ export const WeatherSystem = {
       w.intensity += clamp(diff, -dt * 0.12, dt * 0.12);
     }
     world.rain = WeatherSystem.isRaining(world) ? w.intensity : 0;
+    // Ground wetness trails the rain: minutes to soak through, much longer to
+    // dry — the puddles and the sheen on the grass read off this one number.
+    world.wet = clamp(world.wet + (world.rain > 0.03 ? dt * 0.09 * (0.35 + world.rain) : -dt * 0.016), 0, 1);
 
     // Lightning: in a storm, flashes build on their own clock.
     if (w.type === 'storm' && w.intensity > 0.5) {
@@ -354,6 +367,25 @@ export function tileAt(x, y) {
 export function tileShade(gx, gy) {
   const h = Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453;
   return h - Math.floor(h);
+}
+
+// Smooth patch noise: the same hash sampled on a coarse lattice and
+// interpolated, so the ground varies in broad organic patches — meadows,
+// worn dirt, lush dark corners — instead of jumping tile to tile.
+export function patchNoise(gx, gy, scale = 6) {
+  const fx = gx / scale;
+  const fy = gy / scale;
+  const ix = Math.floor(fx);
+  const iy = Math.floor(fy);
+  const tx = fx - ix;
+  const ty = fy - iy;
+  const sx = tx * tx * (3 - 2 * tx);
+  const sy = ty * ty * (3 - 2 * ty);
+  const a = tileShade(ix, iy);
+  const b = tileShade(ix + 1, iy);
+  const c = tileShade(ix, iy + 1);
+  const d = tileShade(ix + 1, iy + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 }
 
 export { clamp };

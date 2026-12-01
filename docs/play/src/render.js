@@ -4,7 +4,7 @@
 // network — every pixel is drawn by this file from the one PALETTE.
 import { VIEW_W, VIEW_H, WORLD_W, WORLD_H, TILE, ITEM_DEFS, RECIPES, PALETTE, DAY_EVENTS, TOTAL_NIGHTS } from './config.js';
 import { clamp, lerp } from './random.js';
-import { isLand, isSand, daylight, tileShade, isNight, fireGlow } from './world.js';
+import { isLand, isSand, daylight, tileShade, patchNoise, isNight, fireGlow } from './world.js';
 import { ObjectiveTracker } from './director.js';
 import { placementCheck } from './craft.js';
 
@@ -62,8 +62,24 @@ function drawTerrain(ctx, game, cam) {
       const cy = gy * TILE + TILE / 2;
       const shade = tileShade(gx, gy);
       if (isLand(cx, cy, 0)) {
-        const g = Math.floor(lerp(96, 128, shade));
-        ctx.fillStyle = `rgb(${Math.floor(lerp(88, 116, shade))},${g},${Math.floor(lerp(66, 84, shade))})`;
+        // Broad seeded patches carry the ground now — the per-tile hash only
+        // whispers on top — so the grass reads as meadow, not checkerboard.
+        // Worn dirt shows through on the high patches, and the spawn clearing
+        // is trampled bare where feet pass all day.
+        const patch = patchNoise(gx, gy);
+        const shade = 0.25 * tileShade(gx, gy) + 0.75 * patch;
+        let r = lerp(94, 116, shade);
+        let g = lerp(108, 128, shade);
+        let b = lerp(72, 88, shade);
+        const dirt = Math.max(0, (patchNoise(gx + 90, gy + 90) - 0.64) / 0.36);
+        const camp = Math.max(0, 1 - Math.hypot(cx - world.spawn.x, cy - world.spawn.y) / 175);
+        const worn = Math.min(1, dirt * dirt * 0.85 + camp * camp * 0.9);
+        if (worn > 0.02) {
+          r = lerp(r, 134, worn);
+          g = lerp(g, 109, worn);
+          b = lerp(b, 75, worn);
+        }
+        ctx.fillStyle = `rgb(${Math.floor(r)},${Math.floor(g)},${Math.floor(b)})`;
         ctx.fillRect(px, py, TILE + 1, TILE + 1);
       } else if (isSand(cx, cy)) {
         const s = Math.floor(lerp(-14, 10, shade));
@@ -171,6 +187,36 @@ function drawTerrain(ctx, game, cam) {
     ctx.fill();
   }
 
+  // Rain puddles: as the ground soaks (world.wet) the low spots fill and
+  // mirror the sky — pale by day, dark glass at night — and while it rains,
+  // each one rings itself with slow ripples.
+  if (world.wet > 0.04) {
+    const light = daylight(world);
+    for (const p of world.puddles) {
+      const sx = p.x - cam.x;
+      const sy = p.y - cam.y;
+      if (sx < -80 || sx > VIEW_W + 80 || sy < -60 || sy > VIEW_H + 60) continue;
+      const fill = world.wet * (0.35 + 0.65 * Math.min(1, p.r / 40));
+      ctx.fillStyle = `rgba(${Math.floor(lerp(24, 148, light))},${Math.floor(lerp(34, 178, light))},${Math.floor(lerp(44, 196, light))},${0.5 * fill})`;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, p.r, p.r * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(230,242,248,${0.20 * fill})`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      if (world.rain > 0.05) {
+        for (let k = 0; k < 2; k++) {
+          const ph = ((world.timeMs / 1400 + p.phase + k * 0.5) % 1);
+          ctx.strokeStyle = `rgba(235,246,250,${0.34 * (1 - ph) * world.rain})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, p.r * (0.25 + 0.65 * ph), p.r * 0.42 * (0.25 + 0.65 * ph), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
   // Footprints the player leaves in the sand, fading over seconds.
   if (game.footprints) {
     for (const fp of game.footprints) {
@@ -185,6 +231,9 @@ function drawTerrain(ctx, game, cam) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// The ship, the flora and the built camp: everything that stands on the island.
+// ---------------------------------------------------------------------------
 // The rescue ship: a dark silhouette on the north-east water from Day 4,
 // riding the swell, one warm light burning in its cabin.
 function drawShip(ctx, game, cam) {
@@ -618,6 +667,22 @@ function drawPlayer(ctx, game, cam) {
   ctx.arc(sx + Math.cos(player.facing) * 4 - 3, sy - 16 + bob + Math.sin(player.facing) * 2, 1.8, 0, Math.PI * 2);
   ctx.arc(sx + Math.cos(player.facing) * 4 + 3, sy - 16 + bob + Math.sin(player.facing) * 2, 1.8, 0, Math.PI * 2);
   ctx.fill();
+  // Breath vapour on cold nights: a small cloud leaves the hood every few
+  // seconds, drifts the way the player faces and thins out — the cold is
+  // visible before the warmth bar says so.
+  if (isNight(game.world) || player.warmth < 45) {
+    for (let k = 0; k < 2; k++) {
+      const ph = ((timeMs / 2800 + k * 0.5 + 0.13) % 1);
+      if (ph > 0.55) continue;
+      const t = ph / 0.55;
+      const bx = sx + Math.cos(player.facing) * (9 + t * 13);
+      const by = sy - 14 + bob + Math.sin(player.facing) * t * 5 - t * 7;
+      ctx.fillStyle = `rgba(235,244,250,${0.30 * (1 - t) * (0.4 + 0.6 * t)})`;
+      ctx.beginPath();
+      ctx.ellipse(bx, by, 2.5 + t * 6.5, 1.8 + t * 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   // Tool in hand: spear or axe, swung on attack.
   const swingA = player.swing > 0 ? Math.sin(player.swing * Math.PI) * 1.1 : 0;
   const ta = player.facing + swingA - 0.5;
@@ -1059,14 +1124,23 @@ export function drawHUD(ctx, game) {
   ctx.fillStyle = PALETTE.ember;
   ctx.font = 'bold 13px system-ui, sans-serif';
   ctx.fillText(isNight(world) ? `🌙 Night — ${ev.title}` : `☀️ Day — ${ev.title}`, 24, 88);
-  // Day progress track with a sun/moon dot.
-  ctx.fillStyle = 'rgba(255,255,255,0.25)';
-  roundRect(ctx, 24, 98, 298, 5, 2.5);
-  ctx.fill();
-  ctx.fillStyle = isNight(world) ? '#f4f1de' : '#ffd94d';
+  // Day-progress ring at the panel's corner: the sun (or moon) rides the
+  // dial and the arc fills as the day burns down toward the night.
+  const ringX = 302;
+  const ringY = 34;
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.arc(24 + 298 * world.dayTime, 100.5, 5.5, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.arc(ringX, ringY, 14, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = isNight(world) ? '#a8c8ff' : '#ffd94d';
+  ctx.beginPath();
+  ctx.arc(ringX, ringY, 14, -Math.PI / 2, -Math.PI / 2 + world.dayTime * Math.PI * 2);
+  ctx.stroke();
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(isNight(world) ? '🌙' : '☀️', ringX, ringY + 1);
+  ctx.textAlign = 'left';
 
   // Vital bars under the clock panel.
   let by = 114;
