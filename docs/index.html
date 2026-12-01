@@ -92,11 +92,12 @@
   .reveal{opacity:0; transform:translateY(18px); transition:opacity .7s ease, transform .7s ease;}
   .reveal.on{opacity:1; transform:none;}
   /* 弹幕留言板 */
-  .danmaku{position:relative; height:118px; overflow:hidden; border-radius:18px; border:1px solid var(--line); background:linear-gradient(90deg, rgba(247,168,184,.16), rgba(217,164,65,.10)); margin-top:20px; box-shadow:var(--shadow);}
+  .danmaku{position:relative; height:150px; overflow:hidden; border-radius:18px; border:1px solid var(--line); background:linear-gradient(90deg, rgba(247,168,184,.13), rgba(217,164,65,.08)); margin-top:20px; box-shadow:var(--shadow); -webkit-mask-image:linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image:linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);}
   .danmaku .dmLabel{position:absolute; left:12px; bottom:8px; font-size:12px; color:var(--ink-soft); z-index:2;}
-  .dm{position:absolute; left:100%; white-space:nowrap; font-size:15px; font-weight:600; color:var(--pink-deep); text-shadow:0 1px 0 rgba(255,255,255,.55); pointer-events:none; animation-name:dmfly; animation-timing-function:linear; animation-fill-mode:forwards;}
-  .dm.mine{color:var(--gold);}
-  @keyframes dmfly{from{transform:translateX(0);}to{transform:translateX(calc(-100vw - 100%));}}
+  .dm{position:absolute; left:0; top:0; white-space:nowrap; padding:3px 14px; border-radius:999px; background:rgba(255,255,255,.78); border:1px solid var(--line); box-shadow:0 2px 8px rgba(74,55,40,.08); font-size:14px; font-weight:600; color:var(--pink-deep); pointer-events:none; will-change:transform;}
+  html[data-theme="dark"] .dm{background:rgba(51,32,46,.85);}
+  .dm.mine{color:#a97a1d; border-color:var(--gold); background:rgba(253,238,201,.9);}
+  html[data-theme="dark"] .dm.mine{background:rgba(80,62,28,.9); color:var(--gold);}
   footer{text-align:center; color:var(--ink-soft); font-size:13px; margin-top:60px;}
   a{color:var(--pink-deep); text-decoration:none;}
   a:hover{text-decoration:underline;}
@@ -277,7 +278,7 @@
   }
   renderGuests();
 
-  // 弹幕留言板
+  // 弹幕留言板（分车道 + 恒速 + 入口防撞，弹幕不会互相遮挡）
   const dmSeeds = [
     '路过的松鼠：rosie 加油，橡子管够！',
     '橡子批发商路过：这博主能处，有比赛她真冲',
@@ -291,27 +292,43 @@
     '不知名好心人：路过留爪，祝早日破百'
   ];
   const dmBox = document.getElementById('danmaku');
-  const dmLanes = [10, 44, 76];
-  let dmIdx = 0;
+  const DM_SPEED = 85;              // 像素/秒，全场恒速，永不追尾
+  const DM_LANES = 4, DM_LANE_H = 34;
+  const laneFreeAt = new Array(DM_LANES).fill(0);
+  let dmIdx = 0, dmActive = 0;
   function dmPool(){
     const mine = JSON.parse(localStorage.getItem(gKey) || '[]');
     return mine.concat(dmSeeds);
   }
   function spawnDm(text, mine){
-    if(!dmBox) return;
+    if(!dmBox || dmActive >= 7) return;
+    const now = performance.now();
+    let lane = -1;
+    for(let i = 0; i < DM_LANES; i++){ if(now >= laneFreeAt[i]){ lane = i; break; } }
+    if(lane < 0) return;            // 车道都忙就等下一轮，宁缺毋滥
     const el = document.createElement('span');
     el.className = 'dm' + (mine ? ' mine' : '');
-    el.textContent = text.replace(/</g, '&lt;');
-    el.style.top = dmLanes[Math.floor(Math.random() * dmLanes.length)] + 'px';
-    el.style.animationDuration = (9 + Math.random() * 6) + 's';
+    el.textContent = text;
+    el.style.top = (8 + lane * DM_LANE_H) + 'px';
+    el.style.visibility = 'hidden';
     dmBox.appendChild(el);
-    el.addEventListener('animationend', () => el.remove());
+    const w = el.offsetWidth, W = dmBox.clientWidth;
+    laneFreeAt[lane] = now + (w / DM_SPEED) * 1000 + 700;   // 等尾巴完全进来再放下一条
+    const dur = ((W + w) / DM_SPEED) * 1000;
+    el.style.visibility = 'visible';
+    el.style.transform = 'translateX(' + W + 'px)';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.style.transition = 'transform ' + dur + 'ms linear';
+      el.style.transform = 'translateX(' + (-w - 8) + 'px)';
+    }));
+    dmActive++;
+    el.addEventListener('transitionend', () => { el.remove(); dmActive--; });
   }
   setInterval(() => {
     const pool = dmPool(); if(!pool.length) return;
     spawnDm(pool[dmIdx % pool.length], false); dmIdx++;
-  }, 1700);
-  setTimeout(() => { const p = dmPool(); if(p.length) spawnDm(p[0], false); }, 500);
+  }, 1500);
+  setTimeout(() => { const p = dmPool(); if(p.length) spawnDm(p[0], false); }, 400);
 
   // 幸运饼干
   const fortunes = [
