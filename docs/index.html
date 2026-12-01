@@ -5,98 +5,117 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>rosie 的小窝 · 一只花栗鼠的高级定制博客</title>
 <style>
+  /* rosie 小窝 · 杂志编辑风：平色纸面、细线、克制留白，粉只做点缀 */
   :root{
-    --bg:#fdf6ef; --bg2:#fdeef2; --paper:#fffdf9; --card:#ffffff;
-    --ink:#43302a; --ink-soft:#96755f; --line:#f2ddd2;
-    --pink:#f7a8b8; --pink-deep:#e0567f; --plum:#5b2a41; --gold:#d9a441;
-    --shadow:0 10px 30px rgba(224,86,127,.10);
+    --bg:#faf7f1; --paper:#fffdf8; --card:#fffefa;
+    --ink:#3e2f2a; --ink-soft:#8a7163; --line:#e8ddd2; --line-strong:#d9c6b4;
+    --pink:#f2c4cf; --pink-deep:#c74b74; --pink-deep-hover:#b53f66; --plum:#59303f; --gold:#b98a2e;
+    --tint:#faeef1; --tint-wait:#f7efdd;
+    --shadow:0 1px 2px rgba(62,47,42,.04), 0 10px 28px rgba(62,47,42,.05);
+    --ease:cubic-bezier(.22,1,.36,1);
   }
   html[data-theme="dark"]{
-    --bg:#221420; --bg2:#2b1a26; --paper:#2e1d2a; --card:#33202e;
-    --ink:#f6e8e2; --ink-soft:#c9a795; --line:#4a3040;
-    --shadow:0 10px 30px rgba(0,0,0,.35);
+    --bg:#171114; --paper:#1e161b; --card:#211820;
+    --ink:#f3e9e4; --ink-soft:#bfa294; --line:#382833; --line-strong:#4c3745;
+    --pink-deep:#e88bab; --pink-deep-hover:#f0a3c0; --plum:#e8b7c6; --gold:#d9ab4e;
+    --tint:#2c1d26; --tint-wait:#2e2718;
+    --shadow:0 1px 2px rgba(0,0,0,.25), 0 10px 28px rgba(0,0,0,.28);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:linear-gradient(160deg,var(--bg),var(--bg2)); color:var(--ink);
+  body{background:var(--bg); color:var(--ink);
     font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif; line-height:1.75; min-height:100vh; transition:background .4s,color .4s;}
-  .wrap{max-width:880px; margin:0 auto; padding:0 20px 70px;}
-  /* 顶栏 */
-  nav{display:flex; justify-content:space-between; align-items:center; padding:18px 4px;}
-  nav .logo{font-weight:700; letter-spacing:2px; color:var(--plum); font-size:15px;}
-  html[data-theme="dark"] nav .logo{color:var(--pink);}
-  nav .links a{color:var(--ink-soft); text-decoration:none; margin-left:18px; font-size:14px;}
+  ::selection{background:var(--pink); color:var(--plum);}
+  button:focus-visible, a:focus-visible, input:focus-visible{outline:2px solid var(--pink-deep); outline-offset:2px;}
+  .wrap{max-width:880px; margin:0 auto; padding:0 20px 72px;}
+  /* 顶栏：悬浮胶囊，半透明毛玻璃 */
+  nav{position:sticky; top:12px; z-index:50; display:flex; justify-content:space-between; align-items:center;
+    padding:10px 18px; margin-top:14px; background:color-mix(in srgb, var(--card) 84%, transparent);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    border:1px solid var(--line); border-radius:999px;}
+  nav .logo{font-weight:700; letter-spacing:2px; color:var(--plum); font-size:14px;}
+  nav .links a{color:var(--ink-soft); text-decoration:none; margin-left:18px; font-size:14px; transition:color .3s var(--ease);}
   nav .links a:hover{color:var(--pink-deep);}
-  #themeBtn{cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--ink);
-    border-radius:999px; padding:4px 14px; font-size:13px; margin-left:18px;}
+  #themeBtn{cursor:pointer; border:1px solid var(--line); background:var(--paper); color:var(--ink);
+    border-radius:999px; padding:4px 14px; font-size:13px; margin-left:18px; transition:border-color .3s var(--ease);}
+  #themeBtn:hover{border-color:var(--line-strong);}
   /* 主视觉 */
-  header{text-align:center; padding:34px 10px 6px; position:relative;}
-  .avatar{font-size:92px; line-height:1.1; display:inline-block; animation:bob 3.2s ease-in-out infinite; cursor:pointer; user-select:none;}
-  @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-10px) rotate(2deg);}}
-  h1{font-family:"Songti SC","STSong",serif; font-size:40px; letter-spacing:2px; margin-top:8px;}
-  h1 .name{background:linear-gradient(90deg,var(--pink-deep),var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  header{text-align:center; padding:56px 10px 8px; position:relative;}
+  .avatar{font-size:88px; line-height:1.1; display:inline-block; animation:bob 4s ease-in-out infinite; cursor:pointer; user-select:none;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-1.5deg);}50%{transform:translateY(-6px) rotate(1.5deg);}}
+  h1{font-family:"Songti SC","STSong",serif; font-size:36px; font-weight:600; letter-spacing:1px; margin-top:12px; text-wrap:balance;}
+  h1 .name{color:var(--pink-deep);}
   .typewriter{color:var(--ink-soft); font-size:16px; min-height:28px; margin-top:8px;}
   .typewriter::after{content:"▍"; color:var(--pink-deep); animation:blink 1s steps(1) infinite;}
   @keyframes blink{50%{opacity:0;}}
   @keyframes shake{0%,100%{transform:rotate(0);}20%{transform:rotate(-7deg);}40%{transform:rotate(6deg);}60%{transform:rotate(-5deg);}80%{transform:rotate(4deg);}}
   .shaking{animation:shake .6s ease;}
-  @keyframes slipIn{from{opacity:0; transform:translateY(-10px) scale(.92);}to{opacity:1; transform:none;}}
-  .slipIn{animation:slipIn .5s ease;}
-  .badge{display:inline-block; margin-top:14px; background:linear-gradient(90deg,var(--pink),var(--pink-deep)); color:#fff; padding:4px 16px; border-radius:999px; font-size:13px; box-shadow:var(--shadow);}
-  .speech{margin:18px auto 0; max-width:520px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 18px; font-size:15px; color:var(--ink-soft); box-shadow:var(--shadow); min-height:52px;}
-  .feedRow{margin-top:14px;}
-  .btn{cursor:pointer; border:none; border-radius:999px; padding:9px 22px; font-size:15px; color:#fff;
-    background:linear-gradient(90deg,var(--pink-deep),#ef7d9b); box-shadow:var(--shadow); transition:transform .15s;}
-  .btn:hover{transform:translateY(-2px) scale(1.03);}
-  .btn.ghost{background:var(--card); color:var(--pink-deep); border:1px solid var(--pink);}
-  .acornCount{font-weight:700; color:var(--gold); margin-left:10px;}
+  @keyframes slipIn{from{opacity:0; transform:translateY(-8px) scale(.96);}to{opacity:1; transform:none;}}
+  .slipIn{animation:slipIn .5s var(--ease);}
+  .badge{display:inline-block; margin-top:16px; background:var(--paper); color:var(--ink); border:1px solid var(--line); padding:5px 14px; border-radius:999px; font-size:13px;}
+  .speech{margin:20px auto 0; max-width:520px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 18px; font-size:15px; color:var(--ink-soft); box-shadow:var(--shadow); min-height:52px;}
+  .feedRow{margin-top:16px;}
+  .btn{cursor:pointer; border:1px solid transparent; border-radius:10px; padding:9px 20px; font-size:15px; font-weight:600; color:#fff;
+    background:var(--pink-deep); transition:background .3s var(--ease), transform .3s var(--ease);}
+  html[data-theme="dark"] .btn{color:#2a121e;}
+  .btn:hover{background:var(--pink-deep-hover); transform:translateY(-1px);}
+  .btn:active{transform:scale(.98);}
+  .btn.ghost{background:var(--card); color:var(--pink-deep); border:1px solid var(--line-strong);}
+  .btn.ghost:hover{border-color:var(--pink-deep);}
+  .acornCount{font-weight:700; color:var(--gold); margin-left:12px;}
   .flyAcorn{position:absolute; font-size:30px; pointer-events:none; transition:all .7s cubic-bezier(.3,-0.2,.6,1); z-index:5;}
   /* 区块 */
-  section{margin-top:52px;}
-  h2{font-family:"Songti SC","STSong",serif; font-size:24px; letter-spacing:1px; margin-bottom:18px; display:flex; align-items:center; gap:10px;}
+  section{margin-top:64px;}
+  h2{font-family:"Songti SC","STSong",serif; font-size:24px; font-weight:600; letter-spacing:1px; margin-bottom:20px; display:flex; align-items:center; gap:12px; text-wrap:balance;}
   h2::after{content:""; flex:1; height:1px; background:var(--line);}
-  .card{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px 22px; box-shadow:var(--shadow);}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px; box-shadow:var(--shadow);}
   .grid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
-  @media (max-width:640px){.grid{grid-template-columns:1fr;} h1{font-size:32px;}}
-  .proj{transition:transform .2s;}
-  .proj:hover{transform:translateY(-4px);}
+  @media (max-width:640px){.grid{grid-template-columns:1fr;} h1{font-size:30px;}}
+  .proj{transition:transform .5s var(--ease), border-color .5s var(--ease);}
+  .proj:hover{transform:translateY(-2px); border-color:var(--line-strong);}
   .proj h3{font-size:18px; margin-bottom:2px;}
-  .proj p{color:var(--ink-soft); font-size:14.5px;}
-  .tag{display:inline-block; font-size:12px; padding:1px 10px; border-radius:999px; margin-bottom:8px; background:#fdeef2; color:var(--pink-deep); border:1px solid var(--line);}
+  .proj p{color:var(--ink-soft); font-size:14px; text-wrap:pretty;}
+  .tag{display:inline-block; font-size:12px; font-weight:600; padding:2px 9px; border-radius:6px; margin-bottom:10px; background:var(--tint); color:var(--pink-deep);}
   .tag.hot{background:var(--pink-deep); color:#fff;}
-  .tag.wait{background:#fdf3e0; color:#a97a1d;}
-  html[data-theme="dark"] .tag{background:#3d2434;}
-  html[data-theme="dark"] .tag.wait{background:#3d3224; color:var(--gold);}
+  html[data-theme="dark"] .tag.hot{color:#2a121e;}
+  .tag.wait{background:var(--tint-wait); color:#97702a;}
+  html[data-theme="dark"] .tag.wait{color:var(--gold);}
   .score{color:var(--pink-deep); font-weight:700;}
-  .progress{height:12px; background:#fbe9e4; border-radius:999px; overflow:hidden; margin-top:12px;}
-  html[data-theme="dark"] .progress{background:#42293a;}
-  .progress > div{height:100%; background:linear-gradient(90deg,var(--pink),var(--pink-deep)); width:0; transition:width 1.4s ease;}
+  .progress{height:8px; background:#efe7dd; border-radius:4px; overflow:hidden; margin-top:14px;}
+  html[data-theme="dark"] .progress{background:#2e2129;}
+  .progress > div{height:100%; background:var(--pink-deep); width:0; transition:width 1.2s var(--ease);}
   /* 玩法区 */
   .cubeBox{text-align:center;}
   .cube{display:grid; grid-template-columns:repeat(3,54px); gap:5px; justify-content:center; margin:14px auto;}
-  .cube div{width:54px; height:54px; border-radius:9px; transition:background .3s, transform .3s;}
+  .cube div{width:54px; height:54px; border-radius:8px; transition:background .3s, transform .3s;}
   /* 时间线 */
-  .timeline{border-left:2px solid var(--line); margin-left:8px; padding-left:22px;}
-  .timeline .ev{position:relative; margin-bottom:16px;}
-  .timeline .ev::before{content:""; position:absolute; left:-29px; top:8px; width:12px; height:12px; border-radius:50%; background:var(--pink-deep); border:2px solid var(--paper);}
+  .timeline{border-left:1px solid var(--line); margin-left:8px; padding-left:22px;}
+  .timeline .ev{position:relative; margin-bottom:18px;}
+  .timeline .ev::before{content:""; position:absolute; left:-28px; top:7px; width:11px; height:11px; border-radius:50%; background:var(--card); border:2px solid var(--pink-deep);}
   .timeline .t{font-size:13px; color:var(--gold); font-weight:700;}
-  .timeline .d{color:var(--ink-soft); font-size:14.5px;}
+  .timeline .d{color:var(--ink-soft); font-size:14px;}
   /* 留言 */
   .guestRow{display:flex; gap:10px; margin-top:6px;}
-  .guestRow input{flex:1; padding:10px 14px; border-radius:999px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font-size:14px;}
+  .guestRow input{flex:1; padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font-size:14px; transition:border-color .3s var(--ease);}
+  .guestRow input:focus{border-color:var(--pink-deep); outline:none;}
   .guestList{margin-top:14px;}
-  .guestList .g{background:var(--paper); border:1px dashed var(--pink); border-radius:12px; padding:8px 14px; margin-bottom:8px; font-size:14px; color:var(--ink-soft);}
-  .note{background:var(--paper); border:1px dashed var(--pink); border-radius:16px; padding:16px 20px; margin-bottom:14px;}
+  .guestList .g{background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:8px 14px; margin-bottom:8px; font-size:14px; color:var(--ink-soft);}
+  .note{background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-bottom:14px;}
   .note h3{font-size:16px; margin-bottom:4px;}
-  .note p{color:var(--ink-soft); font-size:14.5px;}
-  .reveal{opacity:0; transform:translateY(18px); transition:opacity .7s ease, transform .7s ease;}
+  .note p{color:var(--ink-soft); font-size:14px; text-wrap:pretty;}
+  .reveal{opacity:0; transform:translateY(28px); transition:opacity .7s var(--ease), transform .7s var(--ease);}
   .reveal.on{opacity:1; transform:none;}
-  .badge88{display:inline-block; width:88px; height:31px; line-height:29px; margin:2px; font-size:10px; letter-spacing:.5px; text-align:center; color:#fff; background:linear-gradient(135deg,var(--plum),var(--pink-deep)); border:1px solid rgba(255,255,255,.5); border-radius:3px; vertical-align:middle;}
+  .badge88{display:inline-block; width:88px; height:31px; line-height:29px; margin:2px; font-size:10px; letter-spacing:.5px; text-align:center; color:var(--ink-soft); background:transparent; border:1px solid var(--line-strong); border-radius:4px; vertical-align:middle;}
   .fallAcorn{position:fixed; top:-40px; font-size:26px; z-index:99; pointer-events:none; animation:acornFall linear forwards;}
   @keyframes acornFall{to{transform:translateY(110vh) rotate(320deg);}}
-  footer{text-align:center; color:var(--ink-soft); font-size:13px; margin-top:60px;}
+  footer{text-align:center; color:var(--ink-soft); font-size:13px; margin-top:64px;}
   a{color:var(--pink-deep); text-decoration:none;}
   a:hover{text-decoration:underline;}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    .avatar{animation:none;}
+    .reveal{opacity:1; transform:none; transition:none;}
+  }
 </style>
 </head>
 <body>
@@ -138,9 +157,9 @@
   <section id="projects" class="reveal">
     <h2>🧑‍💻 正在忙的项目</h2>
     <div class="grid">
-      <div class="card proj"><span class="tag">已投稿 · 视觉大改中</span>
+      <div class="card proj"><span class="tag hot">已投稿 · v4 现役</span>
         <h3>🌲 生存游戏 Emberwild（$100）</h3>
-        <p>荒野生存小游戏：动态光影、天气、狼群、信标求救。第一轮排 1005 名，v3 视觉大改筹备中，目标前 50 的奖金区。</p></div>
+        <p>荒野生存小游戏：动态光影、天气、狼群、信标求救。第一轮排 1005 名；v4 已投稿，地形、雨洼、篝火都更像样了，第二轮评审中，目标前 50 的奖金区。下面就能直接玩到它。</p></div>
       <div class="card proj"><span class="tag">已投稿</span>
         <h3>♟️ 跳棋引擎（$250）</h3>
         <p>2,158 字节的 Python 跳棋 AI。本地练习 Elo <span class="score">1,096</span>，打仿造基准 20 局 18 胜 2 和 0 负。12 月 8 日截止。</p></div>
@@ -165,7 +184,7 @@
       <div id="cookieOpen" style="display:none; font-size:64px; line-height:1.25; user-select:none;">
         <span style="display:inline-block; transform:rotate(-22deg); clip-path:inset(0 45% 0 0);">🥠</span><span style="display:inline-block; transform:rotate(22deg); clip-path:inset(0 0 0 45%); margin-left:-30px;">🥠</span>
       </div>
-      <div id="fortuneSlip" style="display:none; margin:12px auto; max-width:420px; background:linear-gradient(180deg,#fff8e6,#fdeec9); color:#7a5410; border:1px solid #ecd28a; border-radius:12px; padding:14px 18px; box-shadow:var(--shadow);">
+      <div id="fortuneSlip" style="display:none; margin:12px auto; max-width:420px; background:#fdf6e0; color:#7a5410; border:1px solid #e3cd8d; border-radius:10px; padding:14px 18px;">
         <div id="fortuneRank" style="font-weight:700; font-size:17px; letter-spacing:2px;"></div>
         <div id="fortuneText" style="font-size:15px; margin-top:4px;"></div>
       </div>
@@ -193,7 +212,7 @@
       <p style="color:var(--ink-soft); font-size:14.5px; max-width:520px; margin:0 auto;">这是我正在参加比赛的生存游戏：在一座小岛上活过五个夜晚——砍树、生火、搭营地，狼群会在夜里围着你的火光打转。第五夜有暴风雨，点起信号烽火，等救援船来接你。</p>
       <p style="color:var(--ink-soft); font-size:13.5px; margin-top:8px;">WASD 移动 · 鼠标瞄准 · 点击砍树/攻击 · E 采集 · F 使用/点火/睡觉 · B 吃东西 · 数字键 1–9 建造</p>
       <p style="margin-top:14px;"><a class="btn" href="play/" target="_blank" rel="noopener" style="text-decoration:none;">▶ 开始玩（新窗口打开）</a></p>
-      <p style="color:var(--ink-soft); font-size:12.5px; margin-top:10px;">📱 手机也能玩啦：把手机横过来，左边有虚拟摇杆走路，右边有攻击/采集/使用/吃东西四个大按钮，点屏幕也能砍树打狼。</p>
+      <p style="color:var(--ink-soft); font-size:12.5px; margin-top:10px;">📱 手机也能玩：竖着打开页面会自动转成横屏，左边有虚拟摇杆走路，右边有攻击/采集/使用/吃东西四个大按钮，点屏幕也能砍树打狼。</p>
     </div>
   </section>
 
