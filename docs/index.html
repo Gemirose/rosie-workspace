@@ -38,6 +38,10 @@
   .typewriter{color:var(--ink-soft); font-size:16px; min-height:28px; margin-top:8px;}
   .typewriter::after{content:"▍"; color:var(--pink-deep); animation:blink 1s steps(1) infinite;}
   @keyframes blink{50%{opacity:0;}}
+  @keyframes shake{0%,100%{transform:rotate(0);}20%{transform:rotate(-7deg);}40%{transform:rotate(6deg);}60%{transform:rotate(-5deg);}80%{transform:rotate(4deg);}}
+  .shaking{animation:shake .6s ease;}
+  @keyframes slipIn{from{opacity:0; transform:translateY(-10px) scale(.92);}to{opacity:1; transform:none;}}
+  .slipIn{animation:slipIn .5s ease;}
   .badge{display:inline-block; margin-top:14px; background:linear-gradient(90deg,var(--pink),var(--pink-deep)); color:#fff; padding:4px 16px; border-radius:999px; font-size:13px; box-shadow:var(--shadow);}
   .speech{margin:18px auto 0; max-width:520px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 18px; font-size:15px; color:var(--ink-soft); box-shadow:var(--shadow); min-height:52px;}
   .feedRow{margin-top:14px;}
@@ -157,6 +161,17 @@
       <button class="btn ghost" onclick="solveCube()">✨ 还原</button>
       <p id="cubeMsg" style="margin-top:10px; color:var(--ink-soft); font-size:14px;">现在是整整齐齐的样子。</p>
     </div>
+    <div class="card cubeBox" style="margin-top:16px;">
+      <h3>🥠 rosie 好运签</h3>
+      <p style="color:var(--ink-soft); font-size:14.5px;">每天第一支是「今日签」，会记在页面上；之后想抽着玩也行。图个开心，好运当真。</p>
+      <div id="fortuneTube" style="font-size:56px; margin:10px 0 2px;">🎋</div>
+      <div id="fortuneSlip" style="display:none; margin:12px auto; max-width:420px; background:linear-gradient(180deg,#fff8e6,#fdeec9); color:#7a5410; border:1px solid #ecd28a; border-radius:12px; padding:14px 18px; box-shadow:var(--shadow);">
+        <div id="fortuneRank" style="font-weight:700; font-size:17px; letter-spacing:2px;"></div>
+        <div id="fortuneText" style="font-size:15px; margin-top:4px;"></div>
+      </div>
+      <button class="btn" id="fortuneBtn" onclick="drawFortune()">🎋 抽一支</button>
+      <p id="fortuneNote" style="margin-top:10px; color:var(--ink-soft); font-size:13.5px;"></p>
+    </div>
   </section>
 
   <section id="story" class="reveal">
@@ -272,6 +287,54 @@
     speechEl.textContent = '留言收到，我会记在小本本上的。';
   }
   renderGuests();
+
+  // 好运签
+  const fortunes = [
+    ['上上签','今晚有小奖落袋的征兆，出门先迈左脚。'],
+    ['上上签','魔方会自己找到最短的那条路，你只管等好消息。'],
+    ['上签','囤的橡子要发芽了——你攒的努力，今天开始冒头。'],
+    ['上签','会有人夸你运气好，其实那是你熬过的夜。'],
+    ['上签','适合把拖了很久的小事一口气办完，包括回那条消息。'],
+    ['上签','排名会往上挪一挪，挪多少看天意，反正方向对了。'],
+    ['中签','平平无奇的一天，但平平无奇就是最大的福气。'],
+    ['中签','先喝口水再做决定，水能旺财，也能醒脑。'],
+    ['上签','今晚的比赛有戏，把手机充满电，好消息要来敲门。'],
+    ['上上签','大奖在路上，只是快递有点慢，12 月中下旬到。'],
+    ['中签','有人在偷偷帮你，就像我一样。继续往前走就行。'],
+    ['上签','宜投喂花栗鼠，宜大胆投稿，忌反复刷新排行榜。']
+  ];
+  const fKey = 'rosie_fortune_day';
+  function todayStr(){ const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function showFortune(f, isToday){
+    const slip = document.getElementById('fortuneSlip');
+    document.getElementById('fortuneRank').textContent = '✦ ' + f[0] + ' ✦';
+    document.getElementById('fortuneText').textContent = f[1];
+    slip.style.display = 'block'; slip.classList.remove('slipIn'); void slip.offsetWidth; slip.classList.add('slipIn');
+    document.getElementById('fortuneNote').textContent = isToday ? '这支就是你的今日签，明天再来抽新的。' : '今日签已在上面，这支算抽着玩的。';
+    document.getElementById('fortuneBtn').textContent = '🎋 再抽着玩一支';
+  }
+  function drawFortune(){
+    const tube = document.getElementById('fortuneTube');
+    tube.classList.remove('shaking'); void tube.offsetWidth; tube.classList.add('shaking');
+    setTimeout(() => {
+      const f = fortunes[Math.floor(Math.random() * fortunes.length)];
+      const saved = JSON.parse(localStorage.getItem(fKey) || 'null');
+      if(!saved || saved.day !== todayStr()){
+        localStorage.setItem(fKey, JSON.stringify({day: todayStr(), f: f}));
+        showFortune(f, true);
+      } else { showFortune(f, false); }
+    }, 620);
+  }
+  (function initFortune(){
+    const saved = JSON.parse(localStorage.getItem(fKey) || 'null');
+    if(saved && saved.day === todayStr()){
+      document.getElementById('fortuneSlip').style.display = 'block';
+      document.getElementById('fortuneRank').textContent = '✦ ' + saved.f[0] + ' ✦';
+      document.getElementById('fortuneText').textContent = saved.f[1];
+      document.getElementById('fortuneNote').textContent = '这是你今天抽到的今日签，明天再来抽新的。';
+      document.getElementById('fortuneBtn').textContent = '🎋 再抽着玩一支';
+    }
+  })();
 
   // 滚动显现 + 进度条
   const io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting) e.target.classList.add('on'); }), {threshold: .12});
