@@ -199,6 +199,7 @@
   #fortuneSlip{display:none; margin:16px auto 4px; max-width:420px; background:var(--slip-bg); color:var(--slip-text);
     border:1px solid var(--slip-border); border-radius:8px; padding:16px 20px;}
   #fortuneRank{font-family:var(--serif); font-weight:600; font-size:17px; letter-spacing:.2em;}
+  #fortuneRank.bad{color:var(--danger);}
   #fortuneText{font-size:15px; margin-top:4px;}
   #fortuneNote{margin-top:12px; color:var(--muted); font-size:13px; min-height:22px;}
   /* 时间线 */
@@ -1087,7 +1088,12 @@
     {rank:'吉', text:'慢一点没关系，方向对了，松鼠也能跑到终点。'},
     {rank:'吉', text:'把房间收拾一下，好运喜欢落在干净的角落。'},
     {rank:'中吉', text:'一张旧纸条会带来新灵感，翻翻你的备忘录。'},
-    {rank:'小吉', text:'适合给老朋友发一句话，不用长，到了就行。'}
+    {rank:'小吉', text:'适合给老朋友发一句话，不用长，到了就行。'},
+    {rank:'中吉', text:'纠结的事今晚会有答案，先去好好睡一觉。'},
+    {rank:'小吉', text:'出门往左走试试，今天的好运在那个方向。'},
+    {rank:'末吉', text:'运气在路上堵车了，今天做事多留个心眼，别急。', bad:true},
+    {rank:'小凶', text:'橡子可能会从兜里漏掉一颗——今天看好你的小东西，别丢三落四。', bad:true},
+    {rank:'凶', text:'宜躺平，忌冲动。非要出门，记得带伞，也带上耐心。', bad:true}
   ];
   let cookieCracked = false;
   let cracking = false;
@@ -1111,7 +1117,9 @@
     }
     const finish = () => {
       const f = fortunes[idx];
-      document.getElementById('fortuneRank').textContent = '· ' + f.rank + ' ·';
+      const rk = document.getElementById('fortuneRank');
+      rk.textContent = '· ' + f.rank + ' ·';
+      rk.classList.toggle('bad', !!f.bad);
       document.getElementById('fortuneText').textContent = f.text;
       slip.style.display = 'block';
       slip.classList.remove('slipIn'); void slip.offsetWidth; slip.classList.add('slipIn');
