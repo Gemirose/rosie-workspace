@@ -220,20 +220,24 @@
   .guestFoot{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:12px; flex-wrap:wrap;}
   .guestCount{font-size:12px; color:var(--muted);}
   #guestSaved{font-size:13px; color:var(--accent-soft-text); min-height:20px; margin-top:8px;}
-  .streamOpt{display:flex; gap:8px; align-items:flex-start; font-size:13px; color:var(--muted); margin-top:10px; cursor:pointer;}
-  .streamOpt input{width:16px; height:16px; margin-top:1px; accent-color:var(--accent); flex:none;}
-  /* 路过的纸笺：独立弹幕舞台，单轨单条，绝不覆盖其他内容 */
-  .notesStage{border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:16px 0 20px;}
-  .notesBar{display:flex; align-items:center; gap:6px; font-size:11px; letter-spacing:.14em; color:var(--muted); margin-bottom:8px;}
+  /* 留言屏：留言区顶部的小屏幕，弹幕只在屏里飘 */
+  .screenWrap{margin:2px 0 20px;}
+  .screen{position:relative; background:#2C3841; border:1px solid #22303A; border-radius:14px; padding:10px 10px 17px; box-shadow:0 12px 28px rgba(30,42,54,.16);}
+  .screenIn{position:relative; border-radius:6px; background:linear-gradient(180deg,#F5F9FB,#E8EEF2); height:150px; overflow:hidden; box-shadow:inset 0 1px 8px rgba(30,42,54,.14); padding-top:12px; transition:background .4s;}
+  .screenIn.off{background:#1F2931; box-shadow:inset 0 1px 8px rgba(0,0,0,.4);}
+  .screenDot{position:absolute; left:50%; bottom:5px; transform:translateX(-50%); width:6px; height:6px; border-radius:50%; background:#8BA7B7;}
+  .screenStand{width:52px; height:11px; margin:0 auto; background:linear-gradient(180deg,#2C3841,#414F5B); clip-path:polygon(14% 0,86% 0,100% 100%,0 100%);}
+  .screenBase{width:118px; height:5px; border-radius:3px; background:#2C3841; margin:0 auto;}
+  .screenBar{display:flex; align-items:center; gap:6px; font-size:11px; letter-spacing:.14em; color:var(--muted); margin-top:9px;}
   .notesSp{flex:1;}
   .notesBtn{appearance:none; background:none; border:none; color:var(--muted); font:inherit; font-size:11px; letter-spacing:.14em; cursor:pointer; min-height:44px; padding:10px 6px; margin:-8px 0; transition:color var(--t);}
   .notesBtn:hover{color:var(--accent);}
   .lane{position:relative; height:42px; overflow:hidden; contain:layout paint; -webkit-mask-image:linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image:linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);}
-  @media (max-width:720px){ .lane2{display:none;} }
-  .noteItem{position:absolute; left:0; top:0; height:42px; display:flex; align-items:center; white-space:nowrap; font-family:var(--serif); font-size:16px; letter-spacing:.02em; color:color-mix(in srgb, var(--text) 84%, transparent); will-change:transform;}
+  .noteItem{position:absolute; left:0; top:0; height:42px; display:flex; align-items:center; white-space:nowrap; font-size:14.5px; letter-spacing:.01em; color:#3D5A71; will-change:transform;}
+  #notesStatic{padding:2px 14px;}
   #notesStatic .noteItem{position:static; height:auto; padding:5px 0; white-space:normal; will-change:auto;}
-  .notesEmpty{font-family:var(--serif); font-size:16px; color:var(--muted); margin:6px 0 4px;}
-  .notesEmpty a{color:var(--accent); text-decoration:none;}
+  .screenEmpty{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:0 24px; font-family:var(--serif); font-size:15px; color:#84949D;}
+  @media (max-width:720px){ .screenIn{height:118px; padding-top:16px;} .lane{height:38px;} .noteItem{height:38px;} #lane2{display:none;} }
   html[data-theme="dark"] #guestSaved{color:var(--accent);}
   .guestList{margin-top:8px;}
   .guestList .g{display:flex; justify-content:space-between; gap:16px; padding:12px 2px; border-top:1px solid var(--border); font-size:14px;}
@@ -530,33 +534,36 @@
 
   <section id="guest">
     <div class="secHead"><h2>给 rosie 留句话</h2><span class="secEn">Guestbook</span></div>
+    <div class="screenWrap">
+      <div class="screen">
+        <div class="screenIn" id="screenIn">
+          <div id="notesLanes">
+            <div class="lane" id="lane0"></div>
+            <div class="lane" id="lane1"></div>
+            <div class="lane" id="lane2"></div>
+          </div>
+          <div id="notesStatic"></div>
+          <p class="screenEmpty" id="notesEmpty">还没有弹幕——在下面留一句话，它就会从这块屏上飘过去。</p>
+        </div>
+        <div class="screenDot"></div>
+      </div>
+      <div class="screenStand"></div>
+      <div class="screenBase"></div>
+      <div class="screenBar">
+        <span id="notesStatus">屏幕待机中</span><span class="notesSp"></span>
+        <button class="notesBtn" id="notesPause" onclick="toggleNotesPause()">暂停</button>
+        <button class="notesBtn" id="notesHide" onclick="toggleNotesHide()">关屏</button>
+      </div>
+    </div>
     <div class="guestArea">
       <p class="small muted">留言会发到云端的小留言板上，来看博客的人都能看到，rosie 也能看到。写一句吧——别写密码之类的私密话哦。</p>
       <textarea id="guestInput" maxlength="80" placeholder="比如：rosie 加油，今晚拿下那 2 美元！" aria-label="留言内容"></textarea>
-      <label class="streamOpt" id="streamOpt" style="display:none;"><input type="checkbox" id="guestStream"> 让这句话也在「路过的纸笺」里飘过（只显示文字，不显示名字）</label>
       <div class="guestFoot">
         <span class="guestCount" id="guestCount">0 / 80</span>
         <button class="btn" onclick="addGuest()">留下这句话</button>
       </div>
       <p id="guestSaved" role="status"></p>
       <div class="guestList" id="guestList"></div>
-    </div>
-  </section>
-
-  <section id="passing">
-    <div class="secHead"><h2>路过的纸笺</h2><span class="secEn">Passing Notes</span></div>
-    <div class="notesStage">
-      <div class="notesBar">
-        <span id="notesStatus">森林今天很安静。</span><span class="notesSp"></span>
-        <button class="notesBtn" id="notesPause" onclick="toggleNotesPause()">暂停</button>
-        <button class="notesBtn" id="notesHide" onclick="toggleNotesHide()">收起</button>
-      </div>
-      <div id="notesLanes">
-        <div class="lane" id="lane0"></div>
-        <div class="lane lane2" id="lane1"></div>
-      </div>
-      <div id="notesStatic"></div>
-      <p class="notesEmpty" id="notesEmpty">第一张纸笺，等你留在这里。<a href="#guest">去留一句话 ↗</a></p>
     </div>
   </section>
 
@@ -1140,15 +1147,11 @@
     const last = +(localStorage.getItem('rosie_guest_last') || 0);
     if(Date.now() - last < 20000){ saved.textContent = '慢一点，刚发过一条，歇一会儿再发。'; return; }
     posting = true;
-    const streamBox = document.getElementById('guestStream');
-    const wantStream = streamOK && streamBox && streamBox.checked;
     try{
-      const payload = { text: v };
-      if(streamOK) payload.show_in_stream = !!wantStream;
       const res = await fetch(SB_URL + '/rest/v1/guestbook', {
         method: 'POST',
         headers: Object.assign({}, sbHead, { 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ text: v })
       });
       if(!res.ok) throw new Error('post failed');
       const rows = await res.json();
@@ -1158,8 +1161,8 @@
       guestInput.value = '';
       document.getElementById('guestCount').textContent = '0 / 80';
       renderGuests();
-      if(streamBox) streamBox.checked = false;
-      if(wantStream){ noteQueue.push(v); if(reducedMotion) renderStaticNotes(); else pumpLanes(); }
+      if(rows && rows[0]) seenNotes.add(rows[0].id);
+      noteQueue.push(v); if(reducedMotion) renderStaticNotes(); else pumpLanes();
       saved.textContent = '发出去了，这句在云端留言板上，谁来都能看到。';
     }catch(e){
       const list = JSON.parse(localStorage.getItem(gKey) || '[]');
@@ -1176,11 +1179,10 @@
   renderGuests();
   loadGuests();
 
-  // 路过的纸笺：独立弹幕舞台。单轨单条、队列播放、每条每次访问只播一次；字段未就绪时自动只显示静态提示
-  let streamOK = false;
+  // 留言屏：弹幕只在屏里飘。单轨单条、队列播放、每条每次访问只播一次；数据源就是留言板本身
   const noteQueue = [];
   const seenNotes = new Set();
-  const laneState = [{busy:false, timer:null, anim:null, first:true, pending:false}, {busy:false, timer:null, anim:null, first:true, pending:false}];
+  const laneState = [{busy:false, timer:null, anim:null, first:true, pending:false}, {busy:false, timer:null, anim:null, first:true, pending:false}, {busy:false, timer:null, anim:null, first:true, pending:false}];
   let notesPaused = false;
   let notesHidden = localStorage.getItem('rosie_notes_hidden') === '1';
   const reducedMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1190,19 +1192,19 @@
     const em = document.getElementById('notesEmpty');
     const staticCount = reducedMotion ? document.getElementById('notesStatic').childElementCount : 0;
     const total = noteQueue.length + activeNotes() + staticCount;
-    if(st) st.textContent = total ? (reducedMotion ? '纸笺 · 安静展示' : '正在飘过 · ' + total + ' 句') : '森林今天很安静。';
+    if(st) st.textContent = total ? (reducedMotion ? '纸笺 · 静态展示' : '正在飘过 · ' + total + ' 句') : '屏幕待机中';
     if(em) em.style.display = (total || notesHidden) ? 'none' : '';
   }
   function scheduleLane(i){
     const L = laneState[i];
     if(L.busy || L.timer || notesHidden || reducedMotion) return;
-    if(i === 1 && window.innerWidth <= 720) return;
+    if(i >= (window.innerWidth <= 720 ? 2 : 3)) return;
     if(!noteQueue.length){ updateNotesUI(); return; }
-    const delay = L.first ? (i === 1 ? 4000 : 500) : 900;
+    const delay = L.first ? (500 + i * 3500) : 900;
     L.first = false;
     L.timer = setTimeout(() => { L.timer = null; if(notesPaused){ L.pending = true; return; } playNote(i); }, delay);
   }
-  function pumpLanes(){ scheduleLane(0); scheduleLane(1); updateNotesUI(); }
+  function pumpLanes(){ scheduleLane(0); scheduleLane(1); scheduleLane(2); updateNotesUI(); }
   function playNote(i){
     const L = laneState[i];
     const text = noteQueue.shift();
@@ -1232,7 +1234,9 @@
   }
   function applyNotesHidden(){
     const lanes = document.getElementById('notesLanes');
-    document.getElementById('notesHide').textContent = notesHidden ? '展开' : '收起';
+    const scr = document.getElementById('screenIn');
+    document.getElementById('notesHide').textContent = notesHidden ? '开屏' : '关屏';
+    if(scr) scr.classList.toggle('off', notesHidden);
     if(lanes) lanes.style.display = notesHidden ? 'none' : '';
     if(notesHidden){
       document.getElementById('notesEmpty').style.display = 'none';
@@ -1259,25 +1263,16 @@
   }
   async function loadNotes(){
     try{
-      const r = await fetch(SB_URL + '/rest/v1/guestbook?select=id,text&show_in_stream=eq.true&order=id.desc&limit=24', { headers: sbHead });
+      const r = await fetch(SB_URL + '/rest/v1/guestbook?select=id,text&order=id.desc&limit=24', { headers: sbHead });
       if(!r.ok) return;
       const rows = await r.json();
       rows.reverse().forEach(row => { if(!seenNotes.has(row.id) && !sensHit(row.text)){ seenNotes.add(row.id); noteQueue.push(row.text); } });
       if(reducedMotion) renderStaticNotes(); else pumpLanes();
     }catch(e){}
   }
-  async function probeStream(){
-    try{
-      const r = await fetch(SB_URL + '/rest/v1/guestbook?select=show_in_stream&limit=1', { headers: sbHead });
-      streamOK = r.ok;
-    }catch(e){ streamOK = false; }
-    const lbl = document.getElementById('streamOpt');
-    if(lbl) lbl.style.display = streamOK ? 'flex' : 'none';
-    if(streamOK) loadNotes();
-  }
   applyNotesHidden();
-  probeStream();
-  setInterval(() => { if(!document.hidden && streamOK) loadNotes(); }, 60000);
+  loadNotes();
+  setInterval(() => { if(!document.hidden) loadNotes(); }, 60000);
 
   // 本地数据管理：导入先全量验证再写入；清除信件/全部要二次确认
   const DATA_KEYS = ['rosie_acorns', 'rosie_archive', 'rosie_guestbook', 'rosie_visits', 'rosie_fortune', 'rosie_theme', 'rosie_last_visit', 'rosie_letters'];
