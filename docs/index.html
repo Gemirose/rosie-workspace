@@ -417,6 +417,7 @@
       <label class="gate-lab">密码<input id="gatePass" type="password" autocomplete="current-password" placeholder="至少 6 位"></label>
       <label class="gate-keep"><input type="checkbox" id="gateKeep" checked> 保持登录状态</label>
       <button type="button" id="gateGo" class="gate-btn">登录</button>
+      <button type="button" id="gateForgot" class="gate-link">忘记密码了？</button>
       <p class="gate-msg" id="gateMsg" role="status"></p>
     </div>
     <div id="gateInvite" hidden>
@@ -432,6 +433,12 @@
       <button type="button" id="gateRedeem" class="gate-btn">进入博客</button>
       <p class="gate-msg" id="gateInviteMsg" role="status"></p>
       <button type="button" id="gateSwap" class="gate-link">换个账号登录</button>
+    </div>
+    <div id="gateReset" hidden>
+      <label class="gate-lab">新密码<input id="gateNewPass" type="password" autocomplete="new-password" placeholder="至少 6 位"></label>
+      <button type="button" id="gateResetGo" class="gate-btn">设好并进入</button>
+      <p class="gate-msg" id="gateResetMsg" role="status"></p>
+      <button type="button" id="gateResetBack" class="gate-link">返回登录</button>
     </div>
   </div>
 </div>
@@ -1636,12 +1643,18 @@
     return u;
   }
   function showAuth(){
-    $('gateAuth').hidden = false; $('gateInvite').hidden = true;
+    $('gateAuth').hidden = false; $('gateInvite').hidden = true; $('gateReset').hidden = true;
     $('gateTitle').textContent = '这里是 rosie 的私人小院';
     $('gateSub').textContent = '博客需要邀请才能访问：先登录，再填一个邀请码。';
   }
+  function showReset(){
+    $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = false;
+    $('gateTitle').textContent = '设个新密码';
+    $('gateSub').textContent = '你是从重置邮件的链接回来的，设好新密码就能直接进。';
+    setTimeout(() => { $('gateNewPass').focus(); }, 80);
+  }
   function showInvite(){
-    $('gateAuth').hidden = true; $('gateInvite').hidden = false;
+    $('gateAuth').hidden = true; $('gateInvite').hidden = false; $('gateReset').hidden = true;
     $('gateTitle').textContent = '就差最后一步';
     $('gateSub').textContent = '账号登录好了，再填一个邀请码就能进来。';
     setTimeout(() => { if(boxes[0]) boxes[0].focus(); }, 80);
@@ -1651,6 +1664,7 @@
     $('tabLogin').classList.toggle('on', m === 'login');
     $('tabSignup').classList.toggle('on', m === 'signup');
     $('gateGo').textContent = m === 'login' ? '登录' : '注册';
+    $('gateForgot').hidden = m !== 'login';
     $('gatePass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
     $('gateMsg').textContent = ''; $('gateMsg').className = 'gate-msg';
   }
@@ -1729,6 +1743,36 @@
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     finally{ btn.disabled = false; btn.textContent = '进入博客'; }
   }
+  let recoverySess = null;
+  async function doForgot(){
+    const email = $('gateEmail').value.trim();
+    const msg = $('gateMsg'); msg.className = 'gate-msg';
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.textContent = '先把邮箱填好，再点忘记密码。'; return; }
+    const link = $('gateForgot'); link.disabled = true;
+    try{
+      const redir = encodeURIComponent(location.origin + location.pathname);
+      await aReq('/recover?redirect_to=' + redir, { method: 'POST', body: { email: email } });
+      msg.className = 'gate-msg ok';
+      msg.textContent = '如果这个邮箱注册过，重置邮件已经发过去了。去邮箱点里面的链接，就能设新密码。';
+    }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
+    finally{ link.disabled = false; }
+  }
+  async function doReset(){
+    const pass = $('gateNewPass').value;
+    const msg = $('gateResetMsg'); msg.className = 'gate-msg';
+    if(pass.length < 6){ msg.textContent = '新密码至少 6 位。'; return; }
+    if(!recoverySess){ msg.textContent = '这个重置链接已经失效了，回去重新点一次「忘记密码」。'; return; }
+    const btn = $('gateResetGo'); btn.disabled = true; btn.textContent = '请稍等…';
+    try{
+      const r = await aReq('/user', { method: 'PUT', auth: recoverySess.access_token, body: { password: pass } });
+      if(!r.ok){ msg.textContent = '没改成功：链接可能过期了，回去重新发一封重置邮件。'; return; }
+      const u = r.j;
+      setSess({ access_token: recoverySess.access_token, refresh_token: recoverySess.refresh_token, user: u }, true);
+      recoverySess = null;
+      if(u && u.user_metadata && u.user_metadata.invited) unlock(); else showInvite();
+    }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
+    finally{ btn.disabled = false; btn.textContent = '设好并进入'; }
+  }
   async function doLogout(){
     const s = getSess();
     if(s){ try{ await aReq('/logout', { method: 'POST', auth: s.access_token }); }catch(e){} }
@@ -1738,6 +1782,10 @@
   $('tabLogin').addEventListener('click', () => setMode('login'));
   $('tabSignup').addEventListener('click', () => setMode('signup'));
   $('gateGo').addEventListener('click', doAuth);
+  $('gateForgot').addEventListener('click', doForgot);
+  $('gateResetGo').addEventListener('click', doReset);
+  $('gateResetBack').addEventListener('click', () => { setMode('login'); showAuth(); });
+  $('gateNewPass').addEventListener('keydown', e => { if(e.key === 'Enter') doReset(); });
   $('gateRedeem').addEventListener('click', doRedeem);
   $('gateSwap').addEventListener('click', doLogout);
   outBtn.addEventListener('click', doLogout);
@@ -1745,6 +1793,13 @@
   (async function init(){
     lock();
     try{
+      const hp = new URLSearchParams(location.hash.startsWith('#') ? location.hash.slice(1) : '');
+      if(hp.get('type') === 'recovery' && hp.get('access_token')){
+        recoverySess = { access_token: hp.get('access_token'), refresh_token: hp.get('refresh_token') || '' };
+        history.replaceState(null, '', location.pathname + location.search);
+        showReset();
+        return;
+      }
       const u = await ensureUser();
       if(!u){ showAuth(); return; }
       if(u.user_metadata && u.user_metadata.invited) unlock(); else showInvite();
