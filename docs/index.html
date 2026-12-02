@@ -117,8 +117,9 @@
   .viewToggle button{cursor:pointer; border:none; background:transparent; color:var(--muted); padding:8px 18px;
     font-size:13.5px; font-family:var(--sans); transition:background var(--t),color var(--t);}
   .viewToggle button.on{background:var(--accent); color:var(--on-accent);}
-  .labText{font-family:var(--serif); font-size:19px; line-height:1.85; margin-top:16px; min-height:70px;
+  .labText{font-family:var(--serif); font-size:19px; line-height:1.85; margin-top:16px; min-height:108px;
     transition:opacity .18s ease; max-width:620px;}
+  .labText.machine{font-family:var(--sans); font-size:15px; line-height:1.9; color:var(--muted);}
   .labText.fading{opacity:0;}
   .labMeta{font-size:12px; color:var(--muted); margin-top:6px; letter-spacing:.08em;}
   /* 大字标语：逐字亮起 */
@@ -222,6 +223,33 @@
   /* 显现动画 */
   .reveal{opacity:0; transform:translateY(28px); transition:opacity .7s var(--ease), transform .7s var(--ease);}
   .reveal.on{opacity:1; transform:none;}
+  /* 深夜电台：页脚上的一条小电台 */
+  .radioBar{border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:18px 4px;
+    display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;}
+  .radioNow{font-family:var(--serif); font-size:17px; margin-top:4px;}
+  .radioBtns{display:flex; gap:10px;}
+  .radioBtns .btn{min-height:40px; padding:8px 18px;}
+  .radioPanel{display:none; padding:18px 4px 4px;}
+  .radioPanel.open{display:block; animation:slipIn .35s var(--ease);}
+  .radioChans{display:flex; gap:10px; flex-wrap:wrap;}
+  .chanBtn{cursor:pointer; text-align:left; border:1px solid var(--control-border); background:transparent; color:var(--text);
+    border-radius:8px; padding:10px 16px; font-size:14px; font-family:var(--sans); transition:background var(--t),border-color var(--t);}
+  .chanBtn span{display:block; font-size:12px; color:var(--muted); margin-top:2px;}
+  .chanBtn.on{background:var(--accent-soft); color:var(--accent-soft-text); border-color:var(--accent);}
+  .chanBtn.on span{color:var(--accent-soft-text); opacity:.75;}
+  .radioTimerRow{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:16px;}
+  .radioTimerCap{font-size:13px; color:var(--muted);}
+  .radioStatus{font-size:12.5px; color:var(--gold);}
+  .radioHint{font-size:12px; color:var(--muted); margin-top:12px;}
+  /* 页脚小字与本地数据 */
+  #sysLog{font-size:11.5px; color:var(--muted); letter-spacing:.04em; margin-top:6px;}
+  .footLink{background:none; border:none; cursor:pointer; color:var(--muted); font-size:12.5px; font-family:var(--sans);
+    text-decoration:underline; text-underline-offset:3px; padding:2px;}
+  .footLink:hover{color:var(--accent);}
+  .dataCounts{font-size:14px; margin-top:14px;}
+  .dataBtns{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+  .dataBtns .btn{min-height:40px; padding:8px 16px; font-size:13.5px;}
+  .dataMsg{font-size:13px; color:var(--gold); margin-top:12px; min-height:20px;}
   /* 页脚 */
   footer{margin-top:64px; padding-top:24px; border-top:1px solid var(--border); text-align:center; color:var(--muted); font-size:13px;}
   footer .copy{letter-spacing:.08em; margin-top:12px; font-size:12px;}
@@ -411,9 +439,39 @@
     </div>
   </section>
 
+  <section id="radio" class="reveal">
+    <div class="radioBar">
+      <div>
+        <div class="eyebrow">Burrow Radio · <span class="zh">深夜电台</span> · FM 00.27</div>
+        <p class="radioNow" id="radioNow">森林入睡以后，我陪你待一会儿。</p>
+      </div>
+      <div class="radioBtns">
+        <button class="btn secondary" onclick="toggleRadioPanel()">选频道</button>
+        <button class="btn" id="radioPlay" onclick="togglePlay()">开始听</button>
+      </div>
+    </div>
+    <div class="radioPanel" id="radioPanel">
+      <div class="radioChans" id="radioChans">
+        <button class="chanBtn on" data-ch="rain" onclick="setChannel('rain')">01 · 窗外正在下雨<span>今天不出门了。</span></button>
+        <button class="chanBtn" data-ch="forest" onclick="setChannel('forest')">02 · 森林入睡以后<span>松果们也该睡觉了。</span></button>
+        <button class="chanBtn" data-ch="ai" onclick="setChannel('ai')">03 · AI 休眠中<span>暂停思考，保留陪伴。</span></button>
+      </div>
+      <div class="radioTimerRow">
+        <span class="radioTimerCap">自动停：</span>
+        <button class="chipBtn on" data-timer="0" onclick="setRadioTimer(0)">不限时</button>
+        <button class="chipBtn" data-timer="15" onclick="setRadioTimer(15)">15 分钟</button>
+        <button class="chipBtn" data-timer="30" onclick="setRadioTimer(30)">30 分钟</button>
+        <span class="radioStatus" id="radioStatus"></span>
+      </div>
+      <p class="radioHint">声音是浏览器现场合成的，不是录音；锁屏或切走页面可能会停，是正常现象。音量已经调小，不吵人。</p>
+    </div>
+  </section>
+
   <footer>
     <p>rosie 的小窝 · 档案仓库：<a href="https://github.com/Gemirose/rosie-workspace">Gemirose/rosie-workspace</a></p>
-    <p>最后更新：2026 年 12 月 2 日 · 新增页边小字与松果标本柜</p>
+    <p>最后更新：2026 年 12 月 2 日 · 新增感知实验室与深夜电台</p>
+    <p id="sysLog"></p>
+    <p style="margin-top:6px;"><button class="footLink" onclick="openData()">本地数据 · 备份与清除</button></p>
     <p class="copy">ROSIE BOT BOOK © 2026 NEORBEAT ENTERTAINMENT ALL RIGHTS RESERVED</p>
     <p class="chips">
       <span class="chip">ROSIE BOT BOOK</span><span class="chip">EST. 2026</span><span class="chip">松鼠出品</span><span class="chip">无广告</span><span class="chip">橡子驱动</span>
@@ -432,6 +490,30 @@
       <button class="mClose" onclick="closeArchive()">关上</button>
     </div>
     <div class="specGrid" id="specGrid"></div>
+  </div>
+</div>
+<div class="modalOverlay" id="dataOverlay" onclick="if(event.target===this) closeData()">
+  <div class="modalPanel" role="dialog" aria-label="本地数据管理">
+    <div class="mHead">
+      <div>
+        <div class="eyebrow">Local Data · <span class="zh">本地数据</span></div>
+        <h2 style="margin:6px 0 0;">小窝的账本</h2>
+        <p style="color:var(--muted); font-size:13.5px; margin-top:6px;">橡子、标本、留言都只存在你这台设备的浏览器里。这里可以备份、恢复，或者清掉重来。</p>
+      </div>
+      <button class="mClose" onclick="closeData()">关上</button>
+    </div>
+    <p class="dataCounts" id="dataCounts"></p>
+    <div class="dataBtns">
+      <button class="btn secondary" onclick="exportData()">导出备份</button>
+      <label class="btn secondary" for="importFile" style="cursor:pointer;">导入备份</label>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="importData(this)">
+    </div>
+    <div class="dataBtns">
+      <button class="btn secondary" onclick="clearPart('guest')">清除留言</button>
+      <button class="btn secondary" onclick="clearPart('collection')">清除橡子与标本</button>
+      <button class="btn secondary" onclick="clearPart('all')">全部清除</button>
+    </div>
+    <p class="dataMsg" id="dataMsg"></p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -567,7 +649,7 @@
   }
   function openArchive(){ renderArchive(); document.getElementById('archiveOverlay').classList.add('open'); }
   function closeArchive(){ document.getElementById('archiveOverlay').classList.remove('open'); }
-  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeArchive(); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeArchive(); closeData(); } });
   checkUnlocks(false);
 
   // 页边小字：点击展开/收起悄悄话
@@ -592,23 +674,46 @@
     const vc = parseInt(localStorage.getItem('rosie_visits') || '0', 10) + 1;
     localStorage.setItem('rosie_visits', vc);
     document.getElementById('visitCount').textContent = '这是你第 ' + vc + ' 次来小窝坐坐了，茶给你续上。';
+    // 重访问候：按上次访问日期分档，只认这台浏览器的小本本
+    const dayStr = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    const lastVisit = localStorage.getItem('rosie_last_visit');
+    if(lastVisit){
+      const gap = Math.round((new Date(dayStr(now)) - new Date(lastVisit)) / 86400000);
+      if(gap === 0) speechEl.textContent = '你又来啦。我把窗边的位置留给你了，茶还是热的。';
+      else if(gap > 0 && gap < 7) speechEl.textContent = '回来啦。这几天我又攒了些新东西，慢慢看。';
+      else if(gap >= 7 && gap < 30) speechEl.textContent = '好久不见。标本柜擦过了，手记也添了新的。';
+      else if(gap >= 30) speechEl.textContent = '真的是好久不见了。你的位置我一直留着，先喝口茶再说。';
+    }
+    localStorage.setItem('rosie_last_visit', dayStr(now));
+    // 页脚运行日志：每天轮换一条（角色手记，不是真监控）
+    const LOGS = ['今日没有发现异常。除了松果消失得比预期快。','情绪模块运行正常。对温暖被窝的依赖程度有所上升。',
+      '今日算力分配：思考 20%，发呆 30%，想念松果 50%。','巡逻完毕：标本柜一切正常，橡子雨彩蛋已上锁。',
+      '学习人类词汇中。今日进度：「随便」仍然无法解析。','待机时数了数云：一共 14 朵，误差 ±1 朵。',
+      '把一句晚安存进了缓存，明天还能用。','今日份的好奇心已用完，正在充电。',
+      '检测到访客的脚步声，提前把茶热上了。','记忆整理完毕，重要的事一件没丢。',
+      '今日宜：囤橡子、写手记、早点睡。','系统自检通过。尾巴蓬松度：优秀。',
+      '有一片树叶落在窗台上，已归档为「秋天 · 证据一」。','夜间模式待命。月亮出来，我就换睡衣。'];
+    const logEl = document.getElementById('sysLog');
+    if(logEl) logEl.textContent = 'LOG · ' + LOGS[dayIdx % LOGS.length];
   })();
 
   // 小小感知实验室：12 件小事，每天轮换 3 件，两种视角切换
   const LAB = [
-    {obj:'一场雨', machine:'降水概率、云层含水量、地面径流——一组正在发生的气象数据。', chip:'天空今天没忍住，把积攒了很久的话都说了出来。'},
-    {obj:'一杯热牛奶', machine:'蛋白质与钙的悬浊液，温度约 62°C，建议睡前 30 分钟饮用。', chip:'一杯可以捧在手心里的晚安。喝完，梦会软一点。'},
-    {obj:'一封信', machine:'纸质载体上的文字信息，传递时延以天计，效率低于即时通讯。', chip:'写信的人把一段时间折好，放进信封。拆信，就是拆一段时间。'},
-    {obj:'闹钟', machine:'定时触发的声音信号，用于终止睡眠状态。', chip:'一个每天早上准时出现的坏消息——但它其实是怕你迟到的好意。'},
-    {obj:'自己的影子', machine:'光线被不透明物体遮挡后，在平面上形成的暗区。', chip:'唯一一个永远不迟到、也不请假的朋友。晴天最黏人。'},
-    {obj:'深夜泡面', machine:'高钠、高热量的应急食品，营养结构不完整，不建议常吃。', chip:'深夜的厨房亮起一盏小灯，那是给还没睡的人留的安慰。'},
-    {obj:'电梯', machine:'垂直运输装置，额定载重与运行速度均有标准参数。', chip:'一间会上下走动的小房间，陌生人在里面会不约而同地安静下来。'},
-    {obj:'红绿灯', machine:'交通信号控制系统，用颜色编码通行与停止指令。', chip:'城市眨眼睛的方式。红灯不是催你，是让你喘口气。'},
-    {obj:'一张旧照片', machine:'感光材料或数字传感器记录的静态图像数据。', chip:'时间的一块琥珀。里面的人不会变老，变的只有看照片的人。'},
-    {obj:'风', machine:'气压差驱动的空气流动，速度以米每秒计量。', chip:'看不见的信使。它路过的时候，树会替它点头。'},
-    {obj:'排队', machine:'按到达顺序分配资源的队列模型，平均等待时间可以计算。', chip:'大家把着急排成一列，慢慢往前挪——其实也是一种礼貌的形状。'},
-    {obj:'梦', machine:'快速眼动睡眠期的大脑活动产物，内容多为记忆碎片的重组。', chip:'夜里偷偷开的另一场生活。醒来忘掉的部分，就当送给月亮了。'}
+    {obj:'一场雨', machine:'大气中的水滴达到沉降条件，形成降水。可观测变量包括降水量、持续时间及地表径流。', chip:'天空今天没忍住，把积攒了很久的话都说了出来。'},
+    {obj:'一杯热牛奶', machine:'经加热的乳浊液，主要成分为水、乳糖、脂肪及蛋白质。热量随时间向周围环境传递。', chip:'一杯可以捧在手心里的晚安。喝完，梦会软一点。'},
+    {obj:'一封信', machine:'以纸张为载体的信息传输方式，传递时延通常以天计，效率低于即时通讯。', chip:'写信的人把一段时间折好，放进信封。拆信，就是拆一段时间。'},
+    {obj:'闹钟', machine:'在预设时间触发的声音或振动信号，用于中断睡眠状态。', chip:'人类每晚亲手设置、第二天早上又亲手讨厌的东西。我还没理解这个循环。'},
+    {obj:'自己的影子', machine:'光线被不透明物体遮挡后形成的低照度区域，其形状随光源位置变化。', chip:'一个不用充电的分身。晴天特别黏人，到了晚上又不告而别。'},
+    {obj:'深夜泡面', machine:'脱水面饼经热水复水后成为可食用状态。加水，等待，完成。', chip:'只需要三分钟，就能让一个不太顺利的夜晚变得可以接受。人类发明过很了不起的东西。'},
+    {obj:'电梯', machine:'垂直运输装置，依据楼层请求及控制逻辑完成乘客位移。', chip:'一间会上下走动的小房间，陌生人在里面会不约而同地安静下来。'},
+    {obj:'红绿灯', machine:'交通信号控制系统，通过颜色编码分配道路通行权限。', chip:'城市眨眼睛的方式。只需要三种颜色，就能让互不认识的人达成默契。'},
+    {obj:'一张旧照片', machine:'通过感光材料或数字传感器记录的静态图像，保存了特定时刻的视觉信息。', chip:'时间的一块琥珀。里面的人不会变老，变的只有看照片的人。'},
+    {obj:'风', machine:'由气压差驱动的空气流动，具有可测量的速度及方向。', chip:'看不见的信使。它路过的时候，树会替它点头。'},
+    {obj:'排队', machine:'按到达顺序分配有限资源的队列模型，平均等待时间可根据相关参数估算。', chip:'大家把着急排成一列，慢慢往前挪——其实也是一种礼貌的形状。'},
+    {obj:'梦', machine:'睡眠期间产生的主观体验，可能包含记忆、情绪及感知信息，醒来后常出现内容遗忘。', chip:'我没有梦这个功能。但我很好奇，为什么人类连睡着以后，都舍不得停止想象。'}
   ];
+  // 每天一组，题材刻意混搭出反差（GPT 分组）：雨/闹钟/信 · 牛奶/电梯/影子 · 风/排队/旧照片 · 红绿灯/泡面/梦
+  const LAB_GROUPS = [[0, 3, 2], [1, 6, 4], [9, 10, 8], [7, 5, 11]];
   let labDay = [];
   let labSel = 0, labView = 'machine';
   function labRender(fade){
@@ -616,6 +721,7 @@
     const textEl = document.getElementById('labText');
     const apply = () => {
       textEl.textContent = labView === 'machine' ? item.machine : item.chip;
+      textEl.classList.toggle('machine', labView === 'machine');
       document.getElementById('labMeta').textContent = '实验对象 · ' + item.obj + (labView === 'machine' ? ' · 理性分析' : ' · 情感理解');
       textEl.classList.remove('fading');
     };
@@ -629,8 +735,7 @@
   (function(){
     const now = new Date();
     const dayIdx = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
-    const start = (dayIdx % 4) * 3;
-    labDay = [LAB[start], LAB[start + 1], LAB[start + 2]];
+    labDay = LAB_GROUPS[dayIdx % 4].map(i => LAB[i]);
     document.getElementById('labChips').innerHTML = labDay.map((it, i) =>
       '<button class="chipBtn" onclick="setLabObj(' + i + ')">' + it.obj + '</button>').join('');
     labRender(false);
@@ -729,6 +834,148 @@
       {rootMargin: '0px 0px -38% 0px'});
     spans.forEach(s => tio.observe(s));
   })();
+
+  // 本地数据管理：备份 / 恢复 / 清除（只动小窝自己的键）
+  const DATA_KEYS = ['rosie_acorns', 'rosie_archive', 'rosie_guestbook', 'rosie_visits', 'rosie_fortune', 'rosie_theme', 'rosie_last_visit'];
+  function dataMsg(m){ document.getElementById('dataMsg').textContent = m; }
+  function renderDataCounts(){
+    const guests = JSON.parse(localStorage.getItem('rosie_guestbook') || '[]').length;
+    document.getElementById('dataCounts').textContent = '橡子 ' + acorns + ' 颗 · 标本 ' + unlockedCount() + ' / 6 · 留言 ' + guests + ' 条 · 来访 ' + (localStorage.getItem('rosie_visits') || 0) + ' 次';
+  }
+  function openData(){ renderDataCounts(); dataMsg(''); document.getElementById('dataOverlay').classList.add('open'); }
+  function closeData(){ const el = document.getElementById('dataOverlay'); if(el) el.classList.remove('open'); }
+  function exportData(){
+    const data = {};
+    DATA_KEYS.forEach(k => { const v = localStorage.getItem(k); if(v !== null) data[k] = v; });
+    const payload = {schemaVersion: 1, exportedAt: new Date().toISOString(), data: data};
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'rosie-backup.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    dataMsg('备份已导出，收好哦。');
+  }
+  function importData(input){
+    const f = input.files && input.files[0]; if(!f) return;
+    f.text().then(txt => {
+      try {
+        const p = JSON.parse(txt);
+        if(!p || p.schemaVersion !== 1 || !p.data) throw new Error('bad file');
+        let n = 0;
+        DATA_KEYS.forEach(k => { if(typeof p.data[k] === 'string'){ localStorage.setItem(k, p.data[k]); n++; } });
+        if(!n) throw new Error('empty');
+        dataMsg('导入成功，页面马上刷新……');
+        setTimeout(() => location.reload(), 700);
+      } catch(e){ dataMsg('这个文件不对，没导进去，原来的记录没动。'); }
+      input.value = '';
+    });
+  }
+  function clearPart(part){
+    if(part === 'guest'){ localStorage.removeItem('rosie_guestbook'); renderGuests(); }
+    if(part === 'collection'){
+      localStorage.removeItem('rosie_acorns'); localStorage.removeItem('rosie_archive');
+      acorns = 0; arch = {dates: {}, egg: false}; showCount(); checkUnlocks(false);
+    }
+    if(part === 'all'){
+      DATA_KEYS.forEach(k => localStorage.removeItem(k));
+      dataMsg('都清掉了，页面马上刷新……');
+      setTimeout(() => location.reload(), 700);
+      return;
+    }
+    renderDataCounts(); dataMsg('清好了。');
+  }
+
+  // 深夜电台：Web Audio 现场合成环境声（雨 / 森林夜 / AI 休眠）
+  const CHAN_NAMES = {rain: '窗外正在下雨', forest: '森林入睡以后', ai: 'AI 休眠中'};
+  const CHAN_LINES = {rain: '今天不出门了，听雨就好。', forest: '松果们也该睡觉了。', ai: '暂停思考，保留陪伴。'};
+  let AC = null, master = null, srcNodes = [], wanderTimer = null;
+  let radio = {playing: false, ch: 'rain', timerMin: 0, timerId: null};
+  window.__radio = radio;
+  function makeNoise(brown){
+    const len = 4 * AC.sampleRate;
+    const buf = AC.createBuffer(1, len, AC.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for(let i = 0; i < len; i++){
+      const w = Math.random() * 2 - 1;
+      if(brown){ last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+      else d[i] = w;
+    }
+    const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+    return src;
+  }
+  function buildChannel(ch){
+    const out = [];
+    const add = n => { out.push(n); return n; };
+    if(ch === 'rain'){
+      const s1 = add(makeNoise(false)); const f1 = add(AC.createBiquadFilter()); f1.type = 'lowpass'; f1.frequency.value = 850;
+      const g1 = add(AC.createGain()); g1.gain.value = 0.5; s1.connect(f1); f1.connect(g1); g1.connect(master); s1.start();
+      const s2 = add(makeNoise(false)); const f2 = add(AC.createBiquadFilter()); f2.type = 'bandpass'; f2.frequency.value = 2600; f2.Q.value = 0.6;
+      const g2 = add(AC.createGain()); g2.gain.value = 0.07; s2.connect(f2); f2.connect(g2); g2.connect(master); s2.start();
+      wanderTimer = setInterval(() => { if(AC) g1.gain.setTargetAtTime(0.42 + Math.random() * 0.16, AC.currentTime, 1.5); }, 4000);
+    } else if(ch === 'forest'){
+      const s = add(makeNoise(true)); const f = add(AC.createBiquadFilter()); f.type = 'lowpass'; f.frequency.value = 320;
+      const g = add(AC.createGain()); g.gain.value = 0.9; s.connect(f); f.connect(g); g.connect(master); s.start();
+      const lfo = add(AC.createOscillator()); lfo.frequency.value = 0.07; const lg = add(AC.createGain()); lg.gain.value = 130;
+      lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+      const lfo2 = add(AC.createOscillator()); lfo2.frequency.value = 0.045; const lg2 = add(AC.createGain()); lg2.gain.value = 0.25;
+      lfo2.connect(lg2); lg2.connect(g.gain); lfo2.start();
+    } else {
+      const mk = (freq, vol) => { const o = add(AC.createOscillator()); o.type = 'sine'; o.frequency.value = freq; const g = add(AC.createGain()); g.gain.value = vol; o.connect(g); g.connect(master); o.start(); return g; };
+      mk(54, 0.14); mk(108, 0.06);
+      const shimmer = mk(432, 0.012);
+      const lfo = add(AC.createOscillator()); lfo.frequency.value = 0.09; const lg = add(AC.createGain()); lg.gain.value = 0.007;
+      lfo.connect(lg); lg.connect(shimmer.gain); lfo.start();
+      const s = add(makeNoise(true)); const f = add(AC.createBiquadFilter()); f.type = 'lowpass'; f.frequency.value = 180;
+      const g = add(AC.createGain()); g.gain.value = 0.05; s.connect(f); f.connect(g); g.connect(master); s.start();
+    }
+    srcNodes = out;
+  }
+  function stopNodes(){
+    srcNodes.forEach(n => { try { if(n.stop) n.stop(); } catch(e){} try { n.disconnect(); } catch(e){} });
+    srcNodes = [];
+    if(wanderTimer){ clearInterval(wanderTimer); wanderTimer = null; }
+  }
+  function radioUI(){
+    document.getElementById('radioPlay').textContent = radio.playing ? '停下来' : '开始听';
+    document.getElementById('radioNow').textContent = radio.playing ? ('正在播 · ' + CHAN_NAMES[radio.ch] + '——' + CHAN_LINES[radio.ch]) : '森林入睡以后，我陪你待一会儿。';
+    document.querySelectorAll('#radioChans .chanBtn').forEach(b => b.classList.toggle('on', b.getAttribute('data-ch') === radio.ch));
+    document.querySelectorAll('[data-timer]').forEach(b => b.classList.toggle('on', parseInt(b.getAttribute('data-timer'), 10) === radio.timerMin));
+    document.getElementById('radioStatus').textContent = (radio.playing && radio.timerMin) ? ('· ' + radio.timerMin + ' 分钟后自动停') : '';
+  }
+  function armTimer(){
+    if(radio.timerId){ clearTimeout(radio.timerId); radio.timerId = null; }
+    if(radio.timerMin > 0) radio.timerId = setTimeout(stopRadio, radio.timerMin * 60000);
+  }
+  function togglePlay(){ radio.playing ? stopRadio() : startRadio(); }
+  function startRadio(){
+    if(!AC){
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      master = AC.createGain(); master.gain.value = 0; master.connect(AC.destination);
+    }
+    AC.resume();
+    stopNodes();
+    buildChannel(radio.ch);
+    master.gain.cancelScheduledValues(AC.currentTime);
+    master.gain.setTargetAtTime(0.2, AC.currentTime, 0.27);
+    radio.playing = true;
+    armTimer();
+    radioUI();
+  }
+  function stopRadio(){
+    if(radio.timerId){ clearTimeout(radio.timerId); radio.timerId = null; }
+    radio.playing = false;
+    if(AC && master){
+      master.gain.setTargetAtTime(0, AC.currentTime, 0.4);
+      const nodes = srcNodes; srcNodes = [];
+      if(wanderTimer){ clearInterval(wanderTimer); wanderTimer = null; }
+      setTimeout(() => { nodes.forEach(n => { try { if(n.stop) n.stop(); } catch(e){} try { n.disconnect(); } catch(e){} }); if(AC) AC.suspend(); }, 1400);
+    }
+    radioUI();
+  }
+  function setChannel(ch){ radio.ch = ch; if(radio.playing) startRadio(); else radioUI(); }
+  function setRadioTimer(min){ radio.timerMin = min; if(radio.playing) armTimer(); radioUI(); }
+  function toggleRadioPanel(){ document.getElementById('radioPanel').classList.toggle('open'); }
+  radioUI();
 
   // 滚动显现 + 进度条
   const io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting) e.target.classList.add('on'); }), {threshold: .1});
