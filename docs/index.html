@@ -399,6 +399,11 @@
   #gateOut{cursor:pointer; border:1px solid var(--control-border); background:transparent; color:var(--text); font:inherit; font-size:13px; border-radius:999px; padding:6px 12px; margin-left:14px;}
   #gateOut:hover{background:var(--surface-alt);}
   #gateOut[hidden]{display:none;}
+  .sensModal{position:fixed; inset:0; z-index:1500; background:rgba(20,28,36,.45); display:flex; align-items:center; justify-content:center; padding:22px;}
+  .sensModal[hidden]{display:none;}
+  .sensCard{width:100%; max-width:340px; background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow-dialog); padding:26px 24px 22px; text-align:center;}
+  .sensTitle{font-family:var(--serif); font-size:19px; font-weight:600; color:var(--text); margin-bottom:8px;}
+  .sensText{font-size:14px; color:var(--muted); line-height:1.7; margin-bottom:18px;}
   body.locked{overflow:hidden;}
 </style>
 </head>
@@ -443,6 +448,13 @@
   </div>
 </div>
 <script>setTimeout(function(){ if(!window.__gateAlive){ var g=document.getElementById('gate'); if(g) g.hidden = true; } }, 6000);</script>
+<div id="sensModal" class="sensModal" hidden>
+  <div class="sensCard" role="alertdialog" aria-modal="true">
+    <div class="sensTitle">发布失败</div>
+    <p class="sensText">您发布的内容含有攻击或违禁词，禁止发布。</p>
+    <button type="button" id="sensOk" class="gate-btn">知道了</button>
+  </div>
+</div>
 <div class="wrap">
 
   <div class="masthead">
@@ -1281,9 +1293,16 @@
     const n = t.toLowerCase().replace(/[\s\p{P}\p{S}_]+/gu, '');
     return SENS.some(w => n.includes(w));
   }
+  function showSensModal(){
+    const m = document.getElementById('sensModal');
+    m.hidden = false;
+    document.getElementById('sensOk').focus();
+  }
+  document.getElementById('sensOk').addEventListener('click', () => { document.getElementById('sensModal').hidden = true; });
+  document.getElementById('sensModal').addEventListener('click', e => { if(e.target.id === 'sensModal') e.currentTarget.hidden = true; });
   async function addGuest(){
     const v = guestInput.value.trim(); if(!v || posting) return;
-    if(sensHit(v)){ document.getElementById('guestSaved').textContent = '这句里有不太合适的内容，换个说法再发吧。'; return; }
+    if(sensHit(v)){ showSensModal(); return; }
     const saved = document.getElementById('guestSaved');
     const last = +(localStorage.getItem('rosie_guest_last') || 0);
     if(Date.now() - last < 20000){ saved.textContent = '慢一点，刚发过一条，歇一会儿再发。'; return; }
