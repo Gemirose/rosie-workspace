@@ -223,14 +223,14 @@
   .streamOpt{display:flex; gap:8px; align-items:flex-start; font-size:13px; color:var(--muted); margin-top:10px; cursor:pointer;}
   .streamOpt input{width:16px; height:16px; margin-top:1px; accent-color:var(--accent); flex:none;}
   /* 路过的纸笺：独立弹幕舞台，单轨单条，绝不覆盖其他内容 */
-  .notesStage{border-top:1px solid var(--border); border-bottom:1px solid var(--border); background:color-mix(in srgb, var(--brand) 5%, var(--bg)); padding:10px 2px 12px;}
-  .notesBar{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted);}
+  .notesStage{border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:16px 0 20px;}
+  .notesBar{display:flex; align-items:center; gap:6px; font-size:11px; letter-spacing:.14em; color:var(--muted); margin-bottom:8px;}
   .notesSp{flex:1;}
-  .notesBtn{appearance:none; background:none; border:none; color:var(--accent); font:inherit; font-size:12px; cursor:pointer; min-height:44px; padding:10px 8px; margin:-8px 0;}
-  .lane{position:relative; height:34px; overflow:hidden; contain:layout paint;}
+  .notesBtn{appearance:none; background:none; border:none; color:var(--muted); font:inherit; font-size:11px; letter-spacing:.14em; cursor:pointer; min-height:44px; padding:10px 6px; margin:-8px 0; transition:color var(--t);}
+  .notesBtn:hover{color:var(--accent);}
+  .lane{position:relative; height:42px; overflow:hidden; contain:layout paint; -webkit-mask-image:linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image:linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);}
   @media (max-width:720px){ .lane2{display:none;} }
-  .noteItem{position:absolute; left:0; top:0; height:34px; display:flex; align-items:center; gap:8px; white-space:nowrap; font-size:14px; color:var(--text); opacity:.9; will-change:transform;}
-  .noteItem::before{content:""; width:5px; height:5px; border-radius:50%; background:var(--brand); flex:none;}
+  .noteItem{position:absolute; left:0; top:0; height:42px; display:flex; align-items:center; white-space:nowrap; font-family:var(--serif); font-size:16px; letter-spacing:.02em; color:color-mix(in srgb, var(--text) 84%, transparent); will-change:transform;}
   #notesStatic .noteItem{position:static; height:auto; padding:5px 0; white-space:normal; will-change:auto;}
   .notesEmpty{font-family:var(--serif); font-size:16px; color:var(--muted); margin:6px 0 4px;}
   .notesEmpty a{color:var(--accent); text-decoration:none;}
@@ -1190,7 +1190,7 @@
     const em = document.getElementById('notesEmpty');
     const staticCount = reducedMotion ? document.getElementById('notesStatic').childElementCount : 0;
     const total = noteQueue.length + activeNotes() + staticCount;
-    if(st) st.textContent = total ? (reducedMotion ? '纸笺 · 安静展示' : '流动中 · ' + total + ' 条') : '森林今天很安静。';
+    if(st) st.textContent = total ? (reducedMotion ? '纸笺 · 安静展示' : '正在飘过 · ' + total + ' 句') : '森林今天很安静。';
     if(em) em.style.display = (total || notesHidden) ? 'none' : '';
   }
   function scheduleLane(i){
