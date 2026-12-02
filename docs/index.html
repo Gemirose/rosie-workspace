@@ -1329,14 +1329,19 @@
   document.getElementById('sensModal').addEventListener('click', e => { if(e.target.id === 'sensModal') e.currentTarget.hidden = true; });
   const ADMIN_EMAILS = ['1403887244@qq.com'];
   const RESERVED_NAMES = ['串串'];
-  const INVITE_ORDER = ['U3WYPM', 'D6XWI3', '7HLN80', 'WIC9ED', '2HUSIC'];
+  let badgeMap = {};
+  async function loadBadges(){
+    try{
+      const r = await fetch(SB_URL + '/rest/v1/invites?select=code,used_at&used_at=not.is.null&order=used_at.asc', { headers: sbHead });
+      if(r.ok){ const rows = await r.json(); const m = {}; rows.forEach((x, i) => { m[x.code] = i + 1; }); badgeMap = m; }
+    }catch(e){ /* 离线就先不带牌 */ }
+  }
   function myBadge(){
     if(isAdmin()) return 1;
     try{
       const s = JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null');
       const code = s && s.user && s.user.user_metadata && s.user.user_metadata.invite_code;
-      const i = INVITE_ORDER.indexOf(code);
-      return i >= 0 ? i + 1 : 0;
+      return badgeMap[code] || 0;
     }catch(e){ return 0; }
   }
   let badgeOK = false;
@@ -1402,7 +1407,8 @@
   renderGuests();
   probeLoc();
   probeBadge();
-  setInterval(() => { if(!document.hidden){ loadGuests(); if(!badgeOK) probeBadge(); } }, 5000);
+  loadBadges();
+  setInterval(() => { if(!document.hidden){ loadGuests(); loadBadges(); if(!badgeOK) probeBadge(); } }, 5000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) loadGuests(); });
 
   // 留言屏：弹幕只在屏里飘。单轨单条、队列播放、每条每次访问只播一次；数据源就是留言板本身
