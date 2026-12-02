@@ -1425,15 +1425,18 @@
   setInterval(() => { if(!document.hidden){ loadGuests(); loadBadges(); if(!badgeOK) probeBadge(); } }, 5000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) loadGuests(); });
 
-  // 留言屏：弹幕只在屏里飘。单轨单条、队列播放、每条每次访问只播一次；数据源就是留言板本身
+  // 留言屏：弹幕只在屏里飘。同轨可多条并行（统一 40px/s 匀速，前一条尾巴完全进屏并留出间距后下一条即可入场，不必等整条飘完），队列播完自动从留言池重播；数据源就是留言板本身
+  const NOTE_SPEED = 40; // px/s，全轨统一速度，所以同轨永远不会追尾
+  const NOTE_GAP = 70;   // 同轨相邻两条的最小间距(px)
   const noteQueue = [];
   let notePool = [];
   const seenNotes = new Set();
-  const laneState = [{busy:false, timer:null, anim:null, first:true, pending:false}, {busy:false, timer:null, anim:null, first:true, pending:false}, {busy:false, timer:null, anim:null, first:true, pending:false}, {busy:false, timer:null, anim:null, first:true, pending:false}, {busy:false, timer:null, anim:null, first:true, pending:false}];
+  const laneState = [0, 1, 2, 3, 4].map(() => ({ anims: [], nextAt: 0, timer: null, timerPending: false, pendingEntry: false, first: true }));
   let notesPaused = false;
+  let pausedAt = 0;
   let notesHidden = localStorage.getItem('rosie_notes_hidden') === '1';
   const reducedMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  function activeNotes(){ return laneState.filter(l => l.busy).length; }
+  function activeNotes(){ return laneState.reduce((s, l) => s + l.anims.length, 0); }
   function updateNotesUI(){
     const st = document.getElementById('notesStatus');
     const em = document.getElementById('notesEmpty');
@@ -1444,17 +1447,23 @@
   }
   function maybeRefill(){
     if(noteQueue.length || !notePool.length) return;
-    if(laneState.some(l => l.busy || l.timer)) return;
+    if(laneState.some(l => l.anims.length || l.timer)) return;
     notePool.forEach(n => noteQueue.push(n));
+    pumpLanes();
   }
   function scheduleLane(i){
     const L = laneState[i];
-    if(L.busy || L.timer || notesHidden || reducedMotion) return;
-    if(i >= 5) return;
+    if(L.timer || notesHidden || reducedMotion) return;
     if(!noteQueue.length){ maybeRefill(); if(!noteQueue.length){ updateNotesUI(); return; } }
-    const delay = L.first ? (500 + i * 2200) : 900;
-    L.first = false;
-    L.timer = setTimeout(() => { L.timer = null; if(notesPaused){ L.pending = true; return; } playNote(i); }, delay);
+    const wait = Math.max(L.first ? (500 + i * 1200) : 0, L.nextAt - performance.now(), 0);
+    L.timer = setTimeout(() => {
+      L.timer = null;
+      if(notesHidden || reducedMotion) return;
+      if(notesPaused){ L.pendingEntry = true; return; }
+      if(!noteQueue.length){ maybeRefill(); if(!noteQueue.length){ updateNotesUI(); return; } }
+      startNote(i);
+      scheduleLane(i);
+    }, wait);
   }
   function pumpLanes(){ scheduleLane(0); scheduleLane(1); scheduleLane(2); scheduleLane(3); scheduleLane(4); updateNotesUI(); }
   function fillNote(el, item){
@@ -1462,32 +1471,43 @@
     const who = (item.name && item.name !== '路过的朋友') ? item.name : '访客';
     el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' gold' : '') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
   }
-  function playNote(i){
+  function startNote(i){
     const L = laneState[i];
     const item = noteQueue.shift();
     if(item == null){ updateNotesUI(); return; }
     const lane = document.getElementById('lane' + i);
     if(!lane) return;
-    L.busy = true;
+    L.first = false;
     const el = document.createElement('div');
     el.className = 'noteItem';
     fillNote(el, item);
     lane.appendChild(el);
     const W = lane.clientWidth, Lw = el.offsetWidth;
-    const T = Math.min(42, Math.max(24, (W + Lw) / 40));
-    const anim = el.animate([{ transform: 'translateX(' + W + 'px)' }, { transform: 'translateX(' + (-Lw) + 'px)' }], { duration: T * 1000, easing: 'linear', fill: 'forwards' });
-    L.anim = anim;
+    L.nextAt = performance.now() + (Lw + NOTE_GAP) / NOTE_SPEED * 1000;
+    const anim = el.animate([{ transform: 'translateX(' + W + 'px)' }, { transform: 'translateX(' + (-Lw) + 'px)' }], { duration: (W + Lw) / NOTE_SPEED * 1000, easing: 'linear', fill: 'forwards' });
+    L.anims.push(anim);
     if(notesPaused) anim.pause();
-    anim.onfinish = () => { el.remove(); L.busy = false; L.anim = null; scheduleLane(i); updateNotesUI(); };
+    anim.onfinish = () => { el.remove(); L.anims = L.anims.filter(a => a !== anim); updateNotesUI(); if(!noteQueue.length) maybeRefill(); };
     updateNotesUI();
   }
   function toggleNotesPause(){
     notesPaused = !notesPaused;
     document.getElementById('notesPause').textContent = notesPaused ? '继续' : '暂停';
-    laneState.forEach((L, i) => {
-      if(L.anim){ if(notesPaused) L.anim.pause(); else L.anim.play(); }
-      if(!notesPaused && L.pending){ L.pending = false; playNote(i); }
-    });
+    if(notesPaused){
+      pausedAt = performance.now();
+      laneState.forEach(L => {
+        L.anims.forEach(a => a.pause());
+        if(L.timer){ clearTimeout(L.timer); L.timer = null; L.timerPending = true; }
+      });
+    }else{
+      const delta = performance.now() - pausedAt;
+      laneState.forEach((L, i) => {
+        if(L.nextAt) L.nextAt += delta;
+        L.anims.forEach(a => a.play());
+        if(L.timerPending || L.pendingEntry){ L.timerPending = false; L.pendingEntry = false; scheduleLane(i); }
+      });
+      pumpLanes();
+    }
   }
   function applyNotesHidden(){
     const lanes = document.getElementById('notesLanes');
@@ -1497,9 +1517,9 @@
     if(lanes) lanes.style.display = notesHidden ? 'none' : '';
     if(notesHidden){
       document.getElementById('notesEmpty').style.display = 'none';
-      laneState.forEach(L => { if(L.anim) L.anim.pause(); if(L.timer){ clearTimeout(L.timer); L.timer = null; } });
+      laneState.forEach(L => { L.anims.forEach(a => a.pause()); if(L.timer){ clearTimeout(L.timer); L.timer = null; L.timerPending = true; } });
     }else{
-      laneState.forEach(L => { if(L.anim && !notesPaused) L.anim.play(); });
+      laneState.forEach((L, i) => { L.anims.forEach(a => { if(!notesPaused) a.play(); }); if(L.timerPending){ L.timerPending = false; scheduleLane(i); } });
       updateNotesUI();
     }
   }
