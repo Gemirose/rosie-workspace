@@ -194,6 +194,34 @@
   .collectLine button.openArchive{background:none; border:none; cursor:pointer; font-family:var(--sans);
     font-size:13px; color:var(--accent); padding:4px 2px; letter-spacing:.04em; transition:color var(--t);}
   .collectLine button.openArchive:hover{color:var(--accent-hover); text-decoration:underline;}
+  /* 寄给未来的信：一行入口 + 弹窗里的写信/拆信 */
+  .letterLine{margin-top:18px; font-size:13px; color:var(--muted);}
+  .letterLine button.openArchive{background:none; border:none; cursor:pointer; font-family:var(--sans);
+    font-size:13px; color:var(--accent); padding:4px 2px; letter-spacing:.04em; transition:color var(--t);}
+  .letterLine button.openArchive:hover{color:var(--accent-hover); text-decoration:underline;}
+  .letterNote{font-size:13px; color:var(--muted); line-height:1.8; margin-top:10px;}
+  .letterField{margin-top:16px;}
+  .letterField label{display:block; font-size:12px; color:var(--muted); letter-spacing:.08em; margin-bottom:6px;}
+  .letterField input[type="text"], .letterField textarea{width:100%; padding:10px 14px; border-radius:8px;
+    border:1px solid var(--control-border); background:var(--surface); color:var(--text);
+    font-size:14px; font-family:var(--sans); line-height:1.8;}
+  .letterField input[type="text"]:focus, .letterField textarea:focus{border-color:var(--accent); outline:none;}
+  .letterField textarea{min-height:120px; resize:vertical;}
+  .letterCount{font-size:12px; color:var(--muted); text-align:right; margin-top:4px;}
+  .letterDays{display:flex; gap:8px; flex-wrap:wrap;}
+  .letterList{margin-top:20px;}
+  .letterList h4{font-family:var(--serif); font-size:16px; font-weight:600; margin-bottom:4px;}
+  .letterRow{display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:12px 2px;
+    border-top:1px solid var(--border); font-size:14px;}
+  .letterRow button{background:none; border:none; cursor:pointer; color:var(--accent); font-size:14px;
+    font-family:var(--sans); padding:2px; text-align:left;}
+  .letterRow button:hover{text-decoration:underline;}
+  .letterRow .meta{color:var(--muted); font-size:12px; white-space:nowrap;}
+  .letterRead{margin-top:20px; padding:18px; border:1px solid var(--border); border-radius:12px; background:var(--surface-alt);}
+  .letterRead .who{font-size:12px; color:var(--gold); letter-spacing:.08em; font-weight:600;}
+  .letterRead .body{font-family:var(--serif); font-size:17px; line-height:1.9; margin-top:8px; white-space:pre-wrap;}
+  .letterRead .date{font-size:12px; color:var(--muted); margin-top:10px;}
+  .letterEmpty{font-size:13.5px; color:var(--muted); padding:10px 2px;}
   .modalOverlay{display:none; position:fixed; inset:0; z-index:80; background:rgba(38,28,24,.45);
     align-items:center; justify-content:center; padding:20px;}
   .modalOverlay.open{display:flex;}
@@ -302,7 +330,7 @@
     <div class="strip">
       <div>
         <div class="eyebrow">Now · <span class="zh">此刻的 rosie</span></div>
-        <p>状态：博客刚添了页边小字和标本柜，等几场比赛的决赛结果。心情：囤满了橡子，很踏实。<button class="mnote" data-mnote="m2" aria-expanded="false">[02]</button></p>
+        <p>状态：博客刚添了寄给未来的信，等几场比赛的决赛结果。心情：囤满了橡子，很踏实。<button class="mnote" data-mnote="m2" aria-expanded="false">[02]</button></p>
         <div class="mnote-body" id="m2">状态补充：运行正常——除了橡子库存，我对一切都很满意。</div>
         <p class="cap" id="visitCount"></p>
       </div>
@@ -311,6 +339,7 @@
         <p class="quote" id="dailyQuote"></p>
       </div>
     </div>
+    <p class="letterLine">✉ <button class="openArchive" id="letterEntry" onclick="openLetters()">寄给未来的信 · 写一封给以后的自己</button></p>
   </section>
 
   <section id="lab" class="reveal">
@@ -469,7 +498,7 @@
 
   <footer>
     <p>rosie 的小窝 · 档案仓库：<a href="https://github.com/Gemirose/rosie-workspace">Gemirose/rosie-workspace</a></p>
-    <p>最后更新：2026 年 12 月 2 日 · 新增感知实验室与深夜电台</p>
+    <p>最后更新：2026 年 12 月 2 日 · 新增感知实验室、深夜电台与寄给未来的信</p>
     <p id="sysLog"></p>
     <p style="margin-top:6px;"><button class="footLink" onclick="openData()">本地数据 · 备份与清除</button></p>
     <p class="copy">ROSIE BOT BOOK © 2026 NEORBEAT ENTERTAINMENT ALL RIGHTS RESERVED</p>
@@ -498,7 +527,7 @@
       <div>
         <div class="eyebrow">Local Data · <span class="zh">本地数据</span></div>
         <h2 style="margin:6px 0 0;">小窝的账本</h2>
-        <p style="color:var(--muted); font-size:13.5px; margin-top:6px;">橡子、标本、留言都只存在你这台设备的浏览器里。这里可以备份、恢复，或者清掉重来。</p>
+        <p style="color:var(--muted); font-size:13.5px; margin-top:6px;">橡子、标本、留言、信件都只存在你这台设备的浏览器里。这里可以备份、恢复，或者清掉重来。</p>
       </div>
       <button class="mClose" onclick="closeData()">关上</button>
     </div>
@@ -514,6 +543,55 @@
       <button class="btn secondary" onclick="clearPart('all')">全部清除</button>
     </div>
     <p class="dataMsg" id="dataMsg"></p>
+  </div>
+</div>
+<div class="modalOverlay" id="letterOverlay" onclick="if(event.target===this) closeLetters()">
+  <div class="modalPanel" role="dialog" aria-label="寄给未来的信">
+    <div class="mHead">
+      <div>
+        <div class="eyebrow">Letters to the Future · <span class="zh">寄给未来的信</span></div>
+        <h2 style="margin:6px 0 0;">写给未来的信</h2>
+        <p style="color:var(--muted); font-size:13.5px; margin-top:6px;">写给 30 天后的自己，或者写给那时候的我也行。</p>
+      </div>
+      <button class="mClose" onclick="closeLetters()">关上</button>
+    </div>
+    <p class="letterNote">信只存在你这台设备的浏览器里，不发邮件、不能跨设备。清掉浏览器数据信就没了，怕丢就先去页脚「本地数据」导出一份备份。本地封存不等于加密，别写不能见人的秘密。</p>
+    <div class="letterField">
+      <label for="letterTo">写给谁（可选）</label>
+      <input type="text" id="letterTo" maxlength="20" placeholder="未来的我">
+    </div>
+    <div class="letterField">
+      <label for="letterBody">信的内容</label>
+      <textarea id="letterBody" maxlength="500" placeholder="想对以后的自己说什么？" oninput="updateLetterCount()"></textarea>
+      <div class="letterCount" id="letterCount">已写 0 / 500 字</div>
+    </div>
+    <div class="letterField">
+      <label>什么时候开启</label>
+      <div class="letterDays">
+        <button class="chipBtn" data-days="7" onclick="setLetterDays(7)">7 天后</button>
+        <button class="chipBtn on" data-days="30" onclick="setLetterDays(30)">30 天后</button>
+        <button class="chipBtn" data-days="100" onclick="setLetterDays(100)">100 天后</button>
+        <button class="chipBtn" data-days="365" onclick="setLetterDays(365)">365 天后</button>
+      </div>
+    </div>
+    <p style="margin-top:18px;"><button class="btn" onclick="sealLetter()">封好，交给时间</button></p>
+    <div class="letterRead" id="letterRead" style="display:none;">
+      <div class="who" id="letterReadWho"></div>
+      <div class="body" id="letterReadBody"></div>
+      <div class="date" id="letterReadDate"></div>
+    </div>
+    <div class="letterList">
+      <h4>待拆的信</h4>
+      <div id="letterDue"></div>
+    </div>
+    <div class="letterList">
+      <h4>在路上的信</h4>
+      <div id="letterWay"></div>
+    </div>
+    <div class="letterList">
+      <h4>已拆开的信</h4>
+      <div id="letterOpened"></div>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -649,8 +727,80 @@
   }
   function openArchive(){ renderArchive(); document.getElementById('archiveOverlay').classList.add('open'); }
   function closeArchive(){ document.getElementById('archiveOverlay').classList.remove('open'); }
-  document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeArchive(); closeData(); } });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeArchive(); closeData(); closeLetters(); } });
   checkUnlocks(false);
+
+  // 寄给未来的信：写信、封存、到期再拆（只存本浏览器）
+  const LETTER_KEY = 'rosie_letters';
+  let letterDays = 30;
+  let letters = [];
+  try { letters = JSON.parse(localStorage.getItem(LETTER_KEY) || '[]'); } catch(e){ letters = []; }
+  function saveLetters(){ localStorage.setItem(LETTER_KEY, JSON.stringify(letters)); }
+  function fmtDot(ts){ const d = new Date(ts); return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(); }
+  function letterDaysLeft(l){ return Math.ceil((l.openAt - Date.now()) / 86400000); }
+  function renderLetterEntry(){
+    const due = letters.filter(l => l.openAt <= Date.now() && !l.read);
+    const onWay = letters.filter(l => l.openAt > Date.now()).length;
+    const el = document.getElementById('letterEntry');
+    if(due.length){
+      const days = Math.max(1, Math.round((Date.now() - due[0].sealedAt) / 86400000));
+      el.textContent = '✉ 有一封信到了，是 ' + days + ' 天前你自己封好的。';
+    } else if(onWay > 0) el.textContent = '✉ 寄给未来的信 · 有 ' + onWay + ' 封在路上';
+    else el.textContent = '✉ 寄给未来的信 · 写一封给以后的自己';
+  }
+  function letterRow(l){
+    if(l.openAt <= Date.now() && !l.read)
+      return '<div class="letterRow"><button onclick="readLetter(\'' + l.id + '\')">✉ 写给「' + esc(l.to) + '」的信</button><span class="meta">封于 ' + fmtDot(l.sealedAt) + ' · 今天可以拆了</span></div>';
+    if(l.openAt > Date.now())
+      return '<div class="letterRow"><span>✉ 写给「' + esc(l.to) + '」的信</span><span class="meta">还有 ' + letterDaysLeft(l) + ' 天开启 · 封于 ' + fmtDot(l.sealedAt) + '</span></div>';
+    return '<div class="letterRow"><button onclick="readLetter(\'' + l.id + '\')">✉ 写给「' + esc(l.to) + '」的信</button><span class="meta">已拆 · ' + fmtDot(l.openAt) + ' 开启</span></div>';
+  }
+  function renderLetters(){
+    renderLetterEntry();
+    const due = letters.filter(l => l.openAt <= Date.now() && !l.read);
+    const way = letters.filter(l => l.openAt > Date.now());
+    const opened = letters.filter(l => l.read);
+    document.getElementById('letterDue').innerHTML = due.length ? due.map(letterRow).join('') : '<p class="letterEmpty">没有等着拆的信。</p>';
+    document.getElementById('letterWay').innerHTML = way.length ? way.map(letterRow).join('') : '<p class="letterEmpty">没有在路上的信，写一封吧。</p>';
+    document.getElementById('letterOpened').innerHTML = opened.length ? opened.map(letterRow).join('') : '<p class="letterEmpty">还没有拆开过的信。</p>';
+    document.getElementById('letterRead').style.display = 'none';
+  }
+  function setLetterDays(d){
+    letterDays = d;
+    document.querySelectorAll('.letterDays .chipBtn').forEach(b => b.classList.toggle('on', parseInt(b.getAttribute('data-days'), 10) === d));
+  }
+  function updateLetterCount(){
+    const ta = document.getElementById('letterBody');
+    document.getElementById('letterCount').textContent = '已写 ' + ta.value.length + ' / 500 字';
+  }
+  function sealLetter(){
+    const body = document.getElementById('letterBody').value.trim();
+    if(!body){ toast('先写点什么，再封起来。'); return; }
+    const to = document.getElementById('letterTo').value.trim() || '未来的我';
+    const now = Date.now();
+    letters.unshift({id: 'l' + now, to: to, body: body, sealedAt: now, openAt: now + letterDays * 86400000, read: false});
+    saveLetters();
+    document.getElementById('letterBody').value = '';
+    document.getElementById('letterTo').value = '';
+    updateLetterCount();
+    renderLetters();
+    toast('封好了，交给时间。' + letterDays + ' 天后再来拆它。');
+  }
+  function readLetter(id){
+    const l = letters.find(x => x.id === id);
+    if(!l || l.openAt > Date.now()) return;
+    if(!l.read){ l.read = true; saveLetters(); }
+    renderLetters();
+    document.getElementById('letterReadWho').textContent = '写给「' + l.to + '」';
+    document.getElementById('letterReadBody').textContent = l.body;
+    document.getElementById('letterReadDate').textContent = '封于 ' + fmtDot(l.sealedAt) + ' · ' + fmtDot(l.openAt) + ' 开启';
+    const box = document.getElementById('letterRead');
+    box.style.display = 'block';
+    box.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+  function openLetters(){ renderLetters(); document.getElementById('letterOverlay').classList.add('open'); }
+  function closeLetters(){ const el = document.getElementById('letterOverlay'); if(el) el.classList.remove('open'); }
+  renderLetters();
 
   // 页边小字：点击展开/收起悄悄话
   document.querySelectorAll('.mnote').forEach(btn => {
@@ -836,11 +986,12 @@
   })();
 
   // 本地数据管理：备份 / 恢复 / 清除（只动小窝自己的键）
-  const DATA_KEYS = ['rosie_acorns', 'rosie_archive', 'rosie_guestbook', 'rosie_visits', 'rosie_fortune', 'rosie_theme', 'rosie_last_visit'];
+  const DATA_KEYS = ['rosie_acorns', 'rosie_archive', 'rosie_guestbook', 'rosie_visits', 'rosie_fortune', 'rosie_theme', 'rosie_last_visit', 'rosie_letters'];
   function dataMsg(m){ document.getElementById('dataMsg').textContent = m; }
   function renderDataCounts(){
     const guests = JSON.parse(localStorage.getItem('rosie_guestbook') || '[]').length;
-    document.getElementById('dataCounts').textContent = '橡子 ' + acorns + ' 颗 · 标本 ' + unlockedCount() + ' / 6 · 留言 ' + guests + ' 条 · 来访 ' + (localStorage.getItem('rosie_visits') || 0) + ' 次';
+    const letterCount = JSON.parse(localStorage.getItem('rosie_letters') || '[]').length;
+    document.getElementById('dataCounts').textContent = '橡子 ' + acorns + ' 颗 · 标本 ' + unlockedCount() + ' / 6 · 留言 ' + guests + ' 条 · 信件 ' + letterCount + ' 封 · 来访 ' + (localStorage.getItem('rosie_visits') || 0) + ' 次';
   }
   function openData(){ renderDataCounts(); dataMsg(''); document.getElementById('dataOverlay').classList.add('open'); }
   function closeData(){ const el = document.getElementById('dataOverlay'); if(el) el.classList.remove('open'); }
