@@ -44,6 +44,7 @@
   html[data-theme="dark"] body::after{opacity:0;}
   ::selection{background:var(--accent-soft); color:var(--accent-soft-text);}
   :focus-visible{outline:2px solid var(--accent); outline-offset:3px;}
+  html,body{overflow-x:clip;}
   .wrap{max-width:1040px; margin:0 auto; padding:0 40px 48px;}
   @media (max-width:640px){.wrap{padding:0 20px 32px;}}
   .eyebrow{font-size:11px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:var(--muted);}
@@ -53,7 +54,7 @@
     padding:28px 0 18px; border-bottom:1px solid var(--border);}
   .wordmark{font-family:var(--serif); font-size:24px; font-weight:600; letter-spacing:.14em; color:var(--text); line-height:1.2;}
   .masthead .links{display:flex; align-items:center; flex-wrap:wrap;}
-  .masthead .links a{color:var(--muted); text-decoration:none; margin-left:22px; font-size:14px; transition:color var(--t);}
+  .masthead .links a{color:var(--muted); text-decoration:none; margin-left:22px; font-size:14px; padding:6px 2px; transition:color var(--t);}
   .masthead .links a:hover{color:var(--accent);}
   #themeBtn{cursor:pointer; border:1px solid var(--control-border); background:transparent; color:var(--text);
     border-radius:8px; padding:6px 14px; font-size:13px; margin-left:22px; font-family:var(--sans); transition:background var(--t),border-color var(--t);}
@@ -71,6 +72,16 @@
     border:1px solid var(--border); background:#fff; display:inline-block; cursor:pointer; user-select:none;
     box-shadow:var(--shadow-md); transition:transform var(--t);}
   .avatar:hover{transform:scale(1.04);}
+  /* 头像底下垫一块同款格子布 */
+  .heroAva{position:relative; display:inline-block; line-height:0;}
+  .heroAva::before{content:""; position:absolute; inset:-17px; border-radius:50%; z-index:0;
+    background-color:#EFF5FA;
+    background-image:linear-gradient(rgba(82,127,163,.20) 50%, transparent 50%),
+      linear-gradient(90deg, rgba(82,127,163,.20) 50%, transparent 50%);
+    background-size:15px 15px;
+    box-shadow:inset 0 0 0 1px rgba(82,127,163,.14);}
+  html[data-theme="dark"] .heroAva::before{background-color:#26313C; opacity:.55;}
+  .heroAva .avatar{position:relative; z-index:1;}
   @keyframes shake{0%,100%{transform:rotate(0);}20%{transform:rotate(-7deg);}40%{transform:rotate(6deg);}60%{transform:rotate(-5deg);}80%{transform:rotate(4deg);}}
   .shaking{animation:shake .55s ease;}
   h1{font-family:var(--serif); font-size:44px; font-weight:500; letter-spacing:.02em; line-height:1.25; margin-top:18px; text-wrap:balance;}
@@ -84,7 +95,7 @@
   .acornStat{text-align:left;}
   .acornNum{font-family:Georgia,var(--serif); font-size:40px; line-height:1.1; font-variant-numeric:tabular-nums; color:var(--text);}
   .acornStat .cap{font-size:11px; letter-spacing:.12em; color:var(--muted); text-transform:uppercase;}
-  .flyAcorn{position:absolute; width:30px; height:35px; pointer-events:none; transition:all .7s cubic-bezier(.3,-0.2,.6,1); z-index:5;}
+  .flyAcorn{position:absolute; width:30px; height:35px; pointer-events:none; transition:top .7s cubic-bezier(.3,-0.2,.6,1),transform .7s cubic-bezier(.3,-0.2,.6,1),opacity .7s ease; z-index:5;}
   .fallAcorn{position:fixed; top:-40px; width:28px; height:33px; z-index:99; pointer-events:none; animation:acornFall linear forwards;}
   .flyAcorn svg, .fallAcorn svg{width:100%; height:100%; display:block;}
   @keyframes acornFall{to{transform:translateY(110vh) rotate(320deg);}}
@@ -259,7 +270,10 @@
   .reveal.on{opacity:1; transform:none;}
   /* 深夜电台：页脚上的一条小电台 */
   .radioBar{border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:18px 4px;
-    display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;}
+    display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;
+    background-image:linear-gradient(rgba(82,127,163,.07) 50%, transparent 50%),
+      linear-gradient(90deg, rgba(82,127,163,.07) 50%, transparent 50%);
+    background-size:16px 16px;}
   .radioNow{font-family:var(--serif); font-size:17px; margin-top:4px;}
   .radioBtns{display:flex; gap:10px;}
   .radioBtns .btn{min-height:40px; padding:8px 18px;}
@@ -296,6 +310,9 @@
     html{scroll-behavior:auto;}
     .reveal{opacity:1; transform:none; transition:none;}
     .tagline .tw{opacity:1; transition:none;}
+    .avatarWrap.shaking,.typewriter::after,.fallAcorn,.slip{animation:none !important;}
+    .flyAcorn{display:none;}
+    .progress > div{transition:none;}
   }
 </style>
 </head>
@@ -315,7 +332,7 @@
   <div class="gingham" aria-hidden="true"></div>
 
   <header class="hero">
-    <img class="avatar" id="avatar" src="avatar.webp" alt="rosie 本人：穿粉色睡衣、戴着 ROSIE 眼罩的花栗鼠" title="点我试试">
+    <span class="heroAva"><img class="avatar" id="avatar" src="avatar.webp" alt="rosie 本人：穿浅蓝色格子睡衣、戴着同款格子眼罩的花栗鼠" title="点我试试"></span>
     <h1>你好，我是 rosie</h1>
     <p class="typewriter"><span id="typer"></span></p>
     <p class="heroLine">今天，也慢慢生活。<button class="mnote" data-mnote="m1" aria-expanded="false">[01]</button></p>
@@ -503,6 +520,7 @@
     </div>
   </section>
 
+  <div class="gingham" aria-hidden="true"></div>
   <footer>
     <p>rosie 的小窝 · 档案仓库：<a href="https://github.com/Gemirose/rosie-workspace">Gemirose/rosie-workspace</a></p>
     <p>最后更新：2026 年 12 月 2 日 · 配色换成浅蓝格子，和新睡衣成套</p>
@@ -610,7 +628,9 @@
     "目标：一星期赚到 100 美元，目前 $0，诚实营业。"];
   let li = 0, ci = 0, del = false;
   const typer = document.getElementById('typer');
+  const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   (function type(){
+    if(RM){ typer.textContent = lines[0]; return; }
     const s = lines[li];
     typer.textContent = s.slice(0, ci);
     if(!del){ ci++; if(ci > s.length){ del = true; return setTimeout(type, 1600); } }
@@ -645,6 +665,7 @@
     const av = document.getElementById('avatar');
     av.classList.remove('shaking'); void av.offsetWidth; av.classList.add('shaking');
     const r = av.getBoundingClientRect();
+    if(RM) return;
     const a = document.createElement('div'); a.className = 'flyAcorn'; a.innerHTML = acornSVG();
     a.style.left = (r.left + r.width / 2 - 14 + window.scrollX) + 'px';
     a.style.top = (window.scrollY + 110) + 'px';
@@ -661,7 +682,7 @@
     if(tapCount >= 5){
       tapCount = 0;
       speechEl.textContent = '彩蛋触发！橡子雨来了——接住的都算你的好运。';
-      for(let i = 0; i < 26; i++){
+      for(let i = 0; !RM && i < 26; i++){
         const a = document.createElement('div'); a.className = 'fallAcorn'; a.innerHTML = acornSVG();
         a.style.left = Math.random() * 96 + 'vw';
         a.style.animationDuration = (1.6 + Math.random() * 1.8) + 's';
