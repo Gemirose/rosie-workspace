@@ -13,7 +13,7 @@
     color-scheme:light;
     --bg:#F8F5F0; --surface:#FFFDF9; --surface-alt:#EFEAE3;
     --text:#342B28; --muted:#786C67;
-    --accent:#A05268; --accent-hover:#894357; --accent-soft:#F1E3E5; --accent-soft-text:#824358;
+    --accent:#527FA3; --accent-hover:#40668A; --accent-soft:#E4EEF5; --accent-soft-text:#3E6488;
     --on-accent:#FFFFFF; --gold:#8B6845;
     --border:#E5DED6; --control-border:#96877E;
     --shadow-sm:0 1px 2px rgba(48,36,28,.035);
@@ -26,11 +26,11 @@
   }
   html[data-theme="dark"]{
     color-scheme:dark;
-    --bg:#201D1C; --surface:#2A2524; --surface-alt:#302A28;
-    --text:#EEE7E1; --muted:#B6A9A3;
-    --accent:#D7A0AC; --accent-hover:#E5B6BF; --accent-soft:#36292E; --accent-soft-text:#D7A0AC;
-    --on-accent:#2A2023; --gold:#C3A47A;
-    --border:#403735; --control-border:#82746E;
+    --bg:#1E242B; --surface:#262E37; --surface-alt:#2D3641;
+    --text:#E9EEF3; --muted:#A9B6C2;
+    --accent:#A9C8E4; --accent-hover:#C2D9EF; --accent-soft:#2C3A48; --accent-soft-text:#A9C8E4;
+    --on-accent:#1E2A36; --gold:#C3A47A;
+    --border:#39434E; --control-border:#6E7E8D;
     --shadow-sm:none; --shadow-md:none;
     --slip-bg:#2C2618; --slip-border:#5C4E2A; --slip-text:#E8D9A8;
   }
@@ -58,6 +58,12 @@
   #themeBtn{cursor:pointer; border:1px solid var(--control-border); background:transparent; color:var(--text);
     border-radius:8px; padding:6px 14px; font-size:13px; margin-left:22px; font-family:var(--sans); transition:background var(--t),border-color var(--t);}
   #themeBtn:hover{background:var(--surface-alt);}
+  /* 刊头下的一条格子布边，和 rosie 的新睡衣同款 */
+  .gingham{height:12px; background-color:#F2F7FB;
+    background-image:linear-gradient(rgba(82,127,163,.16) 50%, transparent 50%),
+      linear-gradient(90deg, rgba(82,127,163,.16) 50%, transparent 50%);
+    background-size:12px 12px;}
+  html[data-theme="dark"] .gingham{background-color:#232B33; opacity:.5;}
   /* 主视觉 */
   .hero{text-align:center; padding:64px 10px 8px; position:relative;}
   @media (max-width:640px){.hero{padding-top:40px;}}
@@ -306,6 +312,7 @@
       <button id="themeBtn" onclick="toggleTheme()">夜里模式</button>
     </div>
   </div>
+  <div class="gingham" aria-hidden="true"></div>
 
   <header class="hero">
     <img class="avatar" id="avatar" src="avatar.webp" alt="rosie 本人：穿粉色睡衣、戴着 ROSIE 眼罩的花栗鼠" title="点我试试">
@@ -498,7 +505,7 @@
 
   <footer>
     <p>rosie 的小窝 · 档案仓库：<a href="https://github.com/Gemirose/rosie-workspace">Gemirose/rosie-workspace</a></p>
-    <p>最后更新：2026 年 12 月 2 日 · 新增感知实验室、深夜电台与寄给未来的信</p>
+    <p>最后更新：2026 年 12 月 2 日 · 配色换成浅蓝格子，和新睡衣成套</p>
     <p id="sysLog"></p>
     <p style="margin-top:6px;"><button class="footLink" onclick="openData()">本地数据 · 备份与清除</button></p>
     <p class="copy">ROSIE BOT BOOK © 2026 NEORBEAT ENTERTAINMENT ALL RIGHTS RESERVED</p>
