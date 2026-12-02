@@ -370,9 +370,57 @@
     .swaying,.typewriter::after,.fallAcorn{animation:none !important;}
     .flyAcorn{display:none;}
   }
+  /* 邀请门 */
+  .gate{position:fixed; inset:0; z-index:2000; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:22px; overflow:auto;}
+  .gate[hidden]{display:none;}
+  .gate-card{width:100%; max-width:400px; background:var(--surface); border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow-dialog); padding:34px 30px 28px;}
+  .gate-brand{font-family:var(--serif); letter-spacing:.28em; font-size:12px; color:var(--brand); text-transform:uppercase;}
+  .gate-title{font-family:var(--serif); font-size:27px; font-weight:600; margin:12px 0 6px; color:var(--text);}
+  .gate-sub{color:var(--muted); font-size:14px; line-height:1.7; margin-bottom:20px;}
+  .gate-tabs{display:flex; gap:22px; border-bottom:1px solid var(--border); margin-bottom:20px;}
+  .gate-tabs button{background:none; border:none; font:inherit; font-size:15px; color:var(--muted); padding:0 2px 10px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px;}
+  .gate-tabs button.on{color:var(--text); border-bottom-color:var(--accent); font-weight:600;}
+  .gate-lab{display:block; font-size:13px; color:var(--muted); margin-bottom:14px;}
+  .gate-lab input{display:block; width:100%; margin-top:6px; font-size:16px; font-family:var(--sans); color:var(--text); background:var(--bg); border:1px solid var(--control-border); border-radius:10px; padding:11px 12px;}
+  .gate-lab input:focus{outline:2px solid var(--accent); outline-offset:1px;}
+  #gateCode{text-transform:uppercase; letter-spacing:.35em; font-weight:600;}
+  .gate-btn{width:100%; font:inherit; font-size:15px; font-weight:600; color:var(--on-accent); background:var(--accent); border:none; border-radius:10px; padding:12px; cursor:pointer; margin-top:4px;}
+  .gate-btn:hover{background:var(--accent-hover);}
+  .gate-btn:disabled{opacity:.55; cursor:wait;}
+  .gate-msg{min-height:22px; font-size:13px; color:var(--danger); margin-top:12px; line-height:1.6;}
+  .gate-msg.ok{color:var(--accent-soft-text);}
+  .gate-link{background:none; border:none; font:inherit; font-size:13px; color:var(--accent); cursor:pointer; padding:6px 0 0;}
+  #gateOut{position:fixed; right:14px; bottom:14px; z-index:900; font:inherit; font-size:12px; color:var(--muted); background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:6px 12px; cursor:pointer;}
+  #gateOut[hidden]{display:none;}
+  body.locked{overflow:hidden;}
 </style>
 </head>
 <body>
+<div id="gate" class="gate">
+  <div class="gate-card">
+    <div class="gate-brand">Rosie · The Gingham Journal</div>
+    <h2 class="gate-title" id="gateTitle">这里是 rosie 的私人小院</h2>
+    <p class="gate-sub" id="gateSub">博客需要邀请才能访问：先登录，再填一个邀请码。</p>
+    <div id="gateAuth">
+      <div class="gate-tabs">
+        <button type="button" id="tabLogin" class="on">登录</button>
+        <button type="button" id="tabSignup">注册</button>
+      </div>
+      <label class="gate-lab">邮箱<input id="gateEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+      <label class="gate-lab">密码<input id="gatePass" type="password" autocomplete="current-password" placeholder="至少 6 位"></label>
+      <button type="button" id="gateGo" class="gate-btn">登录</button>
+      <p class="gate-msg" id="gateMsg" role="status"></p>
+    </div>
+    <div id="gateInvite" hidden>
+      <label class="gate-lab">邀请码（6 位，大写字母和数字）<input id="gateCode" type="text" maxlength="6" autocomplete="off" placeholder="例如 A1B2C3"></label>
+      <button type="button" id="gateRedeem" class="gate-btn">进入博客</button>
+      <p class="gate-msg" id="gateInviteMsg" role="status"></p>
+      <button type="button" id="gateSwap" class="gate-link">换个账号登录</button>
+    </div>
+  </div>
+</div>
+<button type="button" id="gateOut" hidden>退出登录</button>
+<script>setTimeout(function(){ if(!window.__gateAlive){ var g=document.getElementById('gate'); if(g) g.hidden = true; } }, 6000);</script>
 <div class="wrap">
 
   <div class="masthead">
@@ -1522,6 +1570,131 @@
   document.getElementById('goalEarned').textContent = '$' + EARNED;
   document.getElementById('goalNote').textContent = '进度 ' + EARNED + ' / 100 美元 · 比赛都投出去了，就等开奖';
   setTimeout(() => { document.getElementById('goalBar').style.transform = 'scaleX(' + (EARNED / 100) + ')'; }, 400);
+</script>
+<script>
+(function(){
+  window.__gateAlive = true;
+  const gate = document.getElementById('gate');
+  const outBtn = document.getElementById('gateOut');
+  const AUTH = SB_URL + '/auth/v1';
+  const SKEY = 'rosie_session';
+  const $ = id => document.getElementById(id);
+  let mode = 'login';
+  function lock(){ gate.hidden = false; document.body.classList.add('locked'); outBtn.hidden = true; }
+  function unlock(){ gate.hidden = true; document.body.classList.remove('locked'); outBtn.hidden = false; }
+  function getSess(){ try{ return JSON.parse(localStorage.getItem(SKEY) || 'null'); }catch(e){ return null; } }
+  function setSess(s){ if(s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); }
+  async function aReq(path, opts){
+    const o = opts || {};
+    const h = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+    if(o.auth) h.Authorization = 'Bearer ' + o.auth;
+    const res = await fetch(AUTH + path, { method: o.method || 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined });
+    let j = null; try{ j = await res.json(); }catch(e){}
+    return { ok: res.ok, status: res.status, j };
+  }
+  async function fetchUser(s){
+    const r = await aReq('/user', { auth: s.access_token });
+    return r.ok ? r.j : null;
+  }
+  async function ensureUser(){
+    let s = getSess(); if(!s) return null;
+    let u = await fetchUser(s);
+    if(!u && s.refresh_token){
+      const r = await aReq('/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } });
+      if(r.ok && r.j && r.j.access_token){ setSess(r.j); u = await fetchUser(r.j); }
+    }
+    if(!u){ setSess(null); return null; }
+    return u;
+  }
+  function showAuth(){
+    $('gateAuth').hidden = false; $('gateInvite').hidden = true;
+    $('gateTitle').textContent = '这里是 rosie 的私人小院';
+    $('gateSub').textContent = '博客需要邀请才能访问：先登录，再填一个邀请码。';
+  }
+  function showInvite(){
+    $('gateAuth').hidden = true; $('gateInvite').hidden = false;
+    $('gateTitle').textContent = '就差最后一步';
+    $('gateSub').textContent = '账号登录好了，再填一个邀请码就能进来。';
+  }
+  function setMode(m){
+    mode = m;
+    $('tabLogin').classList.toggle('on', m === 'login');
+    $('tabSignup').classList.toggle('on', m === 'signup');
+    $('gateGo').textContent = m === 'login' ? '登录' : '注册';
+    $('gatePass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+    $('gateMsg').textContent = ''; $('gateMsg').className = 'gate-msg';
+  }
+  async function doAuth(){
+    const email = $('gateEmail').value.trim();
+    const pass = $('gatePass').value;
+    const msg = $('gateMsg'); msg.className = 'gate-msg';
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.textContent = '邮箱格式不太对，检查一下。'; return; }
+    if(pass.length < 6){ msg.textContent = '密码至少 6 位。'; return; }
+    const btn = $('gateGo'); btn.disabled = true; btn.textContent = '请稍等…';
+    try{
+      if(mode === 'signup'){
+        const r = await aReq('/signup', { method: 'POST', body: { email: email, password: pass } });
+        if(!r.ok){ msg.textContent = '注册没成功：' + ((r.j && (r.j.msg || r.j.message)) || '再试一次。'); return; }
+        if(r.j && r.j.access_token){ setSess(r.j); showInvite(); return; }
+        setMode('login');
+        const m2 = $('gateMsg'); m2.className = 'gate-msg ok'; m2.textContent = '注册好了！请先去邮箱点确认链接，再回来登录。';
+        return;
+      }
+      const r = await aReq('/token?grant_type=password', { method: 'POST', body: { email: email, password: pass } });
+      if(!r.ok || !r.j || !r.j.access_token){ msg.textContent = '登录没成功：邮箱或密码不对，或者邮箱还没确认。'; return; }
+      setSess(r.j);
+      if(r.j.user && r.j.user.user_metadata && r.j.user.user_metadata.invited) unlock(); else showInvite();
+    }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
+    finally{ btn.disabled = false; btn.textContent = mode === 'login' ? '登录' : '注册'; }
+  }
+  async function doRedeem(){
+    const code = $('gateCode').value.trim().toUpperCase();
+    const msg = $('gateInviteMsg'); msg.className = 'gate-msg';
+    if(!/^[A-Z0-9]{6}$/.test(code)){ msg.textContent = '邀请码是 6 位的大写字母和数字，检查一下。'; return; }
+    const s = getSess(); if(!s){ showAuth(); return; }
+    const btn = $('gateRedeem'); btn.disabled = true; btn.textContent = '验证中…';
+    try{
+      const h = { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+      const q = await fetch(SB_URL + '/rest/v1/invites?code=eq.' + encodeURIComponent(code) + '&select=code,used_by', { headers: h });
+      const rows = q.ok ? await q.json() : [];
+      if(!rows.length){ msg.textContent = '邀请码不对，再检查一下。'; return; }
+      if(rows[0].used_by){ msg.textContent = '这个邀请码已经被用过了。'; return; }
+      const email = (s.user && s.user.email) || '';
+      const up = await fetch(SB_URL + '/rest/v1/invites?code=eq.' + encodeURIComponent(code), {
+        method: 'PATCH', headers: Object.assign({}, h, { Prefer: 'return=representation' }),
+        body: JSON.stringify({ used_by: email, used_at: new Date().toISOString() })
+      });
+      const upd = up.ok ? await up.json() : [];
+      if(!upd.length){ msg.textContent = '这个邀请码刚刚被别人用掉了。'; return; }
+      const r = await aReq('/user', { method: 'PUT', auth: s.access_token, body: { data: { invited: true, invite_code: code } } });
+      if(r.ok && s.user){ s.user.user_metadata = Object.assign({}, s.user.user_metadata, { invited: true, invite_code: code }); setSess(s); }
+      unlock();
+    }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
+    finally{ btn.disabled = false; btn.textContent = '进入博客'; }
+  }
+  async function doLogout(){
+    const s = getSess();
+    if(s){ try{ await aReq('/logout', { method: 'POST', auth: s.access_token }); }catch(e){} }
+    setSess(null);
+    location.reload();
+  }
+  $('tabLogin').addEventListener('click', () => setMode('login'));
+  $('tabSignup').addEventListener('click', () => setMode('signup'));
+  $('gateGo').addEventListener('click', doAuth);
+  $('gateRedeem').addEventListener('click', doRedeem);
+  $('gateSwap').addEventListener('click', doLogout);
+  outBtn.addEventListener('click', doLogout);
+  $('gatePass').addEventListener('keydown', e => { if(e.key === 'Enter') doAuth(); });
+  $('gateCode').addEventListener('keydown', e => { if(e.key === 'Enter') doRedeem(); });
+  (async function init(){
+    lock();
+    try{
+      const u = await ensureUser();
+      if(!u){ showAuth(); return; }
+      if(u.user_metadata && u.user_metadata.invited) unlock(); else showInvite();
+    }catch(e){ showAuth(); }
+  })();
+})();
 </script>
 </body>
 </html>
