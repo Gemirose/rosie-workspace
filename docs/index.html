@@ -1069,7 +1069,7 @@
     if(cloudGuests && cloudGuests.length){
       html += cloudGuests.map(r => {
         const d = new Date(r.created_at);
-        const ds = isNaN(d) ? '' : (d.getMonth() + 1) + '.' + d.getDate();
+        const ds = isNaN(d) ? '' : (d.getMonth() + 1) + '.' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         const who = (r.name && r.name !== '路过的朋友') ? r.name : '访客';
         return guestRow(r.text, who, ds);
       }).join('');
