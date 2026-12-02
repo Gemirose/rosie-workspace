@@ -1213,7 +1213,7 @@
   const sbHead = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
   let cloudGuests = null;
   function guestRow(text, who, dstr, loc, badge){
-    const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' gold' : '') + '">特邀测试官 0' + badge + '号</span>' : '';
+    const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' gold' : '') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
     return '<div class="g"><span>' + esc(text) + '</span><span class="who">' + chip + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
   }
   function renderGuests(){
@@ -1332,8 +1332,18 @@
   let badgeMap = {};
   async function loadBadges(){
     try{
-      const r = await fetch(SB_URL + '/rest/v1/invites?select=code,used_at&used_at=not.is.null&order=used_at.asc', { headers: sbHead });
-      if(r.ok){ const rows = await r.json(); const m = {}; rows.forEach((x, i) => { m[x.code] = i + 1; }); badgeMap = m; }
+      let r = await fetch(SB_URL + '/rest/v1/invites?select=code,used_at,batch&used_at=not.is.null&order=used_at.asc', { headers: sbHead });
+      if(!r.ok){ r = await fetch(SB_URL + '/rest/v1/invites?select=code,used_at&used_at=not.is.null&order=used_at.asc', { headers: sbHead }); }
+      if(r.ok){
+        const rows = await r.json();
+        const m = {}; const per = {};
+        rows.forEach(x => {
+          const b = x.batch || 1;
+          per[b] = (per[b] || 0) + 1;
+          m[x.code] = (b - 1) * 5 + per[b];
+        });
+        badgeMap = m;
+      }
     }catch(e){ /* 离线就先不带牌 */ }
   }
   function myBadge(){
@@ -1871,7 +1881,7 @@
     $('setMail').textContent = '账号：' + ((s.user && s.user.email) || '');
     const sbEl = $('setBadge');
     const bn = (typeof myBadge === 'function') ? myBadge() : 0;
-    if(bn){ sbEl.hidden = false; sbEl.innerHTML = '我的铭牌：<span class="badgeChip' + (bn === 1 ? ' gold' : '') + '">特邀测试官 0' + bn + '号</span>'; }
+    if(bn){ sbEl.hidden = false; sbEl.innerHTML = '我的铭牌：<span class="badgeChip' + (bn === 1 ? ' gold' : '') + '">特邀测试官 ' + String(bn).padStart(2, '0') + '号</span>'; }
     else { sbEl.hidden = true; }
     $('setName').value = myName();
     const msg = $('setMsg'); msg.textContent = ''; msg.className = 'gate-msg';
