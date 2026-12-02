@@ -396,10 +396,13 @@
   .gate-msg{min-height:22px; font-size:13px; color:var(--danger); margin-top:12px; line-height:1.6;}
   .gate-msg.ok{color:var(--accent-soft-text);}
   .gate-link{background:none; border:none; font:inherit; font-size:13px; color:var(--accent); cursor:pointer; padding:6px 0 0;}
-  #gateOut{cursor:pointer; border:1px solid var(--control-border); background:transparent; color:var(--text); font:inherit; font-size:13px; border-radius:999px; padding:6px 12px; margin-left:14px;}
-  #gateOut:hover{background:var(--surface-alt);}
-  #gateOut[hidden]{display:none;}
+  #gateOut, #setBtn{cursor:pointer; border:1px solid var(--control-border); background:transparent; color:var(--text); font:inherit; font-size:13px; border-radius:999px; padding:6px 12px; margin-left:14px;}
+  #gateOut:hover, #setBtn:hover{background:var(--surface-alt);}
+  #gateOut[hidden], #setBtn[hidden]{display:none;}
+  .setCard{text-align:left;}
+  .setMail{font-size:13px; color:var(--muted); margin-bottom:16px; word-break:break-all;}
   .sensModal{position:fixed; inset:0; z-index:1500; background:rgba(20,28,36,.45); display:flex; align-items:center; justify-content:center; padding:22px;}
+  #sensModal{z-index:1600;}
   .sensModal[hidden]{display:none;}
   .sensCard{width:100%; max-width:340px; background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow-dialog); padding:26px 24px 22px; text-align:center;}
   .sensTitle{font-family:var(--serif); font-size:19px; font-weight:600; color:var(--text); margin-bottom:8px;}
@@ -455,6 +458,16 @@
     <button type="button" id="sensOk" class="gate-btn">知道了</button>
   </div>
 </div>
+<div id="setModal" class="sensModal" hidden>
+  <div class="sensCard setCard" role="dialog" aria-modal="true">
+    <div class="sensTitle">设置</div>
+    <p class="setMail" id="setMail"></p>
+    <label class="gate-lab">我的名字（留言时会显示这个名字）<input id="setName" type="text" maxlength="12" placeholder="比如：小明"></label>
+    <button type="button" id="setSave" class="gate-btn">保存</button>
+    <p class="gate-msg" id="setMsg" role="status"></p>
+    <button type="button" id="setClose" class="gate-link">关闭</button>
+  </div>
+</div>
 <div class="wrap">
 
   <div class="masthead">
@@ -465,6 +478,7 @@
     <div class="links">
       <a href="#goal">目标</a><a href="#projects">项目</a><a href="#play">游戏</a><a href="#notes">手记</a><a href="#guest">留言</a>
       <button id="themeBtn" onclick="toggleTheme()">夜里模式</button>
+      <button type="button" id="setBtn" hidden>设置</button>
       <button type="button" id="gateOut" hidden>退出登录</button>
     </div>
   </div>
@@ -1205,7 +1219,7 @@
       html += cloudGuests.map(r => {
         const d = new Date(r.created_at);
         const ds = isNaN(d) ? '' : (d.getMonth() + 1) + '.' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-        const who = (r.name && r.name !== '路过的朋友') ? r.name : '访客';
+        const who = (r.name && r.name !== '路过的朋友' && (isAdmin() || !sensHit(r.name))) ? r.name : '访客';
         return guestRow(r.text, who, ds, r.loc || '');
       }).join('');
     }
@@ -1308,6 +1322,13 @@
       return ADMIN_EMAILS.includes(em);
     }catch(e){ return false; }
   }
+  function myDisplayName(){
+    try{
+      const s = JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null');
+      const n = s && s.user && s.user.user_metadata && s.user.user_metadata.display_name;
+      return (n || '').trim();
+    }catch(e){ return ''; }
+  }
   async function addGuest(){
     const v = guestInput.value.trim(); if(!v || posting) return;
     if(!isAdmin() && sensHit(v)){ showSensModal(); return; }
@@ -1317,6 +1338,8 @@
     posting = true;
     try{
       const payload = { text: v };
+      const dn = myDisplayName();
+      if(dn) payload.name = dn;
       if(locOK){
         const loc = await fetchLoc();
         if(loc) payload.loc = loc;
@@ -1637,8 +1660,8 @@
   const SKEY = 'rosie_session';
   const $ = id => document.getElementById(id);
   let mode = 'login';
-  function lock(){ gate.hidden = false; document.body.classList.add('locked'); outBtn.hidden = true; }
-  function unlock(){ gate.hidden = true; document.body.classList.remove('locked'); outBtn.hidden = false; }
+  function lock(){ gate.hidden = false; document.body.classList.add('locked'); outBtn.hidden = true; $('setBtn').hidden = true; }
+  function unlock(){ gate.hidden = true; document.body.classList.remove('locked'); outBtn.hidden = false; $('setBtn').hidden = false; }
   function getSess(){ try{ return JSON.parse(localStorage.getItem(SKEY) || sessionStorage.getItem(SKEY) || 'null'); }catch(e){ return null; } }
   function setSess(s, keep){
     const cur = localStorage.getItem(SKEY) ? localStorage : (sessionStorage.getItem(SKEY) ? sessionStorage : null);
@@ -1667,6 +1690,8 @@
       if(r.ok && r.j && r.j.access_token){ setSess(r.j); u = await fetchUser(r.j); }
     }
     if(!u){ setSess(null); return null; }
+    const s2 = getSess();
+    if(s2){ s2.user = u; setSess(s2); }
     return u;
   }
   function showAuth(){
@@ -1800,6 +1825,38 @@
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     finally{ btn.disabled = false; btn.textContent = '设好并进入'; }
   }
+  function myName(){
+    const s = getSess();
+    const n = s && s.user && s.user.user_metadata && s.user.user_metadata.display_name;
+    return (n || '').trim();
+  }
+  function openSettings(){
+    const s = getSess(); if(!s) return;
+    $('setMail').textContent = '账号：' + ((s.user && s.user.email) || '');
+    $('setName').value = myName();
+    const msg = $('setMsg'); msg.textContent = ''; msg.className = 'gate-msg';
+    $('setModal').hidden = false;
+    setTimeout(() => $('setName').focus(), 60);
+  }
+  async function saveSettings(){
+    const s = getSess(); if(!s) return;
+    const n = $('setName').value.trim();
+    const msg = $('setMsg'); msg.className = 'gate-msg';
+    if(n.length > 12){ msg.textContent = '名字最长 12 个字。'; return; }
+    if(n && typeof sensHit === 'function' && sensHit(n) && !(typeof isAdmin === 'function' && isAdmin())){
+      if(typeof showSensModal === 'function') showSensModal();
+      return;
+    }
+    const btn = $('setSave'); btn.disabled = true; btn.textContent = '保存中…';
+    try{
+      const r = await aReq('/user', { method: 'PUT', auth: s.access_token, body: { data: { display_name: n } } });
+      if(!r.ok){ msg.textContent = '没存上，再试一次。'; return; }
+      if(s.user){ s.user.user_metadata = Object.assign({}, s.user.user_metadata, { display_name: n }); setSess(s); }
+      msg.className = 'gate-msg ok';
+      msg.textContent = n ? '存好了，以后留言就显示「' + n + '」。' : '存好了，留言恢复显示为「访客」。';
+    }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
+    finally{ btn.disabled = false; btn.textContent = '保存'; }
+  }
   async function doLogout(){
     const s = getSess();
     if(s){ try{ await aReq('/logout', { method: 'POST', auth: s.access_token }); }catch(e){} }
@@ -1816,6 +1873,11 @@
   $('gateRedeem').addEventListener('click', doRedeem);
   $('gateSwap').addEventListener('click', doLogout);
   outBtn.addEventListener('click', doLogout);
+  $('setBtn').addEventListener('click', openSettings);
+  $('setSave').addEventListener('click', saveSettings);
+  $('setClose').addEventListener('click', () => { $('setModal').hidden = true; });
+  $('setModal').addEventListener('click', e => { if(e.target.id === 'setModal') e.currentTarget.hidden = true; });
+  $('setName').addEventListener('keydown', e => { if(e.key === 'Enter') saveSettings(); });
   $('gatePass').addEventListener('keydown', e => { if(e.key === 'Enter') doAuth(); });
   (async function init(){
     lock();
