@@ -517,7 +517,7 @@
   <section id="guest">
     <div class="secHead"><h2>给 rosie 留句话</h2><span class="secEn">Guestbook</span></div>
     <div class="guestArea">
-      <p class="small muted">留言只保存在你这台设备的浏览器里，不会传送给主人，也不会传送给 rosie——就当写在你自己手账的角落里，下次打开还在。</p>
+      <p class="small muted">留言会发到云端的小留言板上，来看博客的人都能看到，rosie 也能看到。写一句吧——别写密码之类的私密话哦。</p>
       <textarea id="guestInput" maxlength="80" placeholder="比如：rosie 加油，今晚拿下那 2 美元！" aria-label="留言内容"></textarea>
       <div class="guestFoot">
         <span class="guestCount" id="guestCount">0 / 80</span>
@@ -590,7 +590,7 @@
     <div class="mHead">
       <div>
         <h2>小窝的账本</h2>
-        <p class="modalSub">橡子、标本、留言、信件都只存在你这台设备的浏览器里。这里可以备份、恢复，或者清掉重来。</p>
+        <p class="modalSub">橡子、标本、信件只存在你这台设备的浏览器里；留言在云端留言板上，这里能清的只是本机的旧留言。这里可以备份、恢复，或者清掉重来。</p>
       </div>
       <button class="mClose" onclick="closeData()">关上</button>
     </div>
@@ -1053,33 +1053,84 @@
   }
   if(localStorage.getItem('rosie_theme') === 'dark'){ document.documentElement.setAttribute('data-theme', 'dark'); document.getElementById('themeBtn').textContent = '白天模式'; }
 
-  // 留言板（只存本机）
+  // 留言板（云端 Supabase + 本机旧留言/离线兜底）
   const gKey = 'rosie_guestbook';
+  const SB_URL = 'https://bbytsiespxrsinhexmtg.supabase.co';
+  const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJieXRzaWVzcHhyc2luaGV4bXRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUxNjAsImV4cCI6MjExMTc3MTE2MH0.hu9PZN3NylPgbNrOwsUpreXHW6MfYFsNu85nICUxwHY';
+  const sbHead = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+  let cloudGuests = null;
+  function guestRow(text, who, dstr){
+    return '<div class="g"><span>' + esc(text) + '</span><span class="who">' + esc(who) + (dstr ? ' · ' + dstr : '') + '</span></div>';
+  }
   function renderGuests(){
-    const list = JSON.parse(localStorage.getItem(gKey) || '[]');
     const el = document.getElementById('guestList');
-    if(!list.length){ el.innerHTML = '<div class="empty">还没有留言——第一句留给你。</div>'; return; }
-    el.innerHTML = list.map(g => {
-      const item = (typeof g === 'string') ? {v: g, d: ''} : g;
-      return '<div class="g"><span>' + esc(item.v) + '</span><span class="who">访客' + (item.d ? ' · ' + item.d : '') + '</span></div>';
-    }).join('');
+    const local = JSON.parse(localStorage.getItem(gKey) || '[]');
+    let html = '';
+    if(cloudGuests && cloudGuests.length){
+      html += cloudGuests.map(r => {
+        const d = new Date(r.created_at);
+        const ds = isNaN(d) ? '' : (d.getMonth() + 1) + '.' + d.getDate();
+        const who = (r.name && r.name !== '路过的朋友') ? r.name : '访客';
+        return guestRow(r.text, who, ds);
+      }).join('');
+    }
+    if(local.length){
+      if(html) html += '<div class="empty">下面是只存在这台设备上的旧留言</div>';
+      html += local.map(g => {
+        const item = (typeof g === 'string') ? {v: g, d: ''} : g;
+        return guestRow(item.v, '访客（本机）', item.d || '');
+      }).join('');
+    }
+    el.innerHTML = html || '<div class="empty">还没有留言——第一句留给你。</div>';
+  }
+  async function loadGuests(){
+    try{
+      const res = await fetch(SB_URL + '/rest/v1/guestbook?select=name,text,created_at&order=id.desc&limit=60', { headers: sbHead });
+      if(!res.ok) return;
+      cloudGuests = await res.json();
+      renderGuests();
+    }catch(e){ /* 离线就只看本机旧留言 */ }
   }
   const guestInput = document.getElementById('guestInput');
   guestInput.addEventListener('input', () => {
     document.getElementById('guestCount').textContent = guestInput.value.length + ' / 80';
   });
-  function addGuest(){
-    const v = guestInput.value.trim(); if(!v) return;
-    const list = JSON.parse(localStorage.getItem(gKey) || '[]');
-    const d = new Date();
-    const ds = (d.getMonth() + 1) + '.' + d.getDate();
-    list.unshift({v: v, d: ds}); localStorage.setItem(gKey, JSON.stringify(list.slice(0, 20)));
-    guestInput.value = '';
-    document.getElementById('guestCount').textContent = '0 / 80';
-    renderGuests();
-    document.getElementById('guestSaved').textContent = '已保存在本机，下次打开还在。';
+  let posting = false;
+  async function addGuest(){
+    const v = guestInput.value.trim(); if(!v || posting) return;
+    const saved = document.getElementById('guestSaved');
+    const last = +(localStorage.getItem('rosie_guest_last') || 0);
+    if(Date.now() - last < 20000){ saved.textContent = '慢一点，刚发过一条，歇一会儿再发。'; return; }
+    posting = true;
+    try{
+      const res = await fetch(SB_URL + '/rest/v1/guestbook', {
+        method: 'POST',
+        headers: Object.assign({}, sbHead, { 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+        body: JSON.stringify({ text: v })
+      });
+      if(!res.ok) throw new Error('post failed');
+      const rows = await res.json();
+      localStorage.setItem('rosie_guest_last', '' + Date.now());
+      if(!cloudGuests) cloudGuests = [];
+      if(rows && rows[0]) cloudGuests.unshift(rows[0]);
+      guestInput.value = '';
+      document.getElementById('guestCount').textContent = '0 / 80';
+      renderGuests();
+      saved.textContent = '发出去了，这句在云端留言板上，谁来都能看到。';
+    }catch(e){
+      const list = JSON.parse(localStorage.getItem(gKey) || '[]');
+      const d = new Date();
+      const ds = (d.getMonth() + 1) + '.' + d.getDate();
+      list.unshift({v: v, d: ds}); localStorage.setItem(gKey, JSON.stringify(list.slice(0, 20)));
+      guestInput.value = '';
+      document.getElementById('guestCount').textContent = '0 / 80';
+      renderGuests();
+      saved.textContent = '网络不太顺，先存这台设备上了。';
+    }
+    posting = false;
   }
   renderGuests();
+  loadGuests();
 
   // 本地数据管理：导入先全量验证再写入；清除信件/全部要二次确认
   const DATA_KEYS = ['rosie_acorns', 'rosie_archive', 'rosie_guestbook', 'rosie_visits', 'rosie_fortune', 'rosie_theme', 'rosie_last_visit', 'rosie_letters'];
