@@ -388,6 +388,8 @@
   .code-row{display:flex; gap:8px; margin:6px 0 16px;}
   .code-box{flex:1; min-width:0; text-align:center; font-size:20px; font-weight:700; letter-spacing:0; text-transform:uppercase; font-family:var(--sans); color:var(--text); background:var(--bg); border:1px solid var(--control-border); border-radius:10px; padding:11px 0;}
   .code-box:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
+  .gate-keep{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin:0 0 14px; cursor:pointer;}
+  .gate-keep input{width:17px; height:17px; accent-color:var(--accent); flex:none;}
   .gate-btn{width:100%; font:inherit; font-size:15px; font-weight:600; color:var(--on-accent); background:var(--accent); border:none; border-radius:10px; padding:12px; cursor:pointer; margin-top:4px;}
   .gate-btn:hover{background:var(--accent-hover);}
   .gate-btn:disabled{opacity:.55; cursor:wait;}
@@ -413,6 +415,7 @@
       </div>
       <label class="gate-lab">邮箱<input id="gateEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
       <label class="gate-lab">密码<input id="gatePass" type="password" autocomplete="current-password" placeholder="至少 6 位"></label>
+      <label class="gate-keep"><input type="checkbox" id="gateKeep" checked> 保持登录状态</label>
       <button type="button" id="gateGo" class="gate-btn">登录</button>
       <p class="gate-msg" id="gateMsg" role="status"></p>
     </div>
@@ -1602,8 +1605,14 @@
   let mode = 'login';
   function lock(){ gate.hidden = false; document.body.classList.add('locked'); outBtn.hidden = true; }
   function unlock(){ gate.hidden = true; document.body.classList.remove('locked'); outBtn.hidden = false; }
-  function getSess(){ try{ return JSON.parse(localStorage.getItem(SKEY) || 'null'); }catch(e){ return null; } }
-  function setSess(s){ if(s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); }
+  function getSess(){ try{ return JSON.parse(localStorage.getItem(SKEY) || sessionStorage.getItem(SKEY) || 'null'); }catch(e){ return null; } }
+  function setSess(s, keep){
+    const cur = localStorage.getItem(SKEY) ? localStorage : (sessionStorage.getItem(SKEY) ? sessionStorage : null);
+    localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY);
+    if(!s) return;
+    const store = keep === undefined ? (cur || localStorage) : (keep ? localStorage : sessionStorage);
+    store.setItem(SKEY, JSON.stringify(s));
+  }
   async function aReq(path, opts){
     const o = opts || {};
     const h = { apikey: SB_KEY, 'Content-Type': 'application/json' };
@@ -1656,14 +1665,14 @@
       if(mode === 'signup'){
         const r = await aReq('/signup', { method: 'POST', body: { email: email, password: pass } });
         if(!r.ok){ msg.textContent = '注册没成功：' + ((r.j && (r.j.msg || r.j.message)) || '再试一次。'); return; }
-        if(r.j && r.j.access_token){ setSess(r.j); showInvite(); return; }
+        if(r.j && r.j.access_token){ setSess(r.j, $('gateKeep').checked); showInvite(); return; }
         setMode('login');
         const m2 = $('gateMsg'); m2.className = 'gate-msg ok'; m2.textContent = '注册好了！请先去邮箱点确认链接，再回来登录。';
         return;
       }
       const r = await aReq('/token?grant_type=password', { method: 'POST', body: { email: email, password: pass } });
       if(!r.ok || !r.j || !r.j.access_token){ msg.textContent = '登录没成功：邮箱或密码不对，或者邮箱还没确认。'; return; }
-      setSess(r.j);
+      setSess(r.j, $('gateKeep').checked);
       if(r.j.user && r.j.user.user_metadata && r.j.user.user_metadata.invited) unlock(); else showInvite();
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     finally{ btn.disabled = false; btn.textContent = mode === 'login' ? '登录' : '注册'; }
