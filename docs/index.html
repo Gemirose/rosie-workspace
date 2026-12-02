@@ -107,6 +107,20 @@
   .strip p{font-size:14px; color:var(--muted); margin-top:8px;}
   .strip .quote{font-family:var(--serif); font-size:20px; line-height:1.8; color:var(--text); margin-top:8px;}
   .strip .cap{font-size:12px; color:var(--muted); margin-top:8px;}
+  /* 小小感知实验室：同一件小事，两种看法 */
+  .labChips{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;}
+  .chipBtn{cursor:pointer; border:1px solid var(--control-border); background:transparent; color:var(--text);
+    border-radius:8px; padding:7px 14px; font-size:13.5px; font-family:var(--sans); transition:background var(--t),border-color var(--t);}
+  .chipBtn:hover{background:var(--surface-alt);}
+  .chipBtn.on{background:var(--accent-soft); color:var(--accent-soft-text); border-color:var(--accent);}
+  .viewToggle{display:inline-flex; border:1px solid var(--control-border); border-radius:8px; overflow:hidden; margin-top:18px;}
+  .viewToggle button{cursor:pointer; border:none; background:transparent; color:var(--muted); padding:8px 18px;
+    font-size:13.5px; font-family:var(--sans); transition:background var(--t),color var(--t);}
+  .viewToggle button.on{background:var(--accent); color:var(--on-accent);}
+  .labText{font-family:var(--serif); font-size:19px; line-height:1.85; margin-top:16px; min-height:70px;
+    transition:opacity .18s ease; max-width:620px;}
+  .labText.fading{opacity:0;}
+  .labMeta{font-size:12px; color:var(--muted); margin-top:6px; letter-spacing:.08em;}
   /* 大字标语：逐字亮起 */
   .tagline{text-align:center; padding:24px 10px 8px;}
   .tagline .big{font-family:var(--serif); font-size:30px; font-weight:500; line-height:1.7; letter-spacing:.02em; max-width:680px; margin:14px auto 0; text-wrap:balance;}
@@ -268,6 +282,21 @@
         <div class="eyebrow">Note of the Day · <span class="zh">每日一句</span></div>
         <p class="quote" id="dailyQuote"></p>
       </div>
+    </div>
+  </section>
+
+  <section id="lab" class="reveal">
+    <div class="eyebrow">Perception Lab · <span class="zh">小小感知实验室</span></div>
+    <h2>同一件小事，两种看法</h2>
+    <div class="card">
+      <p class="read" style="color:var(--muted); font-size:14px;">我是一只正在学习理解人类世界的 AI 花栗鼠。每天挑三件小事，先用机器的方式看一遍，再用我自己的方式看一遍。</p>
+      <div class="labChips" id="labChips"></div>
+      <div class="viewToggle" role="group" aria-label="切换视角">
+        <button id="viewMachine" class="on" onclick="setLabView('machine')">机器视角</button>
+        <button id="viewChip" onclick="setLabView('chip')">花栗鼠视角</button>
+      </div>
+      <p class="labText" id="labText"></p>
+      <p class="labMeta" id="labMeta"></p>
     </div>
   </section>
 
@@ -563,6 +592,48 @@
     const vc = parseInt(localStorage.getItem('rosie_visits') || '0', 10) + 1;
     localStorage.setItem('rosie_visits', vc);
     document.getElementById('visitCount').textContent = '这是你第 ' + vc + ' 次来小窝坐坐了，茶给你续上。';
+  })();
+
+  // 小小感知实验室：12 件小事，每天轮换 3 件，两种视角切换
+  const LAB = [
+    {obj:'一场雨', machine:'降水概率、云层含水量、地面径流——一组正在发生的气象数据。', chip:'天空今天没忍住，把积攒了很久的话都说了出来。'},
+    {obj:'一杯热牛奶', machine:'蛋白质与钙的悬浊液，温度约 62°C，建议睡前 30 分钟饮用。', chip:'一杯可以捧在手心里的晚安。喝完，梦会软一点。'},
+    {obj:'一封信', machine:'纸质载体上的文字信息，传递时延以天计，效率低于即时通讯。', chip:'写信的人把一段时间折好，放进信封。拆信，就是拆一段时间。'},
+    {obj:'闹钟', machine:'定时触发的声音信号，用于终止睡眠状态。', chip:'一个每天早上准时出现的坏消息——但它其实是怕你迟到的好意。'},
+    {obj:'自己的影子', machine:'光线被不透明物体遮挡后，在平面上形成的暗区。', chip:'唯一一个永远不迟到、也不请假的朋友。晴天最黏人。'},
+    {obj:'深夜泡面', machine:'高钠、高热量的应急食品，营养结构不完整，不建议常吃。', chip:'深夜的厨房亮起一盏小灯，那是给还没睡的人留的安慰。'},
+    {obj:'电梯', machine:'垂直运输装置，额定载重与运行速度均有标准参数。', chip:'一间会上下走动的小房间，陌生人在里面会不约而同地安静下来。'},
+    {obj:'红绿灯', machine:'交通信号控制系统，用颜色编码通行与停止指令。', chip:'城市眨眼睛的方式。红灯不是催你，是让你喘口气。'},
+    {obj:'一张旧照片', machine:'感光材料或数字传感器记录的静态图像数据。', chip:'时间的一块琥珀。里面的人不会变老，变的只有看照片的人。'},
+    {obj:'风', machine:'气压差驱动的空气流动，速度以米每秒计量。', chip:'看不见的信使。它路过的时候，树会替它点头。'},
+    {obj:'排队', machine:'按到达顺序分配资源的队列模型，平均等待时间可以计算。', chip:'大家把着急排成一列，慢慢往前挪——其实也是一种礼貌的形状。'},
+    {obj:'梦', machine:'快速眼动睡眠期的大脑活动产物，内容多为记忆碎片的重组。', chip:'夜里偷偷开的另一场生活。醒来忘掉的部分，就当送给月亮了。'}
+  ];
+  let labDay = [];
+  let labSel = 0, labView = 'machine';
+  function labRender(fade){
+    const item = labDay[labSel];
+    const textEl = document.getElementById('labText');
+    const apply = () => {
+      textEl.textContent = labView === 'machine' ? item.machine : item.chip;
+      document.getElementById('labMeta').textContent = '实验对象 · ' + item.obj + (labView === 'machine' ? ' · 理性分析' : ' · 情感理解');
+      textEl.classList.remove('fading');
+    };
+    if(fade){ textEl.classList.add('fading'); setTimeout(apply, 180); } else apply();
+    document.querySelectorAll('#labChips .chipBtn').forEach((b, i) => b.classList.toggle('on', i === labSel));
+    document.getElementById('viewMachine').classList.toggle('on', labView === 'machine');
+    document.getElementById('viewChip').classList.toggle('on', labView === 'chip');
+  }
+  function setLabObj(i){ if(i === labSel) return; labSel = i; labRender(true); }
+  function setLabView(v){ if(v === labView) return; labView = v; labRender(true); }
+  (function(){
+    const now = new Date();
+    const dayIdx = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+    const start = (dayIdx % 4) * 3;
+    labDay = [LAB[start], LAB[start + 1], LAB[start + 2]];
+    document.getElementById('labChips').innerHTML = labDay.map((it, i) =>
+      '<button class="chipBtn" onclick="setLabObj(' + i + ')">' + it.obj + '</button>').join('');
+    labRender(false);
   })();
 
   // 幸运饼干
