@@ -245,8 +245,9 @@
   @media (max-width:720px){ .screenIn{height:118px; padding-top:16px;} .lane{height:38px;} .noteItem{height:38px;} #lane2{display:none;} }
   html[data-theme="dark"] #guestSaved{color:var(--accent);}
   .guestList{margin-top:8px;}
-  .guestList .g{display:flex; justify-content:space-between; gap:16px; padding:12px 2px; border-top:1px solid var(--border); font-size:14px;}
-  .guestList .g .who{color:var(--gold); font-size:12px; font-weight:600; white-space:nowrap; padding-top:3px;}
+  .guestList .g{display:block; padding:12px 2px; border-top:1px solid var(--border);}
+  .guestList .g .msg{display:block; font-size:14.5px; line-height:1.6; color:var(--text); overflow-wrap:anywhere;}
+  .guestList .g .who{display:block; color:var(--muted); font-size:12px; font-weight:400; white-space:normal; margin-top:4px;}
   .guestList .empty{color:var(--muted); font-size:14px; padding:12px 2px; border-top:1px solid var(--border);}
   /* 页边小字 */
   .mnote{font-family:Georgia,var(--serif); font-size:11px; color:var(--accent); background:none; border:none;
@@ -1215,7 +1216,7 @@
   let cloudGuests = null;
   function guestRow(text, who, dstr, loc, badge){
     const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' gold' : '') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
-    return '<div class="g"><span>' + esc(text) + '</span><span class="who">' + chip + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
+    return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + chip + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
   }
   function renderGuests(){
     const el = document.getElementById('guestList');
@@ -1424,6 +1425,7 @@
 
   // 留言屏：弹幕只在屏里飘。单轨单条、队列播放、每条每次访问只播一次；数据源就是留言板本身
   const noteQueue = [];
+  let notePool = [];
   const seenNotes = new Set();
   const laneState = [{busy:false, timer:null, anim:null, first:true, pending:false}, {busy:false, timer:null, anim:null, first:true, pending:false}, {busy:false, timer:null, anim:null, first:true, pending:false}];
   let notesPaused = false;
@@ -1438,11 +1440,16 @@
     if(st) st.textContent = total ? (reducedMotion ? '纸笺 · 静态展示' : '正在飘过 · ' + total + ' 句') : '屏幕待机中';
     if(em) em.style.display = (total || notesHidden) ? 'none' : '';
   }
+  function maybeRefill(){
+    if(noteQueue.length || !notePool.length) return;
+    if(laneState.some(l => l.busy || l.timer)) return;
+    notePool.forEach(n => noteQueue.push(n));
+  }
   function scheduleLane(i){
     const L = laneState[i];
     if(L.busy || L.timer || notesHidden || reducedMotion) return;
     if(i >= (window.innerWidth <= 720 ? 2 : 3)) return;
-    if(!noteQueue.length){ updateNotesUI(); return; }
+    if(!noteQueue.length){ maybeRefill(); if(!noteQueue.length){ updateNotesUI(); return; } }
     const delay = L.first ? (500 + i * 3500) : 900;
     L.first = false;
     L.timer = setTimeout(() => { L.timer = null; if(notesPaused){ L.pending = true; return; } playNote(i); }, delay);
@@ -1515,6 +1522,7 @@
       const r = await fetch(SB_URL + '/rest/v1/guestbook?select=id,text,name' + (badgeOK ? ',badge' : '') + '&order=id.desc&limit=24', { headers: sbHead });
       if(!r.ok) return;
       const rows = await r.json();
+      notePool = rows.filter(row => !sensHit(row.text)).map(row => ({ text: row.text, name: row.name || '', badge: row.badge || null })).reverse();
       rows.reverse().forEach(row => { if(!seenNotes.has(row.id) && !sensHit(row.text)){ seenNotes.add(row.id); noteQueue.push({ text: row.text, name: row.name || '', badge: row.badge || null }); } });
       if(reducedMotion) renderStaticNotes(); else pumpLanes();
     }catch(e){}
