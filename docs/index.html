@@ -170,23 +170,21 @@
   .cookieBox .desc{color:var(--muted); font-size:14px; line-height:1.7; max-width:520px; margin:0 auto; text-wrap:pretty;}
   /* 全站图片：禁止长按保存/拖拽 */
   img{-webkit-user-drag:none; -webkit-touch-callout:none; user-select:none;}
-  .cookieStage{position:relative; height:200px; margin-top:6px;}
-  #cookieWhole{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:none; border:none; padding:0; cursor:pointer; transition:opacity .16s ease;}
-  #cookieWhole svg{width:196px; max-width:62vw; height:auto; display:block; filter:drop-shadow(0 8px 10px rgba(48,52,56,.15)); transition:transform .18s var(--ease);}
-  #cookieWhole:hover svg{transform:scale(1.04) rotate(-2deg);}
-  #cookieOpen{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:opacity .16s ease;}
-  #cookieOpen svg{width:206px; max-width:64vw; height:auto; display:block; overflow:visible;}
-  #cookieOpen .halfL, #cookieOpen .halfR{transition:translate .38s cubic-bezier(.22,1.3,.36,1);}
-  #cookieOpen .halfL{translate:5px 0;}
-  #cookieOpen .halfR{translate:-5px 0;}
-  #cookieOpen.open .halfL, #cookieOpen.open .halfR{translate:0 0;}
-  #cookieOpen .slipG{opacity:0; scale:.6; transition:opacity .3s ease .1s, scale .38s cubic-bezier(.22,1.3,.36,1) .08s;}
-  #cookieOpen.open .slipG{opacity:1; scale:1;}
-  .gone{opacity:0 !important; pointer-events:none !important;}
-  @keyframes squeezeA{0%{transform:scale(1) rotate(0);}55%{transform:scale(.93,1.05) rotate(-2.5deg);}100%{transform:scale(.9,1.07) rotate(2deg);}}
-  .squeeze{animation:squeezeA .24s ease-in forwards;}
-  @keyframes crackInA{0%{transform:scale(.88) rotate(-1.4deg);}55%{transform:scale(1.035) rotate(.5deg);}100%{transform:scale(1) rotate(0);}}
-  .crackIn{animation:crackInA .5s cubic-bezier(.22,1.35,.36,1);}
+  .cookieStage{position:relative; height:200px; margin-top:6px; display:flex; align-items:center; justify-content:center;}
+  #cookieBtn{background:none; border:none; padding:0; cursor:pointer;}
+  #cookieSvg{width:212px; max-width:64vw; height:auto; display:block; overflow:visible; filter:drop-shadow(0 8px 10px rgba(48,52,56,.15)); transition:transform .25s ease;}
+  #cookieBtn:hover #cookieSvg{transform:scale(1.03) rotate(-1.5deg);}
+  #cookieBtn.pressing #cookieSvg{transform:scale(.93); transition:transform .17s ease-in;}
+  #cookieSvg .halfL, #cookieSvg .halfR{transform-box:fill-box; transition:transform .55s cubic-bezier(.22,1.25,.36,1);}
+  #cookieSvg .halfL{transform-origin:94% 88%;}
+  #cookieSvg .halfR{transform-origin:6% 88%;}
+  #cookieBtn.open .halfL{transform:translate(-8px,1px) rotate(-8deg);}
+  #cookieBtn.open .halfR{transform:translate(8px,1px) rotate(8deg);}
+  #cookieSvg .tuckSlip{transition:transform .3s ease, opacity .3s ease;}
+  #cookieBtn.open .tuckSlip{transform:translateY(14px); opacity:0;}
+  #cookieSvg .flatSlip{transform-box:fill-box; transform-origin:center; opacity:0; transform:translateY(8px) scale(.7); transition:opacity .35s ease .14s, transform .5s cubic-bezier(.22,1.25,.36,1) .12s;}
+  #cookieBtn.open .flatSlip{opacity:1; transform:none;}
+
   @keyframes slipIn{from{opacity:0; transform:translateY(-6px);}to{opacity:1; transform:none;}}
   .slipIn{animation:slipIn .45s var(--ease);}
   #fortuneSlip{display:none; margin:16px auto 4px; max-width:420px; background:var(--slip-bg); color:var(--slip-text);
@@ -467,12 +465,9 @@
       <p class="desc">点饼干把它掰开，里面藏着一张签。每天第一块是「今日饼干」，会记在页面上；之后想掰着玩也行。图个开心，好运当真。<button class="mnote" data-mnote="m4" aria-expanded="false">[04]</button></p>
       <div class="mnote-body" id="m4" style="margin-left:auto; margin-right:auto; text-align:left;">签文都是我自己写的。如果抽到不喜欢的，就当饼干受潮了，不作数。</div>
       <div class="cookieStage">
-      <button id="cookieWhole" onclick="crackCookie()" title="点我掰开" aria-label="掰开幸运饼干">
-        <svg id="cookieWholeSvg" viewBox="0 0 120 100" aria-hidden="true"><path d="M60 14 C82 13 98 29 97 51 C96 73 81 88 59 87 C37 86 22 71 23 49 C24 28 39 15 60 14 Z" fill="#DCA050" stroke="#A86E1F" stroke-width="2.5"/><path d="M28 62 C38 78 82 78 92 60 C88 76 76 85 59 84 C42 83 32 76 28 62 Z" fill="#C78E3C" opacity=".55"/><path d="M33 33 C39 24 50 19 58 19" fill="none" stroke="#F2CD8A" stroke-width="3.5" stroke-linecap="round" opacity=".8"/><path d="M31 51 L45 48 L58 52 L72 48 L89 51" fill="none" stroke="#A86E1F" stroke-width="2" opacity=".4"/><g fill="#5B3A1E"><path d="M36 32 C39 29 44 30 44 34 C44 38 39 39 36 37 C33 35 33 34 36 32 Z"/><path d="M74 25 C77 23 81 24 81 28 C81 31 77 32 74 30 C72 28 72 27 74 25 Z"/><path d="M85 40 C88 38 92 39 92 43 C92 47 87 48 85 45 C83 43 83 41 85 40 Z"/><path d="M28 44 C30 42 34 43 34 46 C34 49 30 50 28 48 C26 46 26 45 28 44 Z"/><path d="M48 66 C51 63 56 64 56 68 C55 72 50 73 47 70 C45 69 45 67 48 66 Z"/><path d="M70 62 C73 60 78 61 77 65 C77 69 72 70 69 67 C67 65 67 63 70 62 Z"/><path d="M84 66 C86 64 90 65 90 68 C90 71 86 72 84 70 C82 69 82 67 84 66 Z"/><path d="M40 76 C42 74 46 75 46 78 C46 80 42 81 40 79 C38 78 38 77 40 76 Z"/></g><g transform="rotate(-8 60 30)"><rect x="51" y="6" width="18" height="46" rx="2" fill="#FFF9E8" stroke="#D9C48C" stroke-width="1.5"/><line x1="55" y1="15" x2="65" y2="15" stroke="#D9C48C" stroke-width="1.8"/><line x1="55" y1="21" x2="65" y2="21" stroke="#D9C48C" stroke-width="1.8"/><line x1="55" y1="27" x2="65" y2="27" stroke="#D9C48C" stroke-width="1.8"/></g><path d="M47 53 L73 50" stroke="#A86E1F" stroke-width="2.5" opacity=".35" stroke-linecap="round"/></svg>
+      <button id="cookieBtn" onclick="crackCookie()" title="点我掰开" aria-label="掰开饼干">
+        <svg id="cookieSvg" viewBox="0 0 120 100" aria-hidden="true"><g class="halfL"><path d="M60 13 A38 37 0 0 0 60 87 L54 74 L60 62 L55 50 L62 38 L56 26 Z" fill="#DCA050" stroke="#A86E1F" stroke-width="2.5"/><path d="M60 13 L56 26 L62 38 L55 50 L60 62 L54 74 L60 87 L52 74 L58 62 L53 50 L60 38 L54 26 Z" fill="#EFCB8D" opacity=".8"/><path d="M24 52 C25 70 40 84 57 86 L54 74 C42 72 30 66 24 52 Z" fill="#C78E3C" opacity=".45"/><path d="M33 33 C39 24 50 19 58 19" fill="none" stroke="#F2CD8A" stroke-width="3.5" stroke-linecap="round" opacity=".8"/><g fill="#5B3A1E"><path d="M36 32 C39 29 44 30 44 34 C44 38 39 39 36 37 C33 35 33 34 36 32 Z"/><path d="M28 44 C30 42 34 43 34 46 C34 49 30 50 28 48 C26 46 26 45 28 44 Z"/><path d="M48 66 C51 63 56 64 56 68 C55 72 50 73 47 70 C45 69 45 67 48 66 Z"/><path d="M40 76 C42 74 46 75 46 78 C46 80 42 81 40 79 C38 78 38 77 40 76 Z"/></g></g><g class="halfR"><path d="M60 13 A38 37 0 0 1 60 87 L54 74 L60 62 L55 50 L62 38 L56 26 Z" fill="#DCA050" stroke="#A86E1F" stroke-width="2.5"/><path d="M60 13 L56 26 L62 38 L55 50 L60 62 L54 74 L60 87 L62 74 L62 62 L57 50 L64 38 L58 26 Z" fill="#EFCB8D" opacity=".8"/><path d="M96 52 C95 70 80 84 63 86 L66 74 C78 72 90 66 96 52 Z" fill="#C78E3C" opacity=".45"/><g fill="#5B3A1E"><path d="M74 25 C77 23 81 24 81 28 C81 31 77 32 74 30 C72 28 72 27 74 25 Z"/><path d="M85 40 C88 38 92 39 92 43 C92 47 87 48 85 45 C83 43 83 41 85 40 Z"/><path d="M70 62 C73 60 78 61 77 65 C77 69 72 70 69 67 C67 65 67 63 70 62 Z"/><path d="M84 66 C86 64 90 65 90 68 C90 71 86 72 84 70 C82 69 82 67 84 66 Z"/></g></g><g class="tuckSlip"><g transform="rotate(-8 60 30)"><rect x="51" y="6" width="18" height="46" rx="2" fill="#FFF9E8" stroke="#D9C48C" stroke-width="1.5"/><line x1="55" y1="15" x2="65" y2="15" stroke="#D9C48C" stroke-width="1.8"/><line x1="55" y1="21" x2="65" y2="21" stroke="#D9C48C" stroke-width="1.8"/><line x1="55" y1="27" x2="65" y2="27" stroke="#D9C48C" stroke-width="1.8"/></g></g><g class="flatSlip"><g transform="rotate(-3 60 76)"><rect x="35" y="69" width="50" height="14" rx="2" fill="#FFF9E8" stroke="#D9C48C" stroke-width="1.5"/><line x1="41" y1="74.5" x2="79" y2="74.5" stroke="#D9C48C" stroke-width="1.8"/><line x1="41" y1="79" x2="71" y2="79" stroke="#D9C48C" stroke-width="1.8"/></g><circle cx="26" cy="90" r="2" fill="#C78E3C"/><circle cx="95" cy="92" r="1.6" fill="#C78E3C"/></g></svg>
       </button>
-      <div id="cookieOpen" class="gone" onclick="crackCookie()" title="再掰一块">
-        <svg viewBox="0 0 120 100" aria-hidden="true"><g class="halfL" transform="translate(5 1) rotate(-9 34 60)"><path d="M60 13 A38 37 0 0 0 60 87 L54 74 L61 62 L53 50 L60 38 L54 26 Z" fill="#DCA050" stroke="#A86E1F" stroke-width="2.5"/><path d="M60 13 L54 26 L60 38 L53 50 L61 62 L54 74 L60 87 L57 74 L63 62 L56 50 L62 38 L57 26 Z" fill="#EFCB8D" opacity=".8"/><g fill="#5B3A1E"><path d="M34 34 C37 31 42 32 42 36 C42 40 37 41 34 39 C31 37 31 36 34 34 Z"/><path d="M28 56 C30 54 34 55 34 58 C34 61 30 62 28 60 C26 58 26 57 28 56 Z"/><path d="M44 70 C47 68 51 69 51 72 C51 75 47 76 44 74 C42 73 42 71 44 70 Z"/></g></g><g class="halfR" transform="translate(-5 1) rotate(9 86 60)"><path d="M60 13 A38 37 0 0 1 60 87 L66 74 L59 62 L67 50 L60 38 L66 26 Z" fill="#DCA050" stroke="#A86E1F" stroke-width="2.5"/><path d="M60 13 L66 26 L60 38 L67 50 L59 62 L66 74 L60 87 L63 74 L57 62 L64 50 L58 38 L63 26 Z" fill="#EFCB8D" opacity=".8"/><g fill="#5B3A1E"><path d="M84 32 C87 30 91 31 91 35 C91 38 87 39 84 37 C82 35 82 33 84 32 Z"/><path d="M88 54 C90 52 94 53 94 56 C94 59 90 60 88 58 C86 57 86 55 88 54 Z"/><path d="M72 72 C75 70 79 71 79 74 C79 77 75 78 72 76 C70 74 70 73 72 72 Z"/></g></g><g class="slipG"><g transform="rotate(-3 60 76)"><rect x="35" y="69" width="50" height="14" rx="2" fill="#FFF9E8" stroke="#D9C48C" stroke-width="1.5"/><line x1="41" y1="74.5" x2="79" y2="74.5" stroke="#D9C48C" stroke-width="1.8"/><line x1="41" y1="79" x2="71" y2="79" stroke="#D9C48C" stroke-width="1.8"/></g><circle cx="26" cy="90" r="2" fill="#C78E3C"/><circle cx="95" cy="92" r="1.6" fill="#C78E3C"/></g></svg>
-      </div>
       </div>
       <div id="fortuneSlip">
         <div id="fortuneRank"></div>
@@ -985,8 +980,7 @@
   let cracking = false;
   function crackCookie(){
     if(cracking) return;
-    const whole = document.getElementById('cookieWhole');
-    const open = document.getElementById('cookieOpen');
+    const stage = document.getElementById('cookieBtn');
     const slip = document.getElementById('fortuneSlip');
     const note = document.getElementById('fortuneNote');
     const btn = document.getElementById('fortuneBtn');
@@ -1013,31 +1007,26 @@
       cookieCracked = true;
       cracking = false;
     };
-    const wholeImg = document.getElementById('cookieWholeSvg');
-    const swapToOpen = () => {
-      whole.classList.add('gone');
-      open.classList.remove('gone');
-      open.classList.remove('open'); void open.offsetWidth; open.classList.add('open');
-    };
     if(RM){
-      wholeImg.classList.remove('squeeze');
-      swapToOpen();
+      stage.classList.add('open');
       finish(); return;
     }
-    // 连贯动画：整块受压变形 → 淡出同时掰开图弹入 → 签文滑出；重掰时先把整块淡回来
+    // 一块饼干从头演到尾：受压 → 沿竖裂缝弹开 → 纸条落下，全程同一块饼，不换图
     cracking = true;
     slip.style.display = 'none';
-    const squeezeAndCrack = () => {
-      wholeImg.classList.remove('squeeze'); void wholeImg.offsetWidth; wholeImg.classList.add('squeeze');
-      setTimeout(() => { swapToOpen(); setTimeout(finish, 330); }, 250);
+    const start = () => {
+      stage.classList.add('pressing');
+      setTimeout(() => {
+        stage.classList.remove('pressing');
+        stage.classList.add('open');
+        setTimeout(finish, 480);
+      }, 170);
     };
     if(cookieCracked){
-      open.classList.add('gone');
-      wholeImg.classList.remove('squeeze');
-      whole.classList.remove('gone');
-      setTimeout(squeezeAndCrack, 190);
+      stage.classList.remove('open');
+      setTimeout(start, 400);
     } else {
-      squeezeAndCrack();
+      start();
     }
   }
 
