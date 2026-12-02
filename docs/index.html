@@ -1302,7 +1302,7 @@
     document.getElementById('guestCount').textContent = guestInput.value.length + ' / 80';
   });
   let posting = false;
-  const SENS = ['傻逼','傻屄','傻子','傻缺','傻叉','傻帽','操你','我操','草你妈','草泥马','你妈逼','妈逼','他妈的','妈的','王八蛋','王八羔子','贱人','贱货','贱逼','婊子','绿茶婊','骚货','骚逼','臭逼','装逼','蠢货','人渣','畜生','狗东西','狗日的','狗娘养','混蛋','龟孙子','脑残','脑瘫','智障','弱智','白痴','滚蛋','去死','死全家','鸡巴','屌丝','奶子','妓女','强奸','色情','黄片','裸聊','裸照','裸体','约炮','嫖娼','援交','一夜情','包夜','大保健','自慰','手淫','口交','肛交','性交','做爱','春药','迷药','听话水','赌博','博彩','赌场','赌钱','赌球','网赌','百家乐','老虎机','六合彩','时时彩','下注','押注','盘口','毒品','冰毒','海洛因','大麻','可卡因','鸦片','罂粟','吸毒','贩毒','摇头丸','麻古','笑气','炸药','炸弹','枪支','雷管','买枪','卖枪','气枪','代开发票','刷单','刷粉','刷赞','高利贷','裸贷','杀猪盘','资金盘','传销','洗钱','跑分','假证','办假证','代考','替考','代写论文','外挂','游戏外挂','加我微信','私聊我','稳赚不赔','无抵押贷款','黑户贷款','出售账号','法轮功','法轮大法','李洪志','台独','港独','疆独','藏独','分裂国家','自杀方法','约死','fuck','shit','bitch','porn','whore','slut','dick','pussy','nigger','faggot','asshole','bastard','penis','vagina','习近平','李强','赵乐际','王沪宁','蔡奇','丁薛祥','李希','李克强','栗战书','汪洋','王岐山','韩正','胡锦涛','温家宝','朱镕基','江泽民','胡耀邦','赵紫阳','邓小平','毛泽东','周恩来','刘少奇','朱德','陈云','李先念','杨尚昆','华国锋','叶剑英','李鹏','乔石','江青','林彪','彭丽媛','王毅','秦刚','李尚福','薄熙来','周永康','令计划','徐才厚','郭伯雄','孙政才','傻x','死猪','贱b','串串','皮皮'];
+  const SENS = ['傻逼','傻屄','傻子','傻缺','傻叉','傻帽','操你','我操','草你妈','草泥马','你妈逼','妈逼','他妈的','妈的','王八蛋','王八羔子','贱人','贱货','贱逼','婊子','绿茶婊','骚货','骚逼','臭逼','装逼','蠢货','人渣','畜生','狗东西','狗日的','狗娘养','混蛋','龟孙子','脑残','脑瘫','智障','弱智','白痴','滚蛋','去死','死全家','鸡巴','屌丝','奶子','妓女','强奸','色情','黄片','裸聊','裸照','裸体','约炮','嫖娼','援交','一夜情','包夜','大保健','自慰','手淫','口交','肛交','性交','做爱','春药','迷药','听话水','赌博','博彩','赌场','赌钱','赌球','网赌','百家乐','老虎机','六合彩','时时彩','下注','押注','盘口','毒品','冰毒','海洛因','大麻','可卡因','鸦片','罂粟','吸毒','贩毒','摇头丸','麻古','笑气','炸药','炸弹','枪支','雷管','买枪','卖枪','气枪','代开发票','刷单','刷粉','刷赞','高利贷','裸贷','杀猪盘','资金盘','传销','洗钱','跑分','假证','办假证','代考','替考','代写论文','外挂','游戏外挂','加我微信','私聊我','稳赚不赔','无抵押贷款','黑户贷款','出售账号','法轮功','法轮大法','李洪志','台独','港独','疆独','藏独','分裂国家','自杀方法','约死','fuck','shit','bitch','porn','whore','slut','dick','pussy','nigger','faggot','asshole','bastard','penis','vagina','习近平','李强','赵乐际','王沪宁','蔡奇','丁薛祥','李希','李克强','栗战书','汪洋','王岐山','韩正','胡锦涛','温家宝','朱镕基','江泽民','胡耀邦','赵紫阳','邓小平','毛泽东','周恩来','刘少奇','朱德','陈云','李先念','杨尚昆','华国锋','叶剑英','李鹏','乔石','江青','林彪','彭丽媛','王毅','秦刚','李尚福','薄熙来','周永康','令计划','徐才厚','郭伯雄','孙政才','傻x','死猪','贱b','皮皮','你妈死','cnm','shab','sb'];
   function sensHit(t){
     const n = t.toLowerCase().replace(/[\s\p{P}\p{S}_]+/gu, '');
     return SENS.some(w => n.includes(w));
@@ -1315,6 +1315,7 @@
   document.getElementById('sensOk').addEventListener('click', () => { document.getElementById('sensModal').hidden = true; });
   document.getElementById('sensModal').addEventListener('click', e => { if(e.target.id === 'sensModal') e.currentTarget.hidden = true; });
   const ADMIN_EMAILS = ['1403887244@qq.com'];
+  const RESERVED_NAMES = ['串串'];
   function isAdmin(){
     try{
       const s = JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null');
@@ -1338,7 +1339,8 @@
     posting = true;
     try{
       const payload = { text: v };
-      const dn = myDisplayName();
+      let dn = myDisplayName();
+      if(dn && !isAdmin() && RESERVED_NAMES.includes(dn)) dn = '';
       if(dn) payload.name = dn;
       if(locOK){
         const loc = await fetchLoc();
@@ -1374,6 +1376,8 @@
   }
   renderGuests();
   probeLoc();
+  setInterval(() => { if(!document.hidden) loadGuests(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) loadGuests(); });
 
   // 留言屏：弹幕只在屏里飘。单轨单条、队列播放、每条每次访问只播一次；数据源就是留言板本身
   const noteQueue = [];
@@ -1843,6 +1847,10 @@
     const n = $('setName').value.trim();
     const msg = $('setMsg'); msg.className = 'gate-msg';
     if(n.length > 12){ msg.textContent = '名字最长 12 个字。'; return; }
+    if(n && typeof RESERVED_NAMES !== 'undefined' && RESERVED_NAMES.includes(n) && !(typeof isAdmin === 'function' && isAdmin())){
+      msg.textContent = '这个名字是管理员专用的，换个名字吧。';
+      return;
+    }
     if(n && typeof sensHit === 'function' && sensHit(n) && !(typeof isAdmin === 'function' && isAdmin())){
       if(typeof showSensModal === 'function') showSensModal();
       return;
