@@ -84,7 +84,8 @@
   .acornCap{font-size:12px; color:var(--muted); margin-top:2px;}
   .heroFigWrap{position:relative; justify-self:center; text-align:center;}
   @media (max-width:768px){.heroFigWrap{order:-1;}}
-  .heroFig{background:none; border:none; padding:0; cursor:pointer; line-height:0; position:relative; z-index:1;}
+  .heroFig{background:none; border:none; padding:0; cursor:pointer; line-height:0; position:relative; z-index:1; outline:none; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none;}
+  .heroFig:focus, .heroFig:focus-visible, .heroFig:active{outline:none;}
   .heroFig img{width:300px; max-width:72vw; height:auto; display:block;}
   @media (max-width:768px){.heroFig img{width:210px;}}
   /* 角色脚下一块椭圆格纹布 */
