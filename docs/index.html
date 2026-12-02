@@ -236,6 +236,7 @@
   .notesBtn:hover{color:var(--accent);}
   .lane{position:relative; height:42px; overflow:hidden; contain:layout paint; -webkit-mask-image:linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image:linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);}
   .noteItem{position:absolute; left:0; top:0; height:42px; display:flex; align-items:center; white-space:nowrap; font-size:14.5px; letter-spacing:.01em; color:#3D5A71; will-change:transform;}
+  .noteName{font-weight:600;}
   #notesStatic{padding:2px 14px;}
   #notesStatic .noteItem{position:static; height:auto; padding:5px 0; white-space:normal; will-change:auto;}
   .screenEmpty{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:0 24px; font-family:var(--serif); font-size:15px; color:#84949D;}
@@ -1400,7 +1401,7 @@
       document.getElementById('guestCount').textContent = '0 / 80';
       renderGuests();
       if(rows && rows[0]) seenNotes.add(rows[0].id);
-      noteQueue.push(v); if(reducedMotion) renderStaticNotes(); else pumpLanes();
+      noteQueue.push({ text: v, name: rows && rows[0] ? rows[0].name : '', badge: rows && rows[0] ? rows[0].badge : null }); if(reducedMotion) renderStaticNotes(); else pumpLanes();
       saved.textContent = '发出去了，这句在云端留言板上，谁来都能看到。';
     }catch(e){
       const list = JSON.parse(localStorage.getItem(gKey) || '[]');
@@ -1447,16 +1448,21 @@
     L.timer = setTimeout(() => { L.timer = null; if(notesPaused){ L.pending = true; return; } playNote(i); }, delay);
   }
   function pumpLanes(){ scheduleLane(0); scheduleLane(1); scheduleLane(2); updateNotesUI(); }
+  function fillNote(el, item){
+    const b = parseInt(item.badge, 10);
+    const who = (item.name && item.name !== '路过的朋友') ? item.name : '访客';
+    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' gold' : '') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
+  }
   function playNote(i){
     const L = laneState[i];
-    const text = noteQueue.shift();
-    if(text == null){ updateNotesUI(); return; }
+    const item = noteQueue.shift();
+    if(item == null){ updateNotesUI(); return; }
     const lane = document.getElementById('lane' + i);
     if(!lane) return;
     L.busy = true;
     const el = document.createElement('div');
     el.className = 'noteItem';
-    el.textContent = text;
+    fillNote(el, item);
     lane.appendChild(el);
     const W = lane.clientWidth, Lw = el.offsetWidth;
     const T = Math.min(42, Math.max(24, (W + Lw) / 40));
@@ -1499,16 +1505,17 @@
     document.getElementById('notesPause').style.display = 'none';
     const box = document.getElementById('notesStatic');
     if(!box.childElementCount){
-      noteQueue.slice(0, 2).forEach(t => { const el = document.createElement('div'); el.className = 'noteItem'; el.textContent = t; box.appendChild(el); });
+      noteQueue.slice(0, 2).forEach(t => { const el = document.createElement('div'); el.className = 'noteItem'; fillNote(el, t); box.appendChild(el); });
     }
     updateNotesUI();
   }
   async function loadNotes(){
     try{
-      const r = await fetch(SB_URL + '/rest/v1/guestbook?select=id,text&order=id.desc&limit=24', { headers: sbHead });
+      if(!badgeOK){ try{ const pr = await fetch(SB_URL + '/rest/v1/guestbook?select=badge&limit=1', { headers: sbHead }); if(pr.ok) badgeOK = true; }catch(e){} }
+      const r = await fetch(SB_URL + '/rest/v1/guestbook?select=id,text,name' + (badgeOK ? ',badge' : '') + '&order=id.desc&limit=24', { headers: sbHead });
       if(!r.ok) return;
       const rows = await r.json();
-      rows.reverse().forEach(row => { if(!seenNotes.has(row.id) && !sensHit(row.text)){ seenNotes.add(row.id); noteQueue.push(row.text); } });
+      rows.reverse().forEach(row => { if(!seenNotes.has(row.id) && !sensHit(row.text)){ seenNotes.add(row.id); noteQueue.push({ text: row.text, name: row.name || '', badge: row.badge || null }); } });
       if(reducedMotion) renderStaticNotes(); else pumpLanes();
     }catch(e){}
   }
