@@ -1153,7 +1153,7 @@
     try{
       const res = await fetch(SB_URL + '/rest/v1/guestbook?select=name,text,created_at&order=id.desc&limit=60', { headers: sbHead });
       if(!res.ok) return;
-      cloudGuests = await res.json();
+      cloudGuests = (await res.json()).filter(r => !sensHit(r.text));
       renderGuests();
     }catch(e){ /* 离线就只看本机旧留言 */ }
   }
@@ -1162,7 +1162,7 @@
     document.getElementById('guestCount').textContent = guestInput.value.length + ' / 80';
   });
   let posting = false;
-  const SENS = ['傻逼','傻屄','操你','我操','草你妈','你妈逼','妈逼','他妈的','妈的','王八蛋','贱人','婊子','妓女','强奸','色情','黄片','裸聊','约炮','嫖娼','赌博','博彩','毒品','冰毒','海洛因','大麻','炸药','枪支','代开发票','刷单','高利贷','裸贷','法轮功','fuck','shit','bitch','porn','whore','slut','dick','pussy','nigger','faggot'];
+  const SENS = ['傻逼','傻屄','傻子','操你','我操','草你妈','你妈逼','妈逼','他妈的','妈的','王八蛋','贱人','婊子','妓女','强奸','色情','黄片','裸聊','约炮','嫖娼','赌博','博彩','毒品','冰毒','海洛因','大麻','炸药','枪支','代开发票','刷单','高利贷','裸贷','法轮功','fuck','shit','bitch','porn','whore','slut','dick','pussy','nigger','faggot'];
   function sensHit(t){
     const n = t.toLowerCase().replace(/[\s\p{P}\p{S}_]+/gu, '');
     return SENS.some(w => n.includes(w));
