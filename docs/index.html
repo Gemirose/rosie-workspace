@@ -1244,7 +1244,7 @@
     try{
       const res = await fetch(SB_URL + '/rest/v1/guestbook?select=name,text,created_at' + (locOK ? ',loc' : '') + '&order=id.desc&limit=60', { headers: sbHead });
       if(!res.ok) return;
-      cloudGuests = (await res.json()).filter(r => !sensHit(r.text));
+      cloudGuests = (await res.json()).filter(r => isAdmin() || !sensHit(r.text));
       renderGuests();
     }catch(e){ /* 离线就只看本机旧留言 */ }
   }
@@ -1300,12 +1300,20 @@
   }
   document.getElementById('sensOk').addEventListener('click', () => { document.getElementById('sensModal').hidden = true; });
   document.getElementById('sensModal').addEventListener('click', e => { if(e.target.id === 'sensModal') e.currentTarget.hidden = true; });
+  const ADMIN_EMAILS = ['1403887244@qq.com'];
+  function isAdmin(){
+    try{
+      const s = JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null');
+      const em = (s && s.user && s.user.email || '').toLowerCase();
+      return ADMIN_EMAILS.includes(em);
+    }catch(e){ return false; }
+  }
   async function addGuest(){
     const v = guestInput.value.trim(); if(!v || posting) return;
-    if(sensHit(v)){ showSensModal(); return; }
+    if(!isAdmin() && sensHit(v)){ showSensModal(); return; }
     const saved = document.getElementById('guestSaved');
     const last = +(localStorage.getItem('rosie_guest_last') || 0);
-    if(Date.now() - last < 20000){ saved.textContent = '慢一点，刚发过一条，歇一会儿再发。'; return; }
+    if(!isAdmin() && Date.now() - last < 20000){ saved.textContent = '慢一点，刚发过一条，歇一会儿再发。'; return; }
     posting = true;
     try{
       const payload = { text: v };
