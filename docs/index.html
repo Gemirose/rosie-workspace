@@ -1169,6 +1169,23 @@
     }
     return COUNTRY_ZH[cc] || j.country || '';
   }
+  async function fetchLoc(){
+    try{
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 3000);
+      const r = await fetch('https://ipwho.is/', { signal: ctl.signal });
+      clearTimeout(to);
+      if(r.ok){ const loc = buildLoc(await r.json()); if(loc) return loc; }
+    }catch(e){ /* 换下一家 */ }
+    try{
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 3000);
+      const r = await fetch('https://ipapi.co/json/', { signal: ctl.signal });
+      clearTimeout(to);
+      if(r.ok){ const j = await r.json(); return buildLoc({ success: true, country_code: j.country_code, country: j.country_name, region: j.region }); }
+    }catch(e){ /* 拿不到就算了 */ }
+    return '';
+  }
   async function probeLoc(){
     try{
       const r = await fetch(SB_URL + '/rest/v1/guestbook?select=loc&limit=1', { headers: sbHead });
@@ -1196,13 +1213,8 @@
     try{
       const payload = { text: v };
       if(locOK){
-        try{
-          const ctl = new AbortController();
-          const to = setTimeout(() => ctl.abort(), 2500);
-          const ir = await fetch('https://ipwho.is/', { signal: ctl.signal });
-          clearTimeout(to);
-          if(ir.ok){ const ij = await ir.json(); const loc = buildLoc(ij); if(loc) payload.loc = loc; }
-        }catch(e){ /* 拿不到地区就不带，不影响发送 */ }
+        const loc = await fetchLoc();
+        if(loc) payload.loc = loc;
       }
       const res = await fetch(SB_URL + '/rest/v1/guestbook', {
         method: 'POST',
