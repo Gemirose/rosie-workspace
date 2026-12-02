@@ -383,7 +383,9 @@
   .gate-lab{display:block; font-size:13px; color:var(--muted); margin-bottom:14px;}
   .gate-lab input{display:block; width:100%; margin-top:6px; font-size:16px; font-family:var(--sans); color:var(--text); background:var(--bg); border:1px solid var(--control-border); border-radius:10px; padding:11px 12px;}
   .gate-lab input:focus{outline:2px solid var(--accent); outline-offset:1px;}
-  #gateCode{text-transform:uppercase; letter-spacing:.35em; font-weight:600;}
+  .code-row{display:flex; gap:8px; margin:6px 0 16px;}
+  .code-box{flex:1; min-width:0; text-align:center; font-size:20px; font-weight:700; letter-spacing:0; text-transform:uppercase; font-family:var(--sans); color:var(--text); background:var(--bg); border:1px solid var(--control-border); border-radius:10px; padding:11px 0;}
+  .code-box:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
   .gate-btn{width:100%; font:inherit; font-size:15px; font-weight:600; color:var(--on-accent); background:var(--accent); border:none; border-radius:10px; padding:12px; cursor:pointer; margin-top:4px;}
   .gate-btn:hover{background:var(--accent-hover);}
   .gate-btn:disabled{opacity:.55; cursor:wait;}
@@ -412,7 +414,15 @@
       <p class="gate-msg" id="gateMsg" role="status"></p>
     </div>
     <div id="gateInvite" hidden>
-      <label class="gate-lab">邀请码（6 位，大写字母和数字）<input id="gateCode" type="text" maxlength="6" autocomplete="off" placeholder="例如 A1B2C3"></label>
+      <div class="gate-lab" style="margin-bottom:0">邀请码（6 位，大写字母和数字）</div>
+      <div class="code-row" id="codeRow">
+        <input class="code-box" type="text" maxlength="1" autocomplete="off">
+        <input class="code-box" type="text" maxlength="1" autocomplete="off">
+        <input class="code-box" type="text" maxlength="1" autocomplete="off">
+        <input class="code-box" type="text" maxlength="1" autocomplete="off">
+        <input class="code-box" type="text" maxlength="1" autocomplete="off">
+        <input class="code-box" type="text" maxlength="1" autocomplete="off">
+      </div>
       <button type="button" id="gateRedeem" class="gate-btn">进入博客</button>
       <p class="gate-msg" id="gateInviteMsg" role="status"></p>
       <button type="button" id="gateSwap" class="gate-link">换个账号登录</button>
@@ -1615,6 +1625,7 @@
     $('gateAuth').hidden = true; $('gateInvite').hidden = false;
     $('gateTitle').textContent = '就差最后一步';
     $('gateSub').textContent = '账号登录好了，再填一个邀请码就能进来。';
+    setTimeout(() => { if(boxes[0]) boxes[0].focus(); }, 80);
   }
   function setMode(m){
     mode = m;
@@ -1647,8 +1658,35 @@
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     finally{ btn.disabled = false; btn.textContent = mode === 'login' ? '登录' : '注册'; }
   }
+  const boxes = Array.from(document.querySelectorAll('.code-box'));
+  function codeVal(){ return boxes.map(b => b.value.toUpperCase()).join(''); }
+  boxes.forEach((b, i) => {
+    b.addEventListener('input', () => {
+      b.value = b.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-1);
+      if(b.value && i < 5) boxes[i + 1].focus();
+    });
+    b.addEventListener('keydown', e => {
+      if(e.key === 'Backspace'){
+        e.preventDefault();
+        if(b.value){ b.value = ''; }
+        else if(i > 0){ boxes[i - 1].focus(); boxes[i - 1].value = ''; }
+      }
+      else if(e.key === 'ArrowLeft' && i > 0){ boxes[i - 1].focus(); e.preventDefault(); }
+      else if(e.key === 'ArrowRight' && i < 5){ boxes[i + 1].focus(); e.preventDefault(); }
+      else if(e.key === 'Enter'){ doRedeem(); }
+    });
+    b.addEventListener('paste', e => {
+      e.preventDefault();
+      const text = ((e.clipboardData || window.clipboardData).getData('text') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if(!text) return;
+      let j = i;
+      for(const ch of text){ if(j > 5) break; boxes[j].value = ch; j++; }
+      boxes[Math.min(j, 5)].focus();
+    });
+    b.addEventListener('focus', () => b.select());
+  });
   async function doRedeem(){
-    const code = $('gateCode').value.trim().toUpperCase();
+    const code = codeVal();
     const msg = $('gateInviteMsg'); msg.className = 'gate-msg';
     if(!/^[A-Z0-9]{6}$/.test(code)){ msg.textContent = '邀请码是 6 位的大写字母和数字，检查一下。'; return; }
     const s = getSess(); if(!s){ showAuth(); return; }
@@ -1685,7 +1723,6 @@
   $('gateSwap').addEventListener('click', doLogout);
   outBtn.addEventListener('click', doLogout);
   $('gatePass').addEventListener('keydown', e => { if(e.key === 'Enter') doAuth(); });
-  $('gateCode').addEventListener('keydown', e => { if(e.key === 'Enter') doRedeem(); });
   (async function init(){
     lock();
     try{
