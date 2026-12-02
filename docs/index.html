@@ -237,6 +237,8 @@
   #notesStatic{padding:2px 14px;}
   #notesStatic .noteItem{position:static; height:auto; padding:5px 0; white-space:normal; will-change:auto;}
   .screenEmpty{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:0 24px; font-family:var(--serif); font-size:15px; color:#84949D;}
+  .guestListBar{display:flex; align-items:center; gap:10px;}
+  .guestListCount{font-size:12px; color:var(--muted);}
   @media (max-width:720px){ .screenIn{height:118px; padding-top:16px;} .lane{height:38px;} .noteItem{height:38px;} #lane2{display:none;} }
   html[data-theme="dark"] #guestSaved{color:var(--accent);}
   .guestList{margin-top:8px;}
@@ -563,7 +565,11 @@
         <button class="btn" onclick="addGuest()">留下这句话</button>
       </div>
       <p id="guestSaved" role="status"></p>
-      <div class="guestList" id="guestList"></div>
+      <div class="guestListBar">
+        <button class="notesBtn" id="guestListToggle" onclick="toggleGuestList()">展开留言列表</button>
+        <span class="guestListCount" id="guestListCount"></span>
+      </div>
+      <div class="guestList" id="guestList" style="display:none;"></div>
     </div>
   </section>
 
@@ -1121,6 +1127,27 @@
       }).join('');
     }
     el.innerHTML = html || '<div class="empty">还没有留言——第一句留给你。</div>';
+    applyGuestList();
+  }
+  // 留言列表默认收起，展开/收起的选择记在本机
+  let guestListOpen = localStorage.getItem('rosie_guestlist_open') === '1';
+  function applyGuestList(){
+    const list = document.getElementById('guestList');
+    const btn = document.getElementById('guestListToggle');
+    const cnt = document.getElementById('guestListCount');
+    if(!list || !btn) return;
+    list.style.display = guestListOpen ? '' : 'none';
+    btn.textContent = guestListOpen ? '收起留言列表' : '展开留言列表';
+    if(cnt){
+      let n = 0;
+      try{ n = (cloudGuests ? cloudGuests.length : 0) + JSON.parse(localStorage.getItem(gKey) || '[]').length; }catch(e){}
+      cnt.textContent = n ? ('共 ' + n + ' 条') : '';
+    }
+  }
+  function toggleGuestList(){
+    guestListOpen = !guestListOpen;
+    localStorage.setItem('rosie_guestlist_open', guestListOpen ? '1' : '0');
+    applyGuestList();
   }
   async function loadGuests(){
     try{
