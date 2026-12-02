@@ -1096,8 +1096,14 @@
     document.getElementById('guestCount').textContent = guestInput.value.length + ' / 80';
   });
   let posting = false;
+  const SENS = ['傻逼','傻屄','操你','我操','草你妈','你妈逼','妈逼','他妈的','妈的','王八蛋','贱人','婊子','妓女','强奸','色情','黄片','裸聊','约炮','嫖娼','赌博','博彩','毒品','冰毒','海洛因','大麻','炸药','枪支','代开发票','刷单','高利贷','裸贷','法轮功','fuck','shit','bitch','porn','whore','slut','dick','pussy','nigger','faggot'];
+  function sensHit(t){
+    const n = t.toLowerCase().replace(/[\s\p{P}\p{S}_]+/gu, '');
+    return SENS.some(w => n.includes(w));
+  }
   async function addGuest(){
     const v = guestInput.value.trim(); if(!v || posting) return;
+    if(sensHit(v)){ document.getElementById('guestSaved').textContent = '这句里有不太合适的内容，换个说法再发吧。'; return; }
     const saved = document.getElementById('guestSaved');
     const last = +(localStorage.getItem('rosie_guest_last') || 0);
     if(Date.now() - last < 20000){ saved.textContent = '慢一点，刚发过一条，歇一会儿再发。'; return; }
