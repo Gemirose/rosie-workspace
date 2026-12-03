@@ -690,7 +690,7 @@
     <div class="setSec"><span>本地数据</span></div>
     <p class="modalSub" style="margin-bottom:10px;">橡子、标本、信件只存在这台设备里，在这里备份、恢复或者清除。</p>
     <button type="button" id="setDataBtn" class="genBtn">打开备份与清除</button>
-    <div class="setSec"><span>艺人中心 · ORCHAT</span></div>
+    <div class="setSec"><span>artist中心 · ORCHAT</span></div>
     <div id="artistCenter"><p class="setEmpty">加载中…</p></div>
     <div id="adminPanel" hidden>
       <div class="setSec"><span>邀请管理 · 管理员</span></div>
@@ -700,7 +700,7 @@
       <div id="adminCodes"></div>
       <button type="button" id="adminGen" class="genBtn">＋ 生成一个新邀请码</button>
       <p class="gate-msg" id="adminMsg" role="status"></p>
-      <div class="setSecLab">待处理的艺人申请</div>
+      <div class="setSecLab">待处理的artist申请</div>
       <div id="artistReqs"><p class="setEmpty">加载中…</p></div>
       <p class="gate-msg" id="artistMsg" role="status"></p>
     </div>
@@ -941,19 +941,19 @@
 
   <section id="orchat">
     <div class="secHead"><h2>ORCHAT</h2><span class="secEn">rosie 的泡泡</span></div>
-    <p class="small muted">像韩娱的泡泡一样聊天：每位艺人都有自己的一间房，你发的消息只有你和这间房的艺人看得到，艺人发的消息进房的人都看得到。rosie 会不定期上线营业，挑着回复大家的问题。</p>
+    <p class="small muted">像韩娱的泡泡一样聊天：每位artist都有自己的一间房，你发的消息只有你和这间房的artist看得到，artist发的消息进房的人都看得到。rosie 会不定期上线营业，挑着回复大家的问题。</p>
     <div class="chatCard">
       <div class="chatRooms" id="chatRooms"></div>
       <div class="chatHead">
         <img class="chatAva" id="chatRoomAva" src="avatar-head.webp" alt="">
         <span class="chatAva chatAvaTxt" id="chatRoomAvaTxt" hidden></span>
         <div>
-          <div class="chatName"><span id="chatRoomName">rosie</span> <span class="artistChip">艺人</span></div>
+          <div class="chatName"><span id="chatRoomName">rosie</span> <span class="artistChip">artist</span></div>
           <div class="chatSub" id="chatRoomSub">ORCHAT · 只属于你和 rosie 的对话</div>
         </div>
       </div>
       <div class="chatBody" id="chatBody"><p class="chatEmpty" id="chatEmpty">还没有消息，来打个招呼吧。</p></div>
-      <label class="chatArtistBar" id="chatArtistWrap" hidden><input type="checkbox" id="chatAsArtist"> 以艺人 <b id="chatArtistName"></b> 的身份发送（所有人可见）</label>
+      <label class="chatArtistBar" id="chatArtistWrap" hidden><input type="checkbox" id="chatAsArtist"> 以artist <b id="chatArtistName"></b> 的身份发送（所有人可见）</label>
       <div class="chatBar">
         <textarea id="chatInput" maxlength="300" rows="2" placeholder="给 rosie 发消息…" aria-label="聊天内容"></textarea>
         <button class="btn" id="chatSend" onclick="sendChat()">发送</button>
@@ -1804,7 +1804,7 @@
   setInterval(() => { if(!document.hidden){ loadGuests(); loadBadges(); if(!badgeOK) probeBadge(); if(!levelOK) probeLevel(); } }, 5000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) loadGuests(); });
 
-  // ===== ORCHAT 泡泡聊天室：粉丝只看到艺人的消息和自己的（数据库规则把关），管理员和艺人看全场 =====
+  // ===== ORCHAT 泡泡聊天室：粉丝只看到artist的消息和自己的（数据库规则把关），管理员和artist看全场 =====
   let chatRows = null, chatPosting = false;
   function chatSess(){ try{ return JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null'); }catch(e){ return null; } }
   function chatHead(){ const s = chatSess(); const t = s && s.access_token ? s.access_token : SB_KEY; return { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + t }; }
@@ -1816,7 +1816,7 @@
     if(r.is_artist){
       const nm = r.name || 'rosie';
       const ava = (r.email === 'artist@rosie.local' || nm === 'rosie') ? '<img class="msgAva" src="avatar-head.webp" alt="">' : '<span class="msgAva msgAvaTxt">' + esc(nm.slice(0, 1).toUpperCase()) + '</span>';
-      return '<div class="msgRow artist">' + ava + '<div class="msgCol"><span class="msgMeta"><b>' + esc(nm) + '</b><span class="artistChip">艺人</span>' + lvlChipHTML(r.level || 1000) + '<span>' + t + '</span></span><span class="msgBubble">' + esc(r.text) + '</span></div></div>';
+      return '<div class="msgRow artist">' + ava + '<div class="msgCol"><span class="msgMeta"><b>' + esc(nm) + '</b><span class="artistChip">artist</span>' + lvlChipHTML(r.level || 1000) + '<span>' + t + '</span></span><span class="msgBubble">' + esc(r.text) + '</span></div></div>';
     }
     if(em && (r.email || '').toLowerCase() === em){
       return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta"><span>' + t + '</span></span><span class="msgBubble">' + esc(r.text) + '</span></div></div>';
@@ -1919,7 +1919,7 @@
         const w = document.getElementById('chatArtistWrap'); if(w) w.hidden = false;
         const nmEl = document.getElementById('chatArtistName'); if(nmEl) nmEl.textContent = rows[0].name;
       }
-    }catch(e){ /* 还不是艺人就保持隐藏 */ }
+    }catch(e){ /* 还不是artist就保持隐藏 */ }
   }
   probeArtist();
   loadRooms();
@@ -2838,14 +2838,14 @@
       const qa = await fetch(SB_URL + '/rest/v1/artists?email=eq.' + encodeURIComponent(em) + '&select=name,status', { headers: h });
       const artists = qa.ok ? await qa.json() : [];
       if(artists.length && artists[0].status === 'approved'){
-        box.innerHTML = '<p class="modalSub">你已经是 ORCHAT 的艺人了，艺名 <b>' + escH(artists[0].name) + '</b>。去聊天室勾上「以艺人身份发送」，就能像 rosie 一样营业了。</p>';
+        box.innerHTML = '<p class="modalSub">你已经是 ORCHAT 的artist了，艺名 <b>' + escH(artists[0].name) + '</b>。去聊天室勾上「以artist身份发送」，就能像 rosie 一样营业了。</p>';
         return;
       }
       const qr = await fetch(SB_URL + '/rest/v1/artist_requests?email=eq.' + encodeURIComponent(em) + '&select=status', { headers: h });
       const reqs = qr.ok ? await qr.json() : [];
       const st = reqs.length ? reqs[0].status : '';
       if(st === 'pending'){ box.innerHTML = '<p class="modalSub">申请已经交上去了，正在等管理员审核，通过了这里会告诉你。</p>'; return; }
-      box.innerHTML = '<p class="modalSub" style="margin-bottom:10px;">' + (st === 'rejected' ? '上一次申请没通过，可以再申请一次。' : '想像艺人一样在 ORCHAT 里营业？申请通过后，你发的消息会挂艺人牌，大家都看得到。') + '</p><button type="button" id="artistApply" class="genBtn">申请成为艺人</button><p class="gate-msg" id="artistApplyMsg" role="status"></p>';
+      box.innerHTML = '<p class="modalSub" style="margin-bottom:10px;">' + (st === 'rejected' ? '上一次申请没通过，可以再申请一次。' : '想像artist一样在 ORCHAT 里营业？申请通过后，你发的消息会挂artist牌，大家都看得到。') + '</p><button type="button" id="artistApply" class="genBtn">申请成为artist</button><p class="gate-msg" id="artistApplyMsg" role="status"></p>';
       $('artistApply').addEventListener('click', applyArtist);
     }catch(e){ box.innerHTML = '<p class="setEmpty">加载失败，关掉设置再打开试试。</p>'; }
   }
@@ -2869,7 +2869,7 @@
     try{
       const q = await fetch(SB_URL + '/rest/v1/artist_requests?status=eq.pending&select=id,email,name,created_at&order=created_at.asc', { headers: h });
       const rows = q.ok ? await q.json() : [];
-      if(!rows.length){ box.innerHTML = '<p class="setEmpty">暂时没有待处理的艺人申请。</p>'; return; }
+      if(!rows.length){ box.innerHTML = '<p class="setEmpty">暂时没有待处理的artist申请。</p>'; return; }
       box.innerHTML = rows.map(rw => '<div class="reqRow"><div class="reqInfo"><div class="reqName">' + escH(rw.name || '（没名字）') + '</div><div class="reqMail">' + escH(rw.email) + '</div></div><button type="button" class="miniBtn primary" data-aact="ok" data-id="' + rw.id + '">通过</button><button type="button" class="miniBtn" data-aact="no" data-id="' + rw.id + '">拒绝</button></div>').join('');
       box.querySelectorAll('button[data-aact]').forEach(b => b.addEventListener('click', () => decideArtist(b)));
     }catch(e){ box.innerHTML = '<p class="setEmpty">加载失败，关掉设置再打开试试。</p>'; }
@@ -2886,7 +2886,7 @@
       const email = rows[0].email, nm = rows[0].name || '（没名字）';
       if(act === 'no'){
         await fetch(SB_URL + '/rest/v1/artist_requests?id=eq.' + id, { method: 'PATCH', headers: h, body: JSON.stringify({ status: 'rejected' }) });
-        msg.className = 'gate-msg ok'; msg.textContent = '已拒绝 ' + email + ' 的艺人申请。';
+        msg.className = 'gate-msg ok'; msg.textContent = '已拒绝 ' + email + ' 的artist申请。';
       } else {
         const slug = /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(nm) ? nm.toLowerCase() : ('artist' + id);
         const ins = await fetch(SB_URL + '/rest/v1/artists', { method: 'POST', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ email: email, name: nm, slug: slug }) });
@@ -2895,7 +2895,7 @@
           if(!ut.ok) throw new Error('artist upsert failed');
         }
         await fetch(SB_URL + '/rest/v1/artist_requests?id=eq.' + id, { method: 'PATCH', headers: h, body: JSON.stringify({ status: 'approved' }) });
-        msg.className = 'gate-msg ok'; msg.textContent = '已通过：' + email + ' 现在是艺人了（艺名 ' + nm + '）。';
+        msg.className = 'gate-msg ok'; msg.textContent = '已通过：' + email + ' 现在是artist了（艺名 ' + nm + '）。';
       }
       loadArtistAdmin();
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
