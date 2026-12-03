@@ -394,8 +394,6 @@
   .code-row{display:flex; gap:8px; margin:6px 0 16px;}
   .code-box, .vcode-box{flex:1; min-width:0; text-align:center; font-size:20px; font-weight:700; letter-spacing:0; text-transform:uppercase; font-family:var(--sans); color:var(--text); background:var(--bg); border:1px solid var(--control-border); border-radius:10px; padding:11px 0;}
   .code-box:focus, .vcode-box:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
-  .vcode-single{width:100%; box-sizing:border-box; text-align:center; font-size:22px; font-weight:700; letter-spacing:.3em; font-family:var(--sans); color:var(--text); background:var(--bg); border:1px solid var(--control-border); border-radius:10px; padding:12px 8px; margin:10px 0 14px;}
-  .vcode-single:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
   .gate-keep{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin:0 0 14px; cursor:pointer;}
   .gate-keep input{width:17px; height:17px; accent-color:var(--accent); flex:none;}
   .gate-btn{width:100%; font:inherit; font-size:15px; font-weight:600; color:var(--on-accent); background:var(--accent); border:none; border-radius:10px; padding:12px; cursor:pointer; margin-top:4px;}
@@ -481,8 +479,15 @@
       <button type="button" id="gateSwap" class="gate-link" style="margin-left:16px">换个账号登录</button>
     </div>
     <div id="gateVerify" hidden>
-      <div class="gate-lab" style="margin-bottom:0">邮箱验证码（把邮件里的数字完整输进来）</div>
-      <input id="vcodeInput" class="vcode-single" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="输入验证码">
+      <div class="gate-lab" style="margin-bottom:0">邮箱验证码（6 位数字）</div>
+      <div class="code-row">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+      </div>
       <button type="button" id="gateVerifyGo" class="gate-btn">验证并继续</button>
       <p class="gate-msg" id="gateVerifyMsg" role="status"></p>
       <button type="button" id="gateResend" class="gate-link">重新发送验证码</button>
@@ -1972,21 +1977,46 @@
     finally{ btn.disabled = false; btn.textContent = '进入博客'; }
   }
   let pendingEmail = '';
-  function vcodeVal(){ const el = $('vcodeInput'); return el ? el.value.replace(/[^0-9]/g, '') : ''; }
-  $('vcodeInput').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 12); });
-  $('vcodeInput').addEventListener('keydown', e => { if(e.key === 'Enter') doVerify(); });
+  const vboxes = Array.from(document.querySelectorAll('.vcode-box'));
+  function vcodeVal(){ return vboxes.map(b => b.value).join(''); }
+  vboxes.forEach((b, i) => {
+    b.addEventListener('input', () => {
+      b.value = b.value.replace(/[^0-9]/g, '').slice(-1);
+      if(b.value && i < 5) vboxes[i + 1].focus();
+    });
+    b.addEventListener('keydown', e => {
+      if(e.key === 'Backspace'){
+        e.preventDefault();
+        if(b.value){ b.value = ''; }
+        else if(i > 0){ vboxes[i - 1].focus(); vboxes[i - 1].value = ''; }
+      }
+      else if(e.key === 'ArrowLeft' && i > 0){ vboxes[i - 1].focus(); e.preventDefault(); }
+      else if(e.key === 'ArrowRight' && i < 5){ vboxes[i + 1].focus(); e.preventDefault(); }
+      else if(e.key === 'Enter'){ doVerify(); }
+    });
+    b.addEventListener('paste', e => {
+      e.preventDefault();
+      const text = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/[^0-9]/g, '');
+      if(!text) return;
+      vboxes.forEach(x => { x.value = ''; });
+      let j = 0;
+      for(const ch of text){ if(j > 5) break; vboxes[j].value = ch; j++; }
+      vboxes[Math.min(j, 5)].focus();
+    });
+    b.addEventListener('focus', () => b.select());
+  });
   function showVerify(note){
     $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = true; $('gateVerify').hidden = false; $('gateApply').hidden = true;
     $('gateTitle').textContent = '验证一下邮箱';
     $('gateSub').textContent = '注册还差一步：证明这个邮箱是你的。';
     const m = $('gateVerifyMsg'); m.className = 'gate-msg ok'; m.textContent = note || '';
-    $('vcodeInput').value = '';
-    setTimeout(() => { $('vcodeInput').focus(); }, 80);
+    vboxes.forEach(b => { b.value = ''; });
+    setTimeout(() => { if(vboxes[0]) vboxes[0].focus(); }, 80);
   }
   async function doVerify(){
     const token = vcodeVal();
     const msg = $('gateVerifyMsg'); msg.className = 'gate-msg';
-    if(!/^[0-9]{6,12}$/.test(token)){ msg.textContent = '把邮件里的验证码完整输进来（纯数字）。'; return; }
+    if(!/^[0-9]{6}$/.test(token)){ msg.textContent = '验证码是 6 位数字，检查一下。'; return; }
     if(!pendingEmail){ showAuth(); return; }
     const btn = $('gateVerifyGo'); btn.disabled = true; btn.textContent = '验证中…';
     try{
