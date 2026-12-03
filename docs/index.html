@@ -1680,17 +1680,31 @@
     }catch(e){ /* 列还没加好，下轮再试 */ }
   }
   const COUNTRY_ZH = {CN:'中国',HK:'中国香港',TW:'中国台湾',MO:'中国澳门',US:'美国',JP:'日本',KR:'韩国',GB:'英国',FR:'法国',DE:'德国',CA:'加拿大',AU:'澳大利亚',SG:'新加坡',MY:'马来西亚',TH:'泰国',VN:'越南',IN:'印度',RU:'俄罗斯',IT:'意大利',ES:'西班牙',NL:'荷兰',CH:'瑞士',SE:'瑞典',NO:'挪威',DK:'丹麦',FI:'芬兰',NZ:'新西兰',BR:'巴西',MX:'墨西哥',ID:'印度尼西亚',PH:'菲律宾',AE:'阿联酋',TR:'土耳其',PL:'波兰',IL:'以色列',ZA:'南非',AR:'阿根廷',KZ:'哈萨克斯坦',MM:'缅甸',KH:'柬埔寨'};
-  const PROV_ZH = {'Guangdong':'广东','Beijing':'北京','Shanghai':'上海','Tianjin':'天津','Chongqing':'重庆','Jiangsu':'江苏','Zhejiang':'浙江','Sichuan':'四川','Hubei':'湖北','Hunan':'湖南','Fujian':'福建','Shandong':'山东','Henan':'河南','Hebei':'河北','Liaoning':'辽宁','Jilin':'吉林','Heilongjiang':'黑龙江','Anhui':'安徽','Jiangxi':'江西','Shanxi':'山西','Shaanxi':'陕西','Gansu':'甘肃','Qinghai':'青海','Yunnan':'云南','Guizhou':'贵州','Hainan':'海南','Guangxi':'广西','Inner Mongolia':'内蒙古','Xinjiang':'新疆','Tibet':'西藏','Ningxia':'宁夏'};
+  const PROV_ZH = {'Guangdong':'广东','Beijing':'北京','Shanghai':'上海','Tianjin':'天津','Chongqing':'重庆','Jiangsu':'江苏','Zhejiang':'浙江','Sichuan':'四川','Hubei':'湖北','Hunan':'湖南','Fujian':'福建','Shandong':'山东','Henan':'河南','Hebei':'河北','Liaoning':'辽宁','Jilin':'吉林','Heilongjiang':'黑龙江','Anhui':'安徽','Jiangxi':'江西','Shanxi':'山西','Shaanxi':'陕西','Gansu':'甘肃','Qinghai':'青海','Yunnan':'云南','Guizhou':'贵州','Hainan':'海南','Guangxi':'广西','Inner Mongolia':'内蒙古','Xinjiang':'新疆','Xinjiang Uygur':'新疆','Guangxi Zhuang':'广西','Ningxia Hui':'宁夏','Tibet':'西藏','Xizang':'西藏','Ningxia':'宁夏','Hong Kong':'香港','Macau':'澳门','Macao':'澳门','Taiwan':'台湾'};
   function buildLoc(j){
     if(!j || j.success === false) return '';
     const cc = (j.country_code || '').toUpperCase();
     if(cc === 'CN'){
-      const reg = (j.region || '').replace(/\s*(Sheng|Shi|Province|City)$/i, '').trim();
+      const reg = (j.region || '').replace(/\s*(Sheng|Shi|Province|City|Autonomous Region|Special Administrative Region|SAR)$/i, '').trim();
       return PROV_ZH[reg] || '中国';
     }
     return COUNTRY_ZH[cc] || j.country || '';
   }
+  async function fetchLocCN(){
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 2500);
+    try{
+      const r = await fetch('https://whois.pconline.com.cn/ipJson.jsp?json=true', { signal: ctl.signal });
+      clearTimeout(to);
+      if(!r.ok) return '';
+      const txt = new TextDecoder('gbk').decode(await r.arrayBuffer());
+      const j = JSON.parse(txt);
+      return (j.pro || '').replace(/(壮族自治区|回族自治区|维吾尔自治区|特别行政区|自治区|省|市)$/, '').trim();
+    }catch(e){ clearTimeout(to); return ''; }
+  }
   async function fetchLoc(){
+    const cn = await fetchLocCN();
+    if(cn) return cn;
     try{
       const ctl = new AbortController();
       const to = setTimeout(() => ctl.abort(), 3000);
@@ -1707,7 +1721,10 @@
     }catch(e){ /* 拿不到就算了 */ }
     return '';
   }
+  let locPromise = null;
+  function getLoc(){ if(!locPromise) locPromise = fetchLoc(); return locPromise; }
   async function probeLoc(){
+    getLoc();
     try{
       const r = await fetch(SB_URL + '/rest/v1/guestbook?select=loc&limit=1', { headers: sbHead });
       locOK = r.ok;
@@ -1790,7 +1807,7 @@
       if(badgeOK){ const b = myBadge(); if(b) payload.badge = b; }
       if(levelOK && window.__lvLevel && window.__lvLevel()) payload.level = window.__lvLevel();
       if(locOK){
-        const loc = await fetchLoc();
+        const loc = await getLoc();
         if(loc) payload.loc = loc;
       }
       const res = await fetch(SB_URL + '/rest/v1/guestbook', {

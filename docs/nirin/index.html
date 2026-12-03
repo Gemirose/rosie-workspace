@@ -636,7 +636,12 @@
   .msgRow.me .quoteBox{border-left:none; border-right:3px solid rgba(255,255,255,.7);}
   .roomScroll .msgMeta{flex-wrap:nowrap;}
   .photoBtn{flex:none; align-self:stretch; display:flex; align-items:center; justify-content:center; width:44px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--accent); font-size:20px; line-height:1; cursor:pointer;}
-  .msgImg{display:block; max-width:230px; width:100%; border-radius:10px;}
+  .msgImg{display:block; max-width:230px; width:100%; border-radius:10px; cursor:zoom-in;}
+  .imgView{position:fixed; inset:0; z-index:90; background:rgba(8,12,18,.93); display:flex; align-items:center; justify-content:center;}
+  .imgView[hidden]{display:none;}
+  .imgView img{max-width:94vw; max-height:88vh; border-radius:10px;}
+  .imgClose{position:absolute; top:calc(12px + env(safe-area-inset-top)); left:14px; width:38px; height:38px; border-radius:50%; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); color:#fff; font-size:20px; line-height:1; cursor:pointer;}
+  .imgSave{position:absolute; top:calc(12px + env(safe-area-inset-top)); right:14px; height:38px; padding:0 18px; border-radius:999px; border:0; background:var(--accent); color:#fff; font-size:14px; font-weight:700; cursor:pointer;}
   .msgBubble .msgImg + .msgTxt{display:block; margin-top:5px;}
   .msgRow.artist, .msgRow.fan{align-self:flex-start;}
   .composer{flex:0 0 auto; background:var(--surface); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom, 0px);}
@@ -705,6 +710,11 @@
     <p class="sensText">这里是只属于你和 NIRIN 的私密聊天，内容禁止截图、录屏和外传，谢谢你的守护。</p>
     <button type="button" class="gate-btn" onclick="document.getElementById('shotModal').hidden = true;">我知道了</button>
   </div>
+</div>
+<div id="imgView" class="imgView" hidden onclick="if(event.target===this)closeImg()">
+  <button type="button" class="imgClose" onclick="closeImg()" aria-label="关闭">×</button>
+  <button type="button" class="imgSave" id="imgSave" onclick="saveImg()">保存</button>
+  <img id="imgFull" alt="">
 </div>
 <div id="sensModal" class="sensModal" hidden>
   <div class="sensCard" role="alertdialog" aria-modal="true">
@@ -845,7 +855,7 @@
     const t = chatTime(r.created_at);
     if(r.recalled) return '';
     if(r.fan_deleted && isMine(r) && !r.is_artist) return '<div class="recallNote">你删除了这条消息</div>';
-    const body = quoteHTML(r) + (r.img ? '<img class="msgImg" src="' + esc(r.img) + '" alt="" loading="lazy">' : '') + (r.text ? '<span class="msgTxt">' + esc(dispText(r)) + '</span>' : '');
+    const body = quoteHTML(r) + (r.img ? '<img class="msgImg" src="' + esc(r.img) + '" alt="" loading="lazy" onclick="viewImg(this.src)">' : '') + (r.text ? '<span class="msgTxt">' + esc(dispText(r)) + '</span>' : '');
     if(isMine(r)){
       const nm = r.is_artist ? roomArtistName : myChatName();
       let ava;
@@ -927,6 +937,27 @@
       loadChat(true);
     }catch(e){ hint.textContent = '没发出去，网络不太顺，再试一次。'; lastChatSend = 0; }
     sending = false;
+  }
+  let curImg = '';
+  function viewImg(src){ curImg = src; document.getElementById('imgFull').src = src; document.getElementById('imgView').hidden = false; }
+  function closeImg(){ document.getElementById('imgView').hidden = true; document.getElementById('imgFull').src = ''; curImg = ''; }
+  async function saveImg(){
+    if(!curImg) return;
+    const btn = document.getElementById('imgSave');
+    btn.textContent = '保存中…'; btn.disabled = true;
+    try{
+      const r = await fetch(curImg);
+      if(!r.ok) throw new Error('x');
+      const b = await r.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = 'orchat-' + Date.now() + (b.type.indexOf('png') >= 0 ? '.png' : '.jpg');
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      btn.textContent = '已保存 ✓';
+    }catch(e){ window.open(curImg, '_blank'); btn.textContent = '保存'; }
+    btn.disabled = false;
+    setTimeout(() => { btn.textContent = '保存'; }, 1800);
   }
   let sendingPhoto = false;
   async function sendPhoto(file){
