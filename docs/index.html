@@ -392,6 +392,9 @@
   /* 只许上下滑，不许左右移 */
   html, body{overflow-x:hidden; overscroll-behavior-x:none;}
   body{touch-action:pan-y;}
+  /* 点任何东西都不许闪黑 */
+  *{-webkit-tap-highlight-color:transparent;}
+  .flake:active, .masthead a:active, .masthead button:active{background-color:transparent;}
   /* 导航两行共用五列网格：按钮与下方链接中线对齐 */
   @media (max-width:640px){
     .masthead .mastIn{display:grid; grid-template-columns:repeat(5,1fr); column-gap:0; row-gap:4px; align-items:center;}
