@@ -635,7 +635,11 @@
   .rowActs button{white-space:nowrap;}
   .msgRow.me .quoteBox{border-left:none; border-right:3px solid rgba(255,255,255,.7);}
   .roomScroll .msgMeta{flex-wrap:nowrap;}
-  .photoBtn{flex:none; align-self:stretch; display:flex; align-items:center; justify-content:center; width:44px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--accent); font-size:20px; line-height:1; cursor:pointer;}
+  .inputPill{flex:1; display:flex; align-items:stretch; gap:2px; min-width:0; background:var(--card); border:1px solid var(--line); border-radius:26px; padding:4px;}
+  .inputPill:focus-within{border-color:var(--accent);}
+  .inputPill textarea{flex:1; min-width:0; border:0; background:transparent; box-shadow:none; outline:none; padding:8px 4px;}
+  .inputPill .photoBtn{flex:none; align-self:stretch; display:flex; align-items:center; justify-content:center; width:38px; padding:0; border:0; background:transparent; color:var(--accent); font-size:22px; line-height:1; cursor:pointer;}
+  .inputPill #chatSend{flex:none; border-radius:999px; padding:0 16px;}
   .msgImg{display:block; max-width:230px; width:100%; border-radius:10px; cursor:zoom-in;}
   .imgView{position:fixed; inset:0; z-index:90; background:rgba(8,12,18,.93); display:flex; align-items:center; justify-content:center;}
   .imgView[hidden]{display:none;}
@@ -689,9 +693,11 @@
     <div class="quoteBar" id="quoteBar" hidden><span class="quoteBarTxt" id="quoteBarTxt"></span><button type="button" class="quoteCancel" onclick="clearQuote()">×</button></div>
     <div class="chatBar roomBar">
       <button type="button" id="atAllBtn" class="atAllBtn" hidden onclick="insertAtAll()">@所有人</button>
-      <button type="button" id="photoBtn" class="photoBtn" hidden onclick="document.getElementById('photoFile').click()" aria-label="发照片">＋</button>
-      <textarea id="chatInput" maxlength="300" rows="1" placeholder="发消息…" aria-label="聊天内容"></textarea>
-      <button class="btn" id="chatSend" onclick="sendChat()">发送</button>
+      <div class="inputPill">
+        <button type="button" id="photoBtn" class="photoBtn" hidden onclick="document.getElementById('photoFile').click()" aria-label="发照片">＋</button>
+        <textarea id="chatInput" maxlength="300" rows="1" placeholder="发消息…" aria-label="聊天内容"></textarea>
+        <button class="btn" id="chatSend" onclick="sendChat()">发送</button>
+      </div>
     </div>
     <input type="file" id="photoFile" accept="image/*" hidden>
     <p id="chatHint" role="status"></p>
