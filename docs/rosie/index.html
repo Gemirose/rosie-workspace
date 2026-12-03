@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" id="themeColorMeta" content="#c9e2f5">
-<meta name="description" content="ORCHAT · rosie 的泡泡聊天室">
+<meta name="description" content="ORCHAT · rosie 的聊天室">
 <title>ORCHAT · rosie 的房间</title>
 <link rel="icon" type="image/webp" href="../avatar-bighead.webp">
 <style>
@@ -544,7 +544,7 @@
   .sensTitle{font-family:var(--serif); font-size:19px; font-weight:600; color:var(--text); margin-bottom:8px;}
   .sensText{font-size:14px; color:var(--muted); line-height:1.7; margin-bottom:18px;}
   body.locked{overflow:hidden;}
-  /* ===== ORCHAT 泡泡聊天室 ===== */
+  /* ===== ORCHAT 聊天室 ===== */
   .chatCard{background:var(--surface); border:1px solid var(--border); border-radius:22px; box-shadow:var(--shadow-dialog); overflow:hidden;}
   .chatRooms{display:flex; gap:8px; flex-wrap:wrap; padding:14px 16px 2px;}
   .roomChip{border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:999px; padding:5px 14px; font-size:13px; cursor:pointer;}
@@ -657,7 +657,7 @@
     <img class="roomTopAva" src="../avatar-head.webp" alt="">
     <div class="roomTopMeta">
       <div class="roomTopName">rosie <span class="artistChip">artist</span></div>
-      <div class="roomTopSub">ORCHAT · 泡泡聊天室</div>
+      <div class="roomTopSub">ORCHAT · 聊天室</div>
     </div>
     <img class="orchatLogo roomTopLogo" src="../orchat-logo.webp" alt="ORCHAT">
     <button id="themeBtn" class="roomThemeBtn2" type="button" onclick="toggleTheme()">夜里模式</button>
@@ -818,6 +818,12 @@
     }
     return acts.length ? '<span class="rowActs">' + acts.join('') + '</span>' : '';
   }
+  function myBadgeChip(){
+    const b = (typeof myBadge === 'function') ? myBadge() : 0;
+    if(!b) return '';
+    const cls = b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : ' silver';
+    return '<span class="badgeChip' + cls + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>';
+  }
   function chatRowHTML(r){
     chatById[r.id] = r;
     const t = chatTime(r.created_at);
@@ -825,7 +831,10 @@
     if(r.fan_deleted && isMine(r) && !r.is_artist) return '<div class="recallNote">你删除了这条消息</div>';
     const body = quoteHTML(r) + '<span class="msgTxt">' + esc(dispText(r)) + '</span>';
     if(isMine(r)){
-      return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta">' + t + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div></div>';
+      const nm = r.is_artist ? roomArtistName : myChatName();
+      const chip = r.is_artist ? '<span class="artistChip">artist</span>' : myBadgeChip();
+      const ava = r.is_artist ? '<img class="msgAva" src="' + roomArtistAva + '" alt="">' : '<span class="msgAva msgAvaTxt">' + esc(nm.slice(0, 1).toUpperCase()) + '</span>';
+      return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta"><b>' + esc(nm) + '</b>' + chip + lvlChipHTML(r.level || 0) + '<span>' + t + '</span>' + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div>' + ava + '</div>';
     }
     if(r.is_artist){
       return '<div class="msgRow artist"><img class="msgAva" src="' + roomArtistAva + '" alt=""><div class="msgCol"><span class="msgMeta"><b>' + esc(roomArtistName) + '</b><span class="artistChip">artist</span>' + lvlChipHTML(r.level || 0) + '<span>' + t + '</span>' + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div></div>';
