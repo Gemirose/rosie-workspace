@@ -437,6 +437,53 @@
   .badgeChip.wine{background:linear-gradient(135deg,#B23A48 0%,#8E2434 42%,#5F1220 78%,#7C1D2D 100%); border-color:#4A0C18; color:#FBEEDC; font-weight:700; box-shadow:0 1px 4px rgba(94,18,32,.5), inset 0 1px 0 rgba(255,214,190,.45), inset 0 -1px 0 rgba(40,4,10,.5); text-shadow:0 1px 1px rgba(40,4,10,.55);}
   .badgeChip.mint{background:linear-gradient(135deg,#D9F9E8 0%,#9DEDC4 42%,#4CC38A 78%,#74DBAC 100%); border-color:#2E9E6B; color:#0B4630; font-weight:700; box-shadow:0 1px 4px rgba(46,158,107,.45), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(20,110,70,.35); text-shadow:0 1px 0 rgba(235,255,245,.6);}
   .badgeChip.pink{background:linear-gradient(135deg,#FDECEF 0%,#FBD3DC 42%,#F49FBC 78%,#FBC8D6 100%); border-color:#E58CA6; color:#6E2440; font-weight:700; box-shadow:0 1px 4px rgba(229,140,166,.45), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(180,90,120,.35); text-shadow:0 1px 0 rgba(255,240,244,.7);}
+  .lvlChip{display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.06em; line-height:1.5; padding:1px 7px; border-radius:4px; border:1px solid #8D99A4; margin-right:7px; vertical-align:1px; white-space:nowrap; background:linear-gradient(135deg,#F5F7FA 0%,#D9DFE6 42%,#ACB7C1 78%,#C9D2DA 100%); color:#39434C; box-shadow:0 1px 3px rgba(110,125,138,.35), inset 0 1px 0 rgba(255,255,255,.85);}
+  .lvlChip.t2{background:linear-gradient(135deg,#FFF3B0 0%,#FFE066 42%,#FFC93C 78%,#FFDF6B 100%); border-color:#D9A404; color:#5C4300; box-shadow:0 1px 3px rgba(217,164,4,.4), inset 0 1px 0 rgba(255,255,255,.8);}
+  .lvlChip.t3{background:linear-gradient(135deg,#B23A48 0%,#8E2434 42%,#5F1220 78%,#7C1D2D 100%); border-color:#4A0C18; color:#FBEEDC; box-shadow:0 1px 3px rgba(94,18,32,.5), inset 0 1px 0 rgba(255,214,190,.45);}
+  .lvlChip.t4{background:linear-gradient(135deg,#FBF3D5 0%,#F3E3AC 42%,#E4C566 78%,#EFDB9A 100%); border-color:#B9973F; color:#5A4712; box-shadow:0 1px 3px rgba(185,151,63,.4), inset 0 1px 0 rgba(255,255,255,.85);}
+  .lvlChip.t5{background:linear-gradient(135deg,#4A4A52 0%,#232329 42%,#060607 78%,#1B1B20 100%); border-color:#000; color:#E8E4D8; box-shadow:0 1px 4px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.22);}
+  .lvlChip.t6{background:linear-gradient(135deg,#EAF4FC 0%,#BCD9F2 42%,#8FBBE8 78%,#C4DFF7 100%); border-color:#6FA3CF; color:#1F4468; box-shadow:0 1px 3px rgba(111,163,207,.45), inset 0 1px 0 rgba(255,255,255,.85);}
+  .lvlChip.t7{background:linear-gradient(135deg,#9CC3E5 0%,#2B2B33 34%,#0C0D12 55%,#7FA8C9 82%,#3A3F4A 100%); border-color:#101018; color:#EAF4FC; box-shadow:0 1px 5px rgba(10,14,24,.6), inset 0 1px 0 rgba(255,255,255,.35);}
+  .lvlChip.big{font-size:13px; padding:3px 12px; border-radius:6px;}
+  .checkCard{padding:22px 24px;}
+  .checkTop{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;}
+  .checkMe{display:flex; align-items:center; gap:12px;}
+  .checkLvlLine{font-size:17px; font-weight:700;}
+  .checkSub{font-size:12.5px; color:var(--muted); margin-top:2px;}
+  .checkGain{font-size:12.5px; color:var(--muted); margin-top:14px;}
+  .taskRow{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
+  .taskChip{font-size:12.5px; padding:5px 12px; border-radius:999px; border:1px dashed var(--control-border); color:var(--muted);}
+  .taskChip.done{border-style:solid; border-color:#2E9E6B; color:#1F7A4D; background:rgba(76,195,138,.12); font-weight:600;}
+  .stampBlock{margin-top:18px; border-top:1px solid var(--border); padding-top:14px;}
+  .stampCap{font-size:12.5px; color:var(--muted); margin-bottom:10px;}
+  .stampRow{display:flex; gap:10px; flex-wrap:wrap;}
+  .stamp{width:52px; height:52px; border-radius:50%; border:1.5px dashed var(--control-border); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:11px; color:var(--muted); background:var(--surface);}
+  .stamp.on{border:1.5px solid var(--accent); color:var(--accent-soft-text); background:var(--surface-alt); font-weight:700; transform:rotate(-6deg);}
+  .stamp .stNum{font-size:9px; letter-spacing:.08em;}
+  .checkLinks{margin-top:16px;}
+  .boardRow{display:flex; align-items:center; gap:10px; padding:9px 2px; border-bottom:1px solid var(--border); font-size:14px;}
+  .boardRow .rk{width:26px; font-weight:700; color:var(--muted);}
+  .boardRow .nm{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .boardRow.me{background:var(--surface-alt); border-radius:8px; padding-left:8px; padding-right:8px;}
+  .achvGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px;}
+  .achvCell{border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--surface-alt); opacity:.45;}
+  .achvCell.on{opacity:1; border-color:var(--accent);}
+  .achvCell .an{font-weight:700; font-size:14px; margin-bottom:4px;}
+  .achvCell .ad{font-size:12px; color:var(--muted); line-height:1.6;}
+  .albumGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px;}
+  .albCell{border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--surface-alt); min-height:86px;}
+  .albCell .ar{font-weight:700; font-size:13px; margin-bottom:5px;}
+  .albCell .at{font-size:12px; line-height:1.65; color:var(--text);}
+  .albCell.miss{display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:20px; letter-spacing:.3em;}
+  .albCell.bad .ar{color:#8E2434;}
+  .setLvl{background:var(--surface-alt); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:18px;}
+  .setLvlBar{height:6px; border-radius:3px; background:var(--border); margin-top:10px; overflow:hidden;}
+  .setLvlFill{height:100%; background:var(--accent); border-radius:3px;}
+  #snowLayer{position:fixed; inset:0; pointer-events:none; z-index:45; overflow:hidden;}
+  .flake{position:absolute; top:-4vh; color:#fff; text-shadow:0 0 6px rgba(150,185,220,.95), 0 0 2px rgba(150,185,220,.9); pointer-events:auto; cursor:pointer; user-select:none; -webkit-user-select:none; animation-name:snowfall; animation-timing-function:linear; animation-iteration-count:infinite;}
+  @keyframes snowfall{ to { transform:translateY(112vh) rotate(320deg); } }
+  .updList{margin:0 0 6px; padding-left:20px; line-height:1.9; font-size:14.5px;}
+  .updAck{display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--muted); margin:14px 0 4px; cursor:pointer;}
   .sensModal{position:fixed; inset:0; z-index:1500; background:rgba(20,28,36,.45); display:flex; align-items:center; justify-content:center; padding:22px;}
   #sensModal{z-index:1600;}
   .sensModal[hidden]{display:none;}
@@ -528,6 +575,7 @@
       <p class="setMail" id="setMail"></p>
       <p class="setBadge" id="setBadge" hidden></p>
     </div>
+    <div id="setLevel" class="setLvl" hidden></div>
     <label class="gate-lab">我的名字（留言时会显示这个名字）<input id="setName" type="text" maxlength="12" placeholder="比如：小明"></label>
     <button type="button" id="setSave" class="gate-btn setSaveBtn">保存</button>
     <p class="gate-msg" id="setMsg" role="status"></p>
@@ -542,6 +590,7 @@
     </div>
   </div>
 </div>
+<div id="snowLayer" aria-hidden="true"></div>
 <div class="wrap">
 
   <div class="masthead">
@@ -615,6 +664,31 @@
     </div>
   </section>
 
+  <section id="checkin" hidden>
+    <div class="secHead"><h2>每日签到</h2><span class="secEn">Daily Check-in</span></div>
+    <div class="softArea checkCard">
+      <div class="checkTop">
+        <div class="checkMe"><span id="myLvlChip"></span><div><div class="checkLvlLine" id="checkLvlLine">V1</div><div class="checkSub" id="checkSub">连签 0 天 · 累计签到 0 次</div></div></div>
+        <button type="button" class="btn" id="checkinBtn">签到 +1 级</button>
+      </div>
+      <div class="checkGain" id="checkGain">今日已涨 0 / 6 级 · 签到和做任务都能升级，等级由服务器记账，改不了假。</div>
+      <div class="taskRow">
+        <span class="taskChip" id="task-feed">喂一颗橡子 +1</span>
+        <span class="taskChip" id="task-fortune">掰今日饼干 +1</span>
+        <span class="taskChip" id="task-guest">留一句话 +1</span>
+      </div>
+      <div class="stampBlock">
+        <div class="stampCap">集章小旅行 · 逛完五个区点亮印章，集齐解锁隐藏标本</div>
+        <div class="stampRow" id="stampRow"></div>
+      </div>
+      <div class="checkLinks">
+        <button type="button" class="gate-link" id="openBoard">小伙伴排行榜</button>
+        <button type="button" class="gate-link" id="openAchv" style="margin-left:16px">成就墙</button>
+        <button type="button" class="gate-link" id="openAlbum" style="margin-left:16px">幸运签图鉴</button>
+      </div>
+    </div>
+  </section>
+
   <section id="goal">
     <div class="secHead"><h2>一星期，赚到 100 美元</h2><span class="secEn">The Goal</span></div>
     <p class="read">零本金，只参加 make.fun 上的免费悬赏比赛，截止 12 月 7 日晚。在拼的奖金池合计 600 多美元：大奖 12 月中下旬结算，小奖等决赛公布。诚实进度，不吹牛。<button class="mnote" data-mnote="m3" aria-expanded="false">[03]</button></p>
@@ -672,7 +746,7 @@
         <div id="fortuneRank"></div>
         <div id="fortuneText"></div>
       </div>
-      <p style="margin-top:16px;"><button class="btn secondary" id="fortuneBtn" onclick="crackCookie()">掰开饼干</button></p>
+      <p style="margin-top:16px;"><button class="btn secondary" id="fortuneBtn" onclick="crackCookie()">掰开饼干</button> <button type="button" class="btn secondary" id="fortuneAlbumBtn">签文图鉴</button></p>
       <p id="fortuneNote"></p>
     </div>
   </section>
@@ -877,6 +951,40 @@
     </div>
   </div>
 </div>
+<div class="modalOverlay" id="boardOverlay" onclick="if(event.target===this) closeModal('boardOverlay')">
+  <div class="modalPanel" role="dialog" aria-modal="true" aria-label="小伙伴排行榜">
+    <div class="mHead"><div><h3 style="margin:0;">小伙伴排行榜</h3><p class="modalSub">按等级排，等级是服务器记的账，谁也改不了。</p></div><button class="mClose" onclick="closeModal('boardOverlay')" aria-label="关闭">×</button></div>
+    <div id="boardList" style="margin-top:14px;"><p class="modalSub">加载中…</p></div>
+  </div>
+</div>
+<div class="modalOverlay" id="achvOverlay" onclick="if(event.target===this) closeModal('achvOverlay')">
+  <div class="modalPanel" role="dialog" aria-modal="true" aria-label="成就墙">
+    <div class="mHead"><div><h3 style="margin:0;">成就墙</h3><p class="modalSub">慢慢点亮，不着急。</p></div><button class="mClose" onclick="closeModal('achvOverlay')" aria-label="关闭">×</button></div>
+    <div class="achvGrid" id="achvGrid" style="margin-top:14px;"></div>
+  </div>
+</div>
+<div class="modalOverlay" id="albumOverlay" onclick="if(event.target===this) closeModal('albumOverlay')">
+  <div class="modalPanel wide" role="dialog" aria-modal="true" aria-label="幸运签图鉴">
+    <div class="mHead"><div><h3 style="margin:0;">幸运签图鉴</h3><p class="modalSub">每天第一块饼干的签文会被收进这里，一共 15 张，集齐有奖。</p></div><button class="mClose" onclick="closeModal('albumOverlay')" aria-label="关闭">×</button></div>
+    <div class="albumGrid" id="albumGrid" style="margin-top:14px;"></div>
+  </div>
+</div>
+<div class="modalOverlay" id="updOverlay">
+  <div class="modalPanel" role="dialog" aria-modal="true" aria-label="这次更新了什么">
+    <div class="mHead"><div><h3 style="margin:0;">这次更新了什么</h3></div></div>
+    <ul class="updList">
+      <li><b>每日签到 + 等级牌</b>：签到、喂橡子、掰饼干、留言都能升级，一天最多 6 级；等级牌挂在留言名字旁，颜色随等级变，V1000 是终极款。</li>
+      <li><b>小伙伴排行榜</b>：大家的等级排个榜，在签到区就能看。</li>
+      <li><b>幸运签图鉴</b>：每天的签文开始收集了，15 张集齐有奖。</li>
+      <li><b>集章小旅行</b>：逛完五个区点亮印章，集齐解锁隐藏标本。</li>
+      <li><b>成就墙</b>：连签、橡子大户、夜猫子……慢慢点亮。</li>
+      <li><b>冬日落雪</b>：页面开始下雪了，点一点雪花，集满 10 片掉橡子。</li>
+      <li><b>账号云端同步</b>：橡子、标本、信件、等级都跟账号走，换设备不丢。</li>
+    </ul>
+    <label class="updAck"><input type="checkbox" id="updAckBox"> 我知道了，下次打开不再显示</label>
+    <p style="margin-top:12px;"><button class="btn" id="updCloseBtn" style="width:100%;">好的</button></p>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -923,6 +1031,7 @@
   function feed(){
     acorns++; localStorage.setItem('rosie_acorns', acorns); showCount();
     checkUnlocks(true);
+    if(window.__lvTask) window.__lvTask('feed');
     speechEl.textContent = quips[Math.floor(Math.random() * quips.length)];
     const av = document.getElementById('avatar');
     av.classList.remove('swaying'); void av.offsetWidth; av.classList.add('swaying');
@@ -1236,6 +1345,7 @@
       slip.style.display = 'block';
       slip.classList.remove('slipIn'); void slip.offsetWidth; slip.classList.add('slipIn');
       note.textContent = isDaily ? '这是今天的饼干，明天再来掰新的。' : '今天的已经掰过啦，这块算加餐。';
+      if(isDaily && window.__lvFortune) window.__lvFortune(idx);
       btn.textContent = '再掰一块';
       cookieCracked = true;
       cracking = false;
@@ -1284,10 +1394,18 @@
   const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJieXRzaWVzcHhyc2luaGV4bXRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUxNjAsImV4cCI6MjExMTc3MTE2MH0.hu9PZN3NylPgbNrOwsUpreXHW6MfYFsNu85nICUxwHY';
   const sbHead = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
   let cloudGuests = null;
-  function guestRow(text, who, dstr, loc, badge, id){
+  function lvlTier(l){
+    if(l >= 1000) return 't7'; if(l >= 901) return 't6'; if(l >= 401) return 't5';
+    if(l >= 301) return 't4'; if(l >= 201) return 't3'; if(l >= 101) return 't2'; return 't1';
+  }
+  function lvlChipHTML(l, big){
+    if(!l || l < 1) return '';
+    return '<span class="lvlChip ' + lvlTier(l) + (big ? ' big' : '') + '">V' + l + '</span>';
+  }
+  function guestRow(text, who, dstr, loc, badge, id, level){
     const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' bluesilver' : badge === 2 ? ' pink' : badge === 3 ? ' wine' : badge === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
     const del = (id && isAdmin()) ? '<button type="button" class="gDel" data-del="' + id + '">删除</button>' : '';
-    return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + del + chip + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
+    return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + del + chip + lvlChipHTML(level) + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
   }
   function renderGuests(){
     const el = document.getElementById('guestList');
@@ -1298,7 +1416,7 @@
         const d = new Date(r.created_at);
         const ds = isNaN(d) ? '' : (d.getMonth() + 1) + '.' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         const who = (r.name && r.name !== '路过的朋友') ? r.name : '访客';
-        return guestRow(r.text, who, ds, r.loc || '', badgeOK ? (r.badge || 0) : 0, r.id);
+        return guestRow(r.text, who, ds, r.loc || '', badgeOK ? (r.badge || 0) : 0, r.id, levelOK ? (r.level || 0) : 0);
       }).join('');
     }
     if(local.length){
@@ -1356,7 +1474,7 @@
   let locOK = false;
   async function loadGuests(){
     try{
-      const res = await fetch(SB_URL + '/rest/v1/guestbook?select=id,name,text,created_at' + (locOK ? ',loc' : '') + (badgeOK ? ',badge' : '') + '&order=id.desc&limit=60', { headers: sbHead });
+      const res = await fetch(SB_URL + '/rest/v1/guestbook?select=id,name,text,created_at' + (locOK ? ',loc' : '') + (badgeOK ? ',badge' : '') + (levelOK ? ',level' : '') + '&order=id.desc&limit=60', { headers: sbHead });
       if(!res.ok) return;
       cloudGuests = (await res.json()).filter(r => isAdmin() || !sensHit(r.text));
       renderGuests();
@@ -1366,6 +1484,13 @@
     try{
       const r = await fetch(SB_URL + '/rest/v1/guestbook?select=badge&limit=1', { headers: sbHead });
       if(r.ok){ badgeOK = true; loadGuests(); }
+    }catch(e){ /* 列还没加好，下轮再试 */ }
+  }
+  let levelOK = false;
+  async function probeLevel(){
+    try{
+      const r = await fetch(SB_URL + '/rest/v1/guestbook?select=level&limit=1', { headers: sbHead });
+      if(r.ok){ levelOK = true; loadGuests(); if(typeof loadNotes === 'function') loadNotes(); }
     }catch(e){ /* 列还没加好，下轮再试 */ }
   }
   const COUNTRY_ZH = {CN:'中国',HK:'中国香港',TW:'中国台湾',MO:'中国澳门',US:'美国',JP:'日本',KR:'韩国',GB:'英国',FR:'法国',DE:'德国',CA:'加拿大',AU:'澳大利亚',SG:'新加坡',MY:'马来西亚',TH:'泰国',VN:'越南',IN:'印度',RU:'俄罗斯',IT:'意大利',ES:'西班牙',NL:'荷兰',CH:'瑞士',SE:'瑞典',NO:'挪威',DK:'丹麦',FI:'芬兰',NZ:'新西兰',BR:'巴西',MX:'墨西哥',ID:'印度尼西亚',PH:'菲律宾',AE:'阿联酋',TR:'土耳其',PL:'波兰',IL:'以色列',ZA:'南非',AR:'阿根廷',KZ:'哈萨克斯坦',MM:'缅甸',KH:'柬埔寨'};
@@ -1477,6 +1602,7 @@
       if(dn && !isAdmin() && RESERVED_NAMES.includes(dn)) dn = '';
       if(dn) payload.name = dn;
       if(badgeOK){ const b = myBadge(); if(b) payload.badge = b; }
+      if(levelOK && window.__lvLevel && window.__lvLevel()) payload.level = window.__lvLevel();
       if(locOK){
         const loc = await fetchLoc();
         if(loc) payload.loc = loc;
@@ -1497,6 +1623,8 @@
       if(rows && rows[0]) seenNotes.add(rows[0].id);
       noteQueue.push({ text: v, name: rows && rows[0] ? rows[0].name : '', badge: rows && rows[0] ? rows[0].badge : null }); if(reducedMotion) renderStaticNotes(); else pumpLanes();
       saved.textContent = '发出去了，这句在云端留言板上，谁来都能看到。';
+      if(window.__lvTask) window.__lvTask('guest');
+      if(window.__lvPosted) window.__lvPosted();
     }catch(e){
       const list = JSON.parse(localStorage.getItem(gKey) || '[]');
       const d = new Date();
@@ -1512,8 +1640,9 @@
   renderGuests();
   probeLoc();
   probeBadge();
+  probeLevel();
   loadBadges();
-  setInterval(() => { if(!document.hidden){ loadGuests(); loadBadges(); if(!badgeOK) probeBadge(); } }, 5000);
+  setInterval(() => { if(!document.hidden){ loadGuests(); loadBadges(); if(!badgeOK) probeBadge(); if(!levelOK) probeLevel(); } }, 5000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) loadGuests(); });
 
   // 留言屏：弹幕只在屏里飘。同轨可多条并行（统一 40px/s 匀速，前一条尾巴完全进屏并留出间距后下一条即可入场，不必等整条飘完），队列播完自动从留言池重播；数据源就是留言板本身
@@ -1560,7 +1689,7 @@
   function fillNote(el, item){
     const b = parseInt(item.badge, 10);
     const who = (item.name && item.name !== '路过的朋友') ? item.name : '访客';
-    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
+    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + lvlChipHTML(parseInt(item.level, 10) || 0) + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
   }
   function startNote(i){
     const L = laneState[i];
@@ -1632,11 +1761,11 @@
   async function loadNotes(){
     try{
       if(!badgeOK){ try{ const pr = await fetch(SB_URL + '/rest/v1/guestbook?select=badge&limit=1', { headers: sbHead }); if(pr.ok) badgeOK = true; }catch(e){} }
-      const r = await fetch(SB_URL + '/rest/v1/guestbook?select=id,text,name' + (badgeOK ? ',badge' : '') + '&order=id.desc&limit=24', { headers: sbHead });
+      const r = await fetch(SB_URL + '/rest/v1/guestbook?select=id,text,name' + (badgeOK ? ',badge' : '') + (levelOK ? ',level' : '') + '&order=id.desc&limit=24', { headers: sbHead });
       if(!r.ok) return;
       const rows = await r.json();
-      notePool = rows.filter(row => !sensHit(row.text)).map(row => ({ text: row.text, name: row.name || '', badge: row.badge || null })).reverse();
-      rows.reverse().forEach(row => { if(!seenNotes.has(row.id) && !sensHit(row.text)){ seenNotes.add(row.id); noteQueue.push({ text: row.text, name: row.name || '', badge: row.badge || null }); } });
+      notePool = rows.filter(row => !sensHit(row.text)).map(row => ({ text: row.text, name: row.name || '', badge: row.badge || null, level: row.level || null })).reverse();
+      rows.reverse().forEach(row => { if(!seenNotes.has(row.id) && !sensHit(row.text)){ seenNotes.add(row.id); noteQueue.push({ text: row.text, name: row.name || '', badge: row.badge || null, level: row.level || null }); } });
       if(reducedMotion) renderStaticNotes(); else pumpLanes();
     }catch(e){}
   }
@@ -1835,7 +1964,7 @@
   const $ = id => document.getElementById(id);
   let mode = 'login';
   function lock(){ gate.hidden = false; document.body.classList.add('locked'); outBtn.hidden = true; $('setBtn').hidden = true; }
-  function unlock(){ gate.hidden = true; document.body.classList.remove('locked'); outBtn.hidden = false; $('setBtn').hidden = false; if(typeof cloudPull === 'function') cloudPull(); }
+  function unlock(){ gate.hidden = true; document.body.classList.remove('locked'); outBtn.hidden = false; $('setBtn').hidden = false; if(typeof cloudPull === 'function') cloudPull(); if(typeof initLevels === 'function') initLevels(); }
   function getSess(){ try{ return JSON.parse(localStorage.getItem(SKEY) || sessionStorage.getItem(SKEY) || 'null'); }catch(e){ return null; } }
   function setSess(s, keep){
     const cur = localStorage.getItem(SKEY) ? localStorage : (sessionStorage.getItem(SKEY) ? sessionStorage : null);
@@ -2051,7 +2180,7 @@
   const ADMIN_EMAIL = '1403887244@qq.com';
   function restHead(s){ return { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }; }
   // ===== 账号云端同步：橡子 / 标本 / 信件 / 幸运签 / 来访次数跟账号走，换设备不丢 =====
-  const SYNC_KEYS = ['rosie_acorns', 'rosie_archive', 'rosie_letters', 'rosie_fortune', 'rosie_visits'];
+  const SYNC_KEYS = ['rosie_acorns', 'rosie_archive', 'rosie_letters', 'rosie_fortune', 'rosie_visits', 'rosie_stamps', 'rosie_fortune_album', 'rosie_posts', 'rosie_achv', 'rosie_snow'];
   let syncArmed = false, syncTimer = null;
   function syncBlob(){
     const d = {};
@@ -2091,6 +2220,214 @@
   localStorage.setItem = function(k, v){ _origSetItem(k, v); if(SYNC_KEYS.indexOf(k) >= 0) schedulePush(); };
   const _origRemoveItem = localStorage.removeItem.bind(localStorage);
   localStorage.removeItem = function(k){ _origRemoveItem(k); if(SYNC_KEYS.indexOf(k) >= 0) schedulePush(); };
+
+  // ===== 签到等级 + 好玩的系统（等级由服务器函数记账，页面改不了假；每日上限 6 级也是服务器卡的） =====
+  const UPD_VER = '2026-12-03-fun1';
+  const LV_TIERS = [[1,100],[101,200],[201,300],[301,400],[401,900],[901,999],[1000,1000]];
+  let lvState = null, lvReady = false;
+  async function lvRpc(name, body){
+    const s = getSess(); if(!s) throw new Error('no sess');
+    const r = await fetch(SB_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: restHead(s), body: JSON.stringify(body || {}) });
+    if(!r.ok) throw new Error('rpc ' + name + ' ' + r.status);
+    return r.json();
+  }
+  function lvToday(){ return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }); }
+  const TASK_LABELS = { feed: '喂一颗橡子', fortune: '掰今日饼干', guest: '留一句话' };
+  function renderCheckin(){
+    if(!lvState) return;
+    $('checkin').hidden = false;
+    $('myLvlChip').innerHTML = lvlChipHTML(lvState.level, true);
+    $('checkLvlLine').textContent = 'V' + lvState.level + (lvState.level >= 1000 ? ' · 满级' : '');
+    $('checkSub').textContent = '连签 ' + (lvState.streak || 0) + ' 天 · 累计签到 ' + (lvState.total_checkins || 0) + ' 次';
+    const doneToday = lvState.last_checkin === lvToday();
+    const btn = $('checkinBtn');
+    btn.disabled = doneToday;
+    btn.textContent = doneToday ? '今天已签到' : '签到 +1 级';
+    $('checkGain').textContent = '今日已涨 ' + (lvState.day_gain || 0) + ' / 6 级 · 签到和做任务都能升级，等级由服务器记账，改不了假。';
+    const done = Array.isArray(lvState.done) ? lvState.done : [];
+    ['feed', 'fortune', 'guest'].forEach(k => {
+      const el = $('task-' + k); if(!el) return;
+      const isDone = done.indexOf(k) >= 0;
+      el.classList.toggle('done', isDone);
+      el.textContent = TASK_LABELS[k] + (isDone ? ' ✓' : ' +1');
+    });
+    renderStamps();
+    renderSetLevel();
+  }
+  async function initLevels(){
+    if(lvReady){ renderCheckin(); return; }
+    try{
+      const rows = await lvRpc('my_state');
+      lvState = Array.isArray(rows) ? rows[0] : rows;
+      if(!lvState) throw new Error('empty');
+      lvReady = true;
+      window.__lvLevel = () => (lvState ? lvState.level : null);
+      renderCheckin();
+      initStamps();
+      initSnow();
+      maybeShowUpdate();
+    }catch(e){ const sec = $('checkin'); if(sec) sec.hidden = true; }
+  }
+  $('checkinBtn').addEventListener('click', async () => {
+    if(!lvState) return;
+    const btn = $('checkinBtn'); btn.disabled = true; btn.textContent = '签到中…';
+    try{
+      const rows = await lvRpc('do_checkin');
+      const ns = Array.isArray(rows) ? rows[0] : rows;
+      const gained = !!(ns && lvState && ns.level > lvState.level);
+      if(ns) lvState = ns;
+      renderCheckin();
+      toast(gained ? '签到成功，+1 级！现在 V' + lvState.level : '今天已经签过到啦。');
+    }catch(e){ btn.disabled = false; btn.textContent = '签到 +1 级'; toast('网络不太顺，再试一次。'); }
+  });
+  window.__lvTask = async (kind) => {
+    if(!lvReady || !lvState) return;
+    try{
+      const rows = await lvRpc('do_task', { p_task: kind });
+      const ns = Array.isArray(rows) ? rows[0] : rows;
+      if(!ns) return;
+      const gained = ns.level > lvState.level;
+      lvState = ns;
+      renderCheckin();
+      if(gained) toast('每日任务完成，+1 级！现在 V' + lvState.level);
+    }catch(e){}
+  };
+  window.__lvPosted = () => {
+    const n = parseInt(localStorage.getItem('rosie_posts') || '0', 10) + 1;
+    localStorage.setItem('rosie_posts', '' + n);
+  };
+  // 集章
+  const STAMPS = [ {id:'goal', label:'目标'}, {id:'projects', label:'项目'}, {id:'play', label:'游戏'}, {id:'notes', label:'手记'}, {id:'guest', label:'留言'} ];
+  function myStamps(){ try{ return JSON.parse(localStorage.getItem('rosie_stamps') || '[]'); }catch(e){ return []; } }
+  function renderStamps(){
+    const row = $('stampRow'); if(!row) return;
+    const mine = myStamps();
+    row.innerHTML = STAMPS.map((s, i) => '<div class="stamp' + (mine.indexOf(s.id) >= 0 ? ' on' : '') + '"><span>' + s.label + '</span><span class="stNum">' + (mine.indexOf(s.id) >= 0 ? '已集' : 'NO.' + (i + 1)) + '</span></div>').join('');
+  }
+  function initStamps(){
+    renderStamps();
+    if(!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if(!en.isIntersecting) return;
+        io.unobserve(en.target);
+        const id = en.target.id;
+        const mine = myStamps();
+        if(mine.indexOf(id) < 0){
+          mine.push(id);
+          localStorage.setItem('rosie_stamps', JSON.stringify(mine));
+          renderStamps();
+          if(mine.length >= 5){ if(typeof markEgg === 'function') markEgg(); toast('集章完成！隐藏标本「意外收获」解锁了，去标本柜看看。'); }
+          else toast('集章 +1（' + mine.length + ' / 5）');
+        }
+      });
+    }, { threshold: 0.3 });
+    STAMPS.forEach(s => { const el = document.getElementById(s.id); if(el) io.observe(el); });
+  }
+  // 幸运签图鉴
+  function myAlbum(){ try{ return JSON.parse(localStorage.getItem('rosie_fortune_album') || '[]'); }catch(e){ return []; } }
+  window.__lvFortune = (idx) => {
+    const alb = myAlbum();
+    if(alb.indexOf(idx) < 0){
+      alb.push(idx);
+      localStorage.setItem('rosie_fortune_album', JSON.stringify(alb));
+      if(alb.length >= 15) toast('幸运签图鉴集齐了！15 张全到手。');
+    }
+    if(window.__lvTask) window.__lvTask('fortune');
+  };
+  function renderAlbum(){
+    const alb = myAlbum();
+    $('albumGrid').innerHTML = fortunes.map((f, i) => {
+      if(alb.indexOf(i) < 0) return '<div class="albCell miss">？？？</div>';
+      return '<div class="albCell' + (f.bad ? ' bad' : '') + '"><div class="ar">· ' + escH(f.rank) + ' ·</div><div class="at">' + escH(f.text) + '</div></div>';
+    }).join('') + '<p class="modalSub" style="grid-column:1/-1;">已收集 ' + alb.length + ' / 15</p>';
+  }
+  // 成就墙
+  function myAchvFlags(){ try{ return JSON.parse(localStorage.getItem('rosie_achv') || '{}'); }catch(e){ return {}; } }
+  const ACHVS = [
+    { name:'初来乍到', desc:'完成第一次签到', test:() => !!(lvState && lvState.total_checkins >= 1) },
+    { name:'连签七日', desc:'连续签到 7 天', test:() => !!(lvState && lvState.streak >= 7) },
+    { name:'百级强者', desc:'等级达到 V100', test:() => !!(lvState && lvState.level >= 100) },
+    { name:'橡子大户', desc:'累计喂了 100 颗橡子', test:() => acorns >= 100 },
+    { name:'留言达人', desc:'发出 10 条留言', test:() => parseInt(localStorage.getItem('rosie_posts') || '0', 10) >= 10 },
+    { name:'夜猫子', desc:'在凌晨 0 点到 5 点之间到访', test:() => !!myAchvFlags().night },
+    { name:'集章完成', desc:'集齐五个区的印章', test:() => myStamps().length >= 5 },
+    { name:'图鉴集齐', desc:'集齐 15 张幸运签', test:() => myAlbum().length >= 15 }
+  ];
+  function renderAchv(){
+    $('achvGrid').innerHTML = ACHVS.map(a => '<div class="achvCell' + (a.test() ? ' on' : '') + '"><div class="an">' + a.name + '</div><div class="ad">' + a.desc + '</div></div>').join('');
+  }
+  (function(){ const h = new Date().getHours(); if(h >= 0 && h < 5){ const f = myAchvFlags(); if(!f.night){ f.night = true; try{ localStorage.setItem('rosie_achv', JSON.stringify(f)); }catch(e){} } } })();
+  // 排行榜
+  async function openBoard(){
+    openModal('boardOverlay');
+    const box = $('boardList'); box.innerHTML = '<p class="modalSub">加载中…</p>';
+    const s = getSess(); if(!s){ box.innerHTML = '<p class="modalSub">先登录才能看排行榜。</p>'; return; }
+    try{
+      const r = await fetch(SB_URL + '/rest/v1/levels?select=name,level,streak&order=level.desc,streak.desc&limit=10', { headers: restHead(s) });
+      if(!r.ok) throw new Error('board');
+      const rows = await r.json();
+      const mn = myName();
+      box.innerHTML = rows.length ? rows.map((rw, i) => '<div class="boardRow' + (rw.name && rw.name === mn ? ' me' : '') + '"><span class="rk">' + (i + 1) + '</span>' + lvlChipHTML(rw.level) + '<span class="nm">' + escH(rw.name || '（没名字）') + (rw.name && rw.name === mn ? '（我）' : '') + '</span><span class="checkSub">连签 ' + (rw.streak || 0) + ' 天</span></div>').join('') : '<p class="modalSub">还没有人上榜，来当第一名。</p>';
+    }catch(e){ box.innerHTML = '<p class="modalSub">加载失败，关掉再打开试试。</p>'; }
+  }
+  // 冬日落雪彩蛋
+  function snowState(){ try{ return JSON.parse(localStorage.getItem('rosie_snow') || '{}'); }catch(e){ return {}; } }
+  function snowHit(f){
+    f.style.visibility = 'hidden';
+    setTimeout(() => { f.style.visibility = ''; }, 4000);
+    const st = snowState();
+    const today = todayKey();
+    if(st.day !== today){ st.day = today; st.hits = 0; st.rewarded = false; }
+    st.hits = (st.hits || 0) + 1;
+    if(st.hits >= 10 && !st.rewarded){
+      st.rewarded = true;
+      acorns++; localStorage.setItem('rosie_acorns', '' + acorns); showCount(); checkUnlocks(true);
+      toast('雪花集满 10 片，掉了一颗橡子！');
+    }
+    try{ localStorage.setItem('rosie_snow', JSON.stringify(st)); }catch(e){}
+  }
+  function initSnow(){
+    const layer = $('snowLayer'); if(!layer || layer.childElementCount) return;
+    const mon = new Date().getMonth() + 1;
+    if([12, 1, 2].indexOf(mon) < 0 || RM) return;
+    for(let i = 0; i < 22; i++){
+      const f = document.createElement('span');
+      f.className = 'flake'; f.textContent = '❄';
+      f.style.left = Math.random() * 100 + 'vw';
+      f.style.fontSize = (11 + Math.random() * 13) + 'px';
+      f.style.opacity = (0.55 + Math.random() * 0.4).toFixed(2);
+      f.style.animationDuration = (7 + Math.random() * 8) + 's';
+      f.style.animationDelay = (-Math.random() * 12) + 's';
+      f.addEventListener('click', () => snowHit(f));
+      layer.appendChild(f);
+    }
+  }
+  // 设置里的等级卡
+  function renderSetLevel(){
+    const box = $('setLevel'); if(!box) return;
+    if(!lvState){ box.hidden = true; return; }
+    box.hidden = false;
+    const l = lvState.level;
+    const tier = LV_TIERS.find(t => l >= t[0] && l <= t[1]) || LV_TIERS[0];
+    const pct = tier[1] > tier[0] ? Math.round((l - tier[0] + 1) / (tier[1] - tier[0] + 1) * 100) : 100;
+    box.innerHTML = '<div style="display:flex; align-items:center; gap:10px;">' + lvlChipHTML(l, true) + '<div><div style="font-weight:700;">我的等级 V' + l + '</div><div style="font-size:12px; color:var(--muted);">连签 ' + (lvState.streak || 0) + ' 天 · 累计签到 ' + (lvState.total_checkins || 0) + ' 次 · 今日已涨 ' + (lvState.day_gain || 0) + ' / 6</div></div></div>'
+      + '<div class="setLvlBar"><div class="setLvlFill" style="width:' + pct + '%"></div></div>'
+      + '<div style="font-size:12px; color:var(--muted); margin-top:6px;">' + (l >= 1000 ? '已经满级啦，V1000 黑银蓝。' : ('本段 V' + tier[0] + '–V' + tier[1] + '，再涨 ' + (tier[1] - l) + ' 级换下一段颜色。')) + '</div>';
+  }
+  // 更新弹窗：勾选「不再显示」才记住；下次更新换新版本号再弹
+  function maybeShowUpdate(){
+    if(localStorage.getItem('rosie_update_seen') === UPD_VER) return;
+    openModal('updOverlay');
+  }
+  $('updCloseBtn').addEventListener('click', () => {
+    if($('updAckBox').checked) localStorage.setItem('rosie_update_seen', UPD_VER);
+    closeModal('updOverlay');
+  });
+  $('openBoard').addEventListener('click', openBoard);
+  $('openAchv').addEventListener('click', () => { renderAchv(); openModal('achvOverlay'); });
+  $('openAlbum').addEventListener('click', () => { renderAlbum(); openModal('albumOverlay'); });
+  $('fortuneAlbumBtn').addEventListener('click', () => { renderAlbum(); openModal('albumOverlay'); });
   function escH(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   async function checkGrant(){
     const s = getSess(); if(!s || !s.user) return false;
@@ -2279,6 +2616,7 @@
     if(bn){ sbEl.hidden = false; sbEl.innerHTML = '我的铭牌：<span class="badgeChip' + (bn === 1 ? ' bluesilver' : bn === 2 ? ' pink' : bn === 3 ? ' wine' : bn === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(bn).padStart(2, '0') + '号</span>'; }
     else { sbEl.hidden = true; }
     $('setName').value = myName();
+    renderSetLevel();
     const msg = $('setMsg'); msg.textContent = ''; msg.className = 'gate-msg';
     loadAdminPanel();
     $('setModal').hidden = false;
