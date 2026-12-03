@@ -1040,7 +1040,7 @@
     if(isRoomArtist){
       document.getElementById('atAllBtn').hidden = false;
       document.getElementById('photoBtn').hidden = false;
-      document.getElementById('chatInput').setAttribute('placeholder', '以 ' + roomArtistName + ' 的身份发消息…');
+      document.getElementById('chatInput').setAttribute('placeholder', '在此输入文本…');
     }
     document.getElementById('photoFile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if(f) sendPhoto(f); });
     window.__chatOK = true;
