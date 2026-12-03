@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" id="themeColorMeta" content="#c9e2f5">
 <title>rosie 的小窝 · 花栗鼠的手账</title>
 <meta name="description" content="一只穿着浅蓝色格子睡衣的花栗鼠的私人手账：目标、项目、游戏和日常收藏。">
 <link rel="icon" type="image/webp" href="avatar-bighead.webp">
@@ -52,7 +53,7 @@
   @media (max-width:640px){.wrap{padding:0 24px 40px;}}
   @media (max-width:360px){.wrap{padding:0 16px 32px;}}
   /* 刊头 */
-  .masthead{position:fixed; top:0; left:0; right:0; z-index:70;
+  .masthead{position:fixed; top:0; left:0; right:0; z-index:70; padding-top:env(safe-area-inset-top, 0px);
     background:rgba(203,228,246,.52);
     -webkit-backdrop-filter:blur(16px) saturate(1.55); backdrop-filter:blur(16px) saturate(1.55);
     border-bottom:1px solid rgba(127,168,201,.35);
@@ -71,8 +72,8 @@
     .navBtns{order:2;}
   }
   @media (max-width:360px){.mastIn{padding:8px 16px;}}
-  .wrap{padding-top:80px;}
-  @media (max-width:640px){.wrap{padding-top:88px;}}
+  .wrap{padding-top:calc(80px + env(safe-area-inset-top, 0px));}
+  @media (max-width:640px){.wrap{padding-top:calc(88px + env(safe-area-inset-top, 0px));}}
   section[id]{scroll-margin-top:96px;}
   .wordmark{font-family:var(--serif); font-size:24px; font-weight:600; letter-spacing:.14em; color:var(--text); line-height:1.2;}
   .mastSub{font-size:12px; color:var(--muted); margin-top:4px;}
@@ -80,7 +81,7 @@
   .masthead .links a{color:var(--muted); text-decoration:none; margin-left:22px; font-size:14px; padding:6px 2px; transition:color var(--t);}
   .masthead .links a:hover{color:var(--accent);}
   #themeBtn{cursor:pointer; border:1px solid var(--control-border); background:transparent; color:var(--text); font:inherit;
-    border-radius:999px; padding:6px 12px; font-size:13px; margin-left:0; transition:background var(--t),border-color var(--t);}
+    border-radius:999px; padding:3px 10px; font-size:12px; margin-left:0; transition:background var(--t),border-color var(--t);}
   #themeBtn:hover{background:var(--surface-alt);}
   /* 格纹：全站只许三处——刊头布边、封面布面、页脚布边。统一 16px 周期 */
   .gingham{height:8px;
@@ -422,7 +423,7 @@
   .gate-msg{min-height:22px; font-size:13px; color:var(--danger); margin-top:12px; line-height:1.6;}
   .gate-msg.ok{color:var(--accent-soft-text);}
   .gate-link{background:none; border:none; font:inherit; font-size:13px; color:var(--accent); cursor:pointer; padding:6px 0 0;}
-  #gateOut, #setBtn{cursor:pointer; border:1px solid var(--control-border); background:transparent; color:var(--text); font:inherit; font-size:13px; border-radius:999px; padding:6px 12px; margin-left:0;}
+  #gateOut, #setBtn{cursor:pointer; border:1px solid var(--control-border); background:transparent; color:var(--text); font:inherit; font-size:12px; border-radius:999px; padding:3px 10px; margin-left:0;}
   #gateOut:hover, #setBtn:hover{background:var(--surface-alt);}
   #gateOut[hidden], #setBtn[hidden]{display:none;}
   .setCard{text-align:left; max-width:440px; max-height:calc(100dvh - 44px); overflow-y:auto; padding:24px 26px 20px; border-radius:18px;}
@@ -1403,14 +1404,20 @@
   document.addEventListener('copy', e => { if(e.target && e.target.closest && e.target.closest('input,textarea')) return; e.preventDefault(); });
 
   // 日夜模式
+  function syncThemeColor(){
+    const m = document.getElementById('themeColorMeta');
+    if(m) m.setAttribute('content', document.documentElement.getAttribute('data-theme') === 'dark' ? '#1a2836' : '#c9e2f5');
+  }
   function toggleTheme(){
     const h = document.documentElement;
     const dark = h.getAttribute('data-theme') !== 'dark';
     h.setAttribute('data-theme', dark ? 'dark' : 'light');
     document.getElementById('themeBtn').textContent = dark ? '白天模式' : '夜里模式';
     localStorage.setItem('rosie_theme', dark ? 'dark' : 'light');
+    syncThemeColor();
   }
   if(localStorage.getItem('rosie_theme') === 'dark'){ document.documentElement.setAttribute('data-theme', 'dark'); document.getElementById('themeBtn').textContent = '白天模式'; }
+  syncThemeColor();
 
   // 留言板（云端 Supabase + 本机旧留言/离线兜底）
   const gKey = 'rosie_guestbook';
