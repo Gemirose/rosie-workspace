@@ -630,7 +630,9 @@
   .msgRow.artist, .msgRow.fan{align-self:flex-start;}
   .composer{flex:0 0 auto; background:var(--surface); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom, 0px);}
   .roomBar{border-top:none; padding:10px 12px 6px;}
-  .atAllBtn{flex:none; align-self:center; border:1px solid var(--border); background:rgba(127,168,201,.14); color:var(--accent); border-radius:999px; padding:7px 11px; font:inherit; font-size:12.5px; cursor:pointer;}
+  .chatBar.roomBar{align-items:stretch;}
+  .roomBar .btn{display:flex; align-items:center; justify-content:center; white-space:nowrap; border-radius:12px;}
+  .atAllBtn{flex:none; align-self:stretch; display:flex; align-items:center; justify-content:center; white-space:nowrap; border:1px solid var(--border); background:rgba(127,168,201,.14); color:var(--accent); border-radius:12px; padding:7px 11px; font:inherit; font-size:12.5px; cursor:pointer;}
   .atAllBtn[hidden]{display:none;}
   #chatHint{font-size:12px; color:var(--muted); min-height:16px; padding:0 14px 6px; margin:0;}
   .quoteBar{display:flex; align-items:center; gap:8px; padding:8px 14px 0; font-size:12.5px; color:var(--muted);}
