@@ -555,7 +555,7 @@
   html[data-theme="dark"] .chatHead{background:linear-gradient(120deg, rgba(82,127,163,.35), rgba(82,127,163,.08));}
   .chatAva{width:44px; height:44px; border-radius:50%; object-fit:cover; border:2px solid rgba(255,255,255,.8); box-shadow:0 2px 8px rgba(82,127,163,.25);}
   .chatName{font-family:var(--serif); font-size:17px; font-weight:600; color:var(--text); display:flex; align-items:center; gap:8px;}
-  .artistChip{font-size:10.5px; font-weight:700; letter-spacing:.06em; color:#fff; background:linear-gradient(120deg,#527FA3,#8FB8D8); border-radius:999px; padding:2px 8px;}
+  .artistChip{display:inline-flex; align-items:center; line-height:1; font-size:10.5px; font-weight:700; letter-spacing:.06em; color:#fff; background:linear-gradient(120deg,#527FA3,#8FB8D8); border-radius:999px; padding:3px 8px; vertical-align:middle;}
   .chatSub{font-size:12px; color:var(--muted); margin-top:1px;}
   .chatBody{height:430px; overflow-y:auto; padding:16px 16px 10px; display:flex; flex-direction:column; gap:12px; background:var(--bg);}
   .chatEmpty{color:var(--muted); font-size:13.5px; text-align:center; margin:auto 0;}
@@ -584,11 +584,13 @@
   html[data-theme="dark"] .orchatLogoBig{filter:invert(1);}
   .cgInput{width:100%; font:inherit; font-size:16px; padding:11px 12px; border:1px solid var(--control-border); border-radius:10px; background:var(--surface); color:var(--text); text-transform:uppercase; text-align:center; letter-spacing:.22em; margin-bottom:10px; box-sizing:border-box;}
   @media(min-width:641px){ .roomCards{grid-template-columns:1fr 1fr;} }
-  .roomCard{display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:16px 18px; text-decoration:none; color:var(--text); box-shadow:var(--shadow-dialog); transition:transform var(--t);}
+  .roomCard{display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:16px 18px; text-decoration:none; color:var(--text); box-shadow:var(--shadow-dialog); transition:transform var(--t); -webkit-tap-highlight-color:transparent;}
+  a.roomCard:hover, a.roomCard:active, a.roomCard:focus, a.roomCard:visited{text-decoration:none;}
+  .roomCard *{text-decoration:none !important;}
   .roomCard:active{transform:scale(.985);}
   .roomCardAva{width:52px; height:52px; border-radius:50%; object-fit:cover; flex:none;}
   .roomCardMeta{display:flex; flex-direction:column; gap:2px; min-width:0; flex:1;}
-  .roomCardName{font-weight:700; font-size:16px;}
+  .roomCardName{font-weight:700; font-size:16px; display:flex; align-items:center; gap:7px;}
   .roomCardSub{font-size:12.5px; color:var(--muted);}
   .roomCardGo{color:var(--accent); font-size:13.5px; font-weight:600; flex:none;}
   /* ===== 顶部导航重构版（最终规则，覆盖前面所有导航补丁） ===== */
