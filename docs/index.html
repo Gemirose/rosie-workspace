@@ -427,6 +427,7 @@
         <button type="button" id="tabLogin" class="on">登录</button>
         <button type="button" id="tabSignup">注册</button>
       </div>
+      <label class="gate-lab" id="gateNameLab" hidden>你的名字（留言和申请邀请码时会显示）<input id="gateName" type="text" maxlength="12" placeholder="比如：小明"></label>
       <label class="gate-lab">邮箱<input id="gateEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
       <label class="gate-lab">密码<input id="gatePass" type="password" autocomplete="current-password" placeholder="至少 6 位"></label>
       <label class="gate-keep"><input type="checkbox" id="gateKeep" checked> 保持登录状态</label>
@@ -446,7 +447,8 @@
       </div>
       <button type="button" id="gateRedeem" class="gate-btn">进入博客</button>
       <p class="gate-msg" id="gateInviteMsg" role="status"></p>
-      <button type="button" id="gateSwap" class="gate-link">换个账号登录</button>
+      <button type="button" id="gateToApply" class="gate-link">没有邀请码？向管理员申请</button>
+      <button type="button" id="gateSwap" class="gate-link" style="margin-left:16px">换个账号登录</button>
     </div>
     <div id="gateVerify" hidden>
       <div class="gate-lab" style="margin-bottom:0">邮箱验证码（6 位数字）</div>
@@ -463,6 +465,12 @@
       <button type="button" id="gateResend" class="gate-link">重新发送验证码</button>
       <button type="button" id="gateVerifyBack" class="gate-link" style="margin-left:16px">返回登录</button>
       <p class="gate-sub" style="margin:14px 0 0; font-size:13px">也可以打开邮件里的确认链接，确认后回来登录。</p>
+    </div>
+    <div id="gateApply" hidden>
+      <p class="gate-sub" style="margin-bottom:12px" id="applyInfo"></p>
+      <button type="button" id="gateApplyGo" class="gate-btn" hidden>提交申请</button>
+      <p class="gate-msg" id="gateApplyMsg" role="status"></p>
+      <button type="button" id="gateApplyBack" class="gate-link">返回输邀请码</button>
     </div>
     <div id="gateReset" hidden>
       <label class="gate-lab">新密码<input id="gateNewPass" type="password" autocomplete="new-password" placeholder="至少 6 位"></label>
@@ -489,6 +497,15 @@
     <button type="button" id="setSave" class="gate-btn">保存</button>
     <p class="gate-msg" id="setMsg" role="status"></p>
     <button type="button" id="setClose" class="gate-link">关闭</button>
+    <div id="adminPanel" hidden>
+      <div class="sensTitle" style="margin-top:24px">邀请管理（管理员）</div>
+      <div class="gate-lab" style="margin-bottom:4px">待处理申请</div>
+      <div id="adminReqs"><p class="gate-sub" style="font-size:13px; margin-bottom:8px">加载中…</p></div>
+      <div class="gate-lab" style="margin:16px 0 4px">还没用出去的邀请码</div>
+      <div id="adminCodes"></div>
+      <button type="button" id="adminGen" class="gate-link">＋ 生成一个新邀请码</button>
+      <p class="gate-msg" id="adminMsg" role="status"></p>
+    </div>
   </div>
 </div>
 <div class="wrap">
@@ -1795,18 +1812,18 @@
     return u;
   }
   function showAuth(){
-    $('gateAuth').hidden = false; $('gateInvite').hidden = true; $('gateReset').hidden = true; $('gateVerify').hidden = true;
+    $('gateAuth').hidden = false; $('gateInvite').hidden = true; $('gateReset').hidden = true; $('gateVerify').hidden = true; $('gateApply').hidden = true;
     $('gateTitle').textContent = '这里是 rosie 的私人小院';
     $('gateSub').textContent = '博客需要邀请才能访问：先登录，再填一个邀请码。';
   }
   function showReset(){
-    $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = false; $('gateVerify').hidden = true;
+    $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = false; $('gateVerify').hidden = true; $('gateApply').hidden = true;
     $('gateTitle').textContent = '设个新密码';
     $('gateSub').textContent = '你是从重置邮件的链接回来的，设好新密码就能直接进。';
     setTimeout(() => { $('gateNewPass').focus(); }, 80);
   }
   function showInvite(){
-    $('gateAuth').hidden = true; $('gateInvite').hidden = false; $('gateReset').hidden = true; $('gateVerify').hidden = true;
+    $('gateAuth').hidden = true; $('gateInvite').hidden = false; $('gateReset').hidden = true; $('gateVerify').hidden = true; $('gateApply').hidden = true;
     $('gateTitle').textContent = '就差最后一步';
     $('gateSub').textContent = '账号登录好了，再填一个邀请码就能进来。';
     setTimeout(() => { if(boxes[0]) boxes[0].focus(); }, 80);
@@ -1817,6 +1834,7 @@
     $('tabSignup').classList.toggle('on', m === 'signup');
     $('gateGo').textContent = m === 'login' ? '登录' : '注册';
     $('gateForgot').hidden = m !== 'login';
+    $('gateNameLab').hidden = m !== 'signup';
     $('gatePass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
     $('gateMsg').textContent = ''; $('gateMsg').className = 'gate-msg';
   }
@@ -1829,7 +1847,10 @@
     const btn = $('gateGo'); btn.disabled = true; btn.textContent = '请稍等…';
     try{
       if(mode === 'signup'){
-        const r = await aReq('/signup', { method: 'POST', body: { email: email, password: pass } });
+        const nm = $('gateName').value.trim();
+        if(!nm){ msg.textContent = '先给自己起个名字吧，管理员审核申请时会看。'; return; }
+        if(typeof sensHit === 'function' && sensHit(nm) && email !== '1403887244@qq.com'){ msg.textContent = '这个名字不能用，换一个。'; return; }
+        const r = await aReq('/signup', { method: 'POST', body: { email: email, password: pass, data: { display_name: nm } } });
         if(!r.ok){ msg.textContent = '注册没成功：' + ((r.j && (r.j.msg || r.j.message)) || '再试一次。'); return; }
         if(r.j && r.j.access_token){ setSess(r.j, $('gateKeep').checked); showInvite(); return; }
         if(r.j && Array.isArray(r.j.identities) && r.j.identities.length === 0){ setMode('login'); msg.textContent = '这个邮箱已经注册过了，直接登录就行。'; return; }
@@ -1844,7 +1865,7 @@
         msg.textContent = '登录没成功：邮箱或密码不对。'; return;
       }
       setSess(r.j, $('gateKeep').checked);
-      if(r.j.user && r.j.user.user_metadata && r.j.user.user_metadata.invited) unlock(); else showInvite();
+      if(await checkGrant()) unlock(); else showInvite();
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     finally{ btn.disabled = false; btn.textContent = mode === 'login' ? '登录' : '注册'; }
   }
@@ -1929,7 +1950,7 @@
     b.addEventListener('focus', () => b.select());
   });
   function showVerify(note){
-    $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = true; $('gateVerify').hidden = false;
+    $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = true; $('gateVerify').hidden = false; $('gateApply').hidden = true;
     $('gateTitle').textContent = '验证一下邮箱';
     $('gateSub').textContent = '注册还差一步：证明这个邮箱是你的。';
     const m = $('gateVerifyMsg'); m.className = 'gate-msg ok'; m.textContent = note || '';
@@ -1946,7 +1967,7 @@
       const r = await aReq('/verify', { method: 'POST', body: { type: 'signup', email: pendingEmail, token: token } });
       if(!r.ok || !r.j || !r.j.access_token){ msg.textContent = '验证码不对或已经过期了，检查一下，或者重新发送一个。'; return; }
       setSess(r.j, $('gateKeep').checked);
-      if(r.j.user && r.j.user.user_metadata && r.j.user.user_metadata.invited) unlock(); else showInvite();
+      if(await checkGrant()) unlock(); else showInvite();
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     finally{ btn.disabled = false; btn.textContent = '验证并继续'; }
   }
@@ -1968,6 +1989,153 @@
       if(left <= 0){ clearInterval(iv); link.disabled = false; link.textContent = orig; }
       else link.textContent = orig + '（' + left + '）';
     }, 1000);
+  }
+  const ADMIN_EMAIL = '1403887244@qq.com';
+  function restHead(s){ return { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }; }
+  function escH(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  async function checkGrant(){
+    const s = getSess(); if(!s || !s.user) return false;
+    if(s.user.user_metadata && s.user.user_metadata.invited) return true;
+    const email = s.user.email || '';
+    if(!email) return false;
+    try{
+      const q = await fetch(SB_URL + '/rest/v1/invites?used_by=eq.' + encodeURIComponent(email) + '&used_at=not.is.null&select=code&limit=1', { headers: restHead(s) });
+      if(!q.ok) return false;
+      const rows = await q.json();
+      if(!rows.length) return false;
+      const code = rows[0].code;
+      const r = await aReq('/user', { method: 'PUT', auth: s.access_token, body: { data: { invited: true, invite_code: code } } });
+      if(r.ok){ s.user.user_metadata = Object.assign({}, s.user.user_metadata, { invited: true, invite_code: code }); setSess(s); }
+      return true;
+    }catch(e){ return false; }
+  }
+  async function showApply(){
+    $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = true; $('gateVerify').hidden = true; $('gateApply').hidden = false;
+    $('gateTitle').textContent = '申请邀请码';
+    $('gateSub').textContent = '管理员会看到你的名字和邮箱，通过后你下次打开博客就能直接进来，不用再输邀请码。';
+    const s = getSess();
+    const nm = (s && s.user && s.user.user_metadata && s.user.user_metadata.display_name) || '';
+    const em = (s && s.user && s.user.email) || '';
+    $('applyInfo').textContent = '名字：' + (nm || '（还没起名字）') + ' · 邮箱：' + em;
+    const msg = $('gateApplyMsg'); msg.className = 'gate-msg'; msg.textContent = '正在看你的申请状态…';
+    const btn = $('gateApplyGo'); btn.hidden = true;
+    let req = null;
+    try{
+      const q = await fetch(SB_URL + '/rest/v1/invite_requests?select=id,status&order=id.desc&limit=1', { headers: restHead(s) });
+      if(q.ok){ const rows = await q.json(); req = rows.length ? rows[0] : null; }
+    }catch(e){}
+    if(req && req.status === 'pending'){ msg.className = 'gate-msg ok'; msg.textContent = '申请已经提交啦，等管理员看一眼就行。'; }
+    else if(req && req.status === 'approved'){ msg.className = 'gate-msg ok'; msg.textContent = '管理员已经通过了！重新打开博客就能进。'; }
+    else {
+      msg.textContent = (req && req.status === 'rejected') ? '上一次申请没通过，可以再申请一次。' : '';
+      btn.hidden = false; btn.textContent = req ? '再次申请' : '提交申请';
+    }
+  }
+  async function doApply(){
+    const s = getSess(); if(!s){ showAuth(); return; }
+    const btn = $('gateApplyGo'); btn.disabled = true; btn.textContent = '提交中…';
+    const msg = $('gateApplyMsg'); msg.className = 'gate-msg';
+    try{
+      const nm = (s.user && s.user.user_metadata && s.user.user_metadata.display_name) || '';
+      const r = await fetch(SB_URL + '/rest/v1/invite_requests', { method: 'POST', headers: Object.assign({}, restHead(s), { Prefer: 'return=representation' }), body: JSON.stringify({ email: s.user.email, name: nm }) });
+      if(!r.ok){ msg.textContent = '没提交上，再试一次。'; return; }
+      btn.hidden = true;
+      msg.className = 'gate-msg ok'; msg.textContent = '申请已经提交啦，等管理员看一眼就行。';
+    }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
+    finally{ btn.disabled = false; btn.textContent = '提交申请'; }
+  }
+  function isAdminSess(){ const s = getSess(); return !!(s && s.user && s.user.email === ADMIN_EMAIL); }
+  async function loadAdminPanel(){
+    const panel = $('adminPanel');
+    if(!isAdminSess()){ panel.hidden = true; return; }
+    panel.hidden = false;
+    const s = getSess(); const h = restHead(s);
+    try{
+      const q = await fetch(SB_URL + '/rest/v1/invite_requests?status=eq.pending&select=id,email,name,created_at&order=created_at.asc', { headers: h });
+      const rows = q.ok ? await q.json() : [];
+      const box = $('adminReqs');
+      if(!rows.length){ box.innerHTML = '<p class="gate-sub" style="font-size:13px; margin-bottom:8px">暂时没有待处理的申请。</p>'; }
+      else box.innerHTML = rows.map(rw => '<div style="display:flex; align-items:center; gap:6px; padding:7px 0; border-bottom:1px solid var(--border)"><div style="flex:1; min-width:0"><div style="font-size:14px">' + escH(rw.name || '（没名字）') + '</div><div style="font-size:12px; color:var(--muted); word-break:break-all">' + escH(rw.email) + '</div></div><button type="button" class="gate-link" data-act="ok" data-id="' + rw.id + '">通过</button><button type="button" class="gate-link" data-act="no" data-id="' + rw.id + '">拒绝</button></div>').join('');
+      box.querySelectorAll('button[data-act]').forEach(b => b.addEventListener('click', () => decideRequest(b)));
+    }catch(e){ $('adminReqs').innerHTML = '<p class="gate-sub" style="font-size:13px; margin-bottom:8px">加载失败，关掉设置再打开试试。</p>'; }
+    loadAdminCodes();
+  }
+  async function loadAdminCodes(){
+    const s = getSess(); if(!s) return; const h = restHead(s);
+    try{
+      const q = await fetch(SB_URL + '/rest/v1/invites?used_by=is.null&select=code,batch&order=batch.asc,code.asc', { headers: h });
+      const rows = q.ok ? await q.json() : [];
+      const box = $('adminCodes');
+      if(!rows.length){ box.innerHTML = '<p class="gate-sub" style="font-size:13px; margin-bottom:8px">没有存货了，点下面生成新的。</p>'; return; }
+      box.innerHTML = rows.map(rw => '<div style="display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--border)"><span style="flex:1; font-size:15px; letter-spacing:.12em; font-weight:600">' + escH(rw.code) + '</span><span style="font-size:12px; color:var(--muted)">第 ' + (rw.batch || 1) + ' 批</span><button type="button" class="gate-link" data-copy="' + escH(rw.code) + '">复制</button></div>').join('');
+      box.querySelectorAll('button[data-copy]').forEach(b => b.addEventListener('click', async () => {
+        const t = b.getAttribute('data-copy');
+        try{ await navigator.clipboard.writeText(t); b.textContent = '已复制'; setTimeout(() => { b.textContent = '复制'; }, 1500); }
+        catch(e){ window.prompt('复制这个邀请码：', t); }
+      }));
+    }catch(e){}
+  }
+  function randCode(){
+    const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    let c = ''; for(let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+    return c;
+  }
+  async function genCode(h){
+    const q = await fetch(SB_URL + '/rest/v1/invites?select=batch', { headers: h });
+    const rows = q.ok ? await q.json() : [];
+    const counts = {};
+    rows.forEach(r => { const b = r.batch || 1; counts[b] = (counts[b] || 0) + 1; });
+    let batch = Math.max.apply(null, Object.keys(counts).map(Number).concat([1]));
+    if(counts[batch] >= 5) batch = batch + 1;
+    for(let tries = 0; tries < 5; tries++){
+      const code = randCode();
+      const r = await fetch(SB_URL + '/rest/v1/invites', { method: 'POST', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ code: code, batch: batch }) });
+      if(r.ok){ const ins = await r.json(); if(ins.length) return code; }
+    }
+    return null;
+  }
+  async function takeOrMakeCode(h){
+    const q = await fetch(SB_URL + '/rest/v1/invites?used_by=is.null&select=code&limit=1', { headers: h });
+    const rows = q.ok ? await q.json() : [];
+    if(rows.length) return rows[0].code;
+    return await genCode(h);
+  }
+  async function decideRequest(btn){
+    const s = getSess(); if(!s) return; const h = restHead(s);
+    const id = btn.getAttribute('data-id'); const act = btn.getAttribute('data-act');
+    const msg = $('adminMsg'); msg.className = 'gate-msg';
+    btn.disabled = true;
+    try{
+      const q = await fetch(SB_URL + '/rest/v1/invite_requests?id=eq.' + id + '&select=email', { headers: h });
+      const rows = q.ok ? await q.json() : [];
+      if(!rows.length){ msg.textContent = '这条申请找不到了，刷新一下。'; return; }
+      const email = rows[0].email;
+      if(act === 'no'){
+        await fetch(SB_URL + '/rest/v1/invite_requests?id=eq.' + id, { method: 'PATCH', headers: h, body: JSON.stringify({ status: 'rejected', decided_at: new Date().toISOString() }) });
+        msg.className = 'gate-msg ok'; msg.textContent = '已拒绝 ' + email + ' 的申请。';
+      } else {
+        const code = await takeOrMakeCode(h);
+        if(!code){ msg.textContent = '邀请码没准备好，再试一次。'; return; }
+        const up = await fetch(SB_URL + '/rest/v1/invites?code=eq.' + encodeURIComponent(code) + '&used_by=is.null', { method: 'PATCH', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ used_by: email, used_at: new Date().toISOString() }) });
+        const upd = up.ok ? await up.json() : [];
+        if(!upd.length){ msg.textContent = '这个码刚被用掉了，再点一次通过。'; return; }
+        await fetch(SB_URL + '/rest/v1/invite_requests?id=eq.' + id, { method: 'PATCH', headers: h, body: JSON.stringify({ status: 'approved', code: code, decided_at: new Date().toISOString() }) });
+        msg.className = 'gate-msg ok'; msg.textContent = '已通过：' + email + ' 下次打开博客会自动进入。';
+      }
+      loadAdminPanel();
+    }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
+    finally{ btn.disabled = false; }
+  }
+  async function doGenCode(){
+    const s = getSess(); if(!s) return; const h = restHead(s);
+    const msg = $('adminMsg'); msg.className = 'gate-msg';
+    const btn = $('adminGen'); btn.disabled = true;
+    try{
+      const code = await genCode(h);
+      if(code){ msg.className = 'gate-msg ok'; msg.textContent = '新邀请码 ' + code + ' 生成好了，就在上面的列表里。'; loadAdminCodes(); }
+      else msg.textContent = '没生成成功，再试一次。';
+    }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
+    finally{ btn.disabled = false; }
   }
   let recoverySess = null;
   async function doForgot(){
@@ -2013,6 +2181,7 @@
     else { sbEl.hidden = true; }
     $('setName').value = myName();
     const msg = $('setMsg'); msg.textContent = ''; msg.className = 'gate-msg';
+    loadAdminPanel();
     $('setModal').hidden = false;
     setTimeout(() => $('setName').focus(), 60);
   }
@@ -2052,6 +2221,10 @@
   $('gateVerifyGo').addEventListener('click', doVerify);
   $('gateResend').addEventListener('click', doResend);
   $('gateVerifyBack').addEventListener('click', () => { setMode('login'); showAuth(); });
+  $('gateToApply').addEventListener('click', showApply);
+  $('gateApplyGo').addEventListener('click', doApply);
+  $('gateApplyBack').addEventListener('click', showInvite);
+  $('adminGen').addEventListener('click', doGenCode);
   $('gateSwap').addEventListener('click', doLogout);
   outBtn.addEventListener('click', doLogout);
   $('setBtn').addEventListener('click', openSettings);
@@ -2080,7 +2253,7 @@
       }
       const u = await ensureUser();
       if(!u){ showAuth(); return; }
-      if(u.user_metadata && u.user_metadata.invited) unlock(); else showInvite();
+      if(u.user_metadata && u.user_metadata.invited) unlock(); else if(await checkGrant()) unlock(); else showInvite();
     }catch(e){ showAuth(); }
   })();
 })();
