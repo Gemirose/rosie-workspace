@@ -628,7 +628,10 @@
   .roomGingham{flex:0 0 auto;}
   .roomScroll{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; background:var(--bg);}
   .roomScroll .chatBody{height:auto; overflow:visible; max-width:780px; margin:0 auto; padding:14px 14px 12px; gap:4px; background:transparent;}
-  .msgRow.me{align-self:flex-end; flex-direction:row;}
+  .msgRow.me{align-self:flex-end; flex-direction:row; max-width:97%;}
+  .msgRow.me .msgMeta{flex-direction:row-reverse;}
+  .roomScroll .msgMeta > *{flex:none;}
+  .rowActs button{white-space:nowrap;}
   .msgRow.me .quoteBox{border-left:none; border-right:3px solid rgba(255,255,255,.7);}
   .roomScroll .msgMeta{flex-wrap:nowrap;}
   .msgRow.artist, .msgRow.fan{align-self:flex-start;}
