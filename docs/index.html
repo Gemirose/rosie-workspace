@@ -2853,5 +2853,14 @@
   })();
 })();
 </script>
+<script>
+// 禁用页面缩放：双指捏合、双击放大、桌面 Ctrl+滚轮/加减号，一律拦下（滚动不受影响）
+(function(){
+  ['gesturestart','gesturechange','gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+  document.addEventListener('touchstart', e => { if(e.touches.length > 1) e.preventDefault(); }, {passive:false});
+  document.addEventListener('wheel', e => { if(e.ctrlKey) e.preventDefault(); }, {passive:false});
+  document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && ['+','-','=','0'].includes(e.key)) e.preventDefault(); });
+})();
+</script>
 </body>
 </html>
