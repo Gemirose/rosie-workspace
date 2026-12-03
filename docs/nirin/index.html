@@ -635,6 +635,9 @@
   .rowActs button{white-space:nowrap;}
   .msgRow.me .quoteBox{border-left:none; border-right:3px solid rgba(255,255,255,.7);}
   .roomScroll .msgMeta{flex-wrap:nowrap;}
+  .photoBtn{flex:none; align-self:stretch; display:flex; align-items:center; justify-content:center; width:44px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--accent); font-size:20px; line-height:1; cursor:pointer;}
+  .msgImg{display:block; max-width:230px; width:100%; border-radius:10px;}
+  .msgBubble .msgImg + .msgTxt{display:block; margin-top:5px;}
   .msgRow.artist, .msgRow.fan{align-self:flex-start;}
   .composer{flex:0 0 auto; background:var(--surface); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom, 0px);}
   .roomBar{border-top:none; padding:10px 12px 6px;}
@@ -681,9 +684,11 @@
     <div class="quoteBar" id="quoteBar" hidden><span class="quoteBarTxt" id="quoteBarTxt"></span><button type="button" class="quoteCancel" onclick="clearQuote()">×</button></div>
     <div class="chatBar roomBar">
       <button type="button" id="atAllBtn" class="atAllBtn" hidden onclick="insertAtAll()">@所有人</button>
+      <button type="button" id="photoBtn" class="photoBtn" hidden onclick="document.getElementById('photoFile').click()" aria-label="发照片">＋</button>
       <textarea id="chatInput" maxlength="300" rows="1" placeholder="发消息…" aria-label="聊天内容"></textarea>
       <button class="btn" id="chatSend" onclick="sendChat()">发送</button>
     </div>
+    <input type="file" id="photoFile" accept="image/*" hidden>
     <p id="chatHint" role="status"></p>
   </div>
 </div>
@@ -840,7 +845,7 @@
     const t = chatTime(r.created_at);
     if(r.recalled) return '';
     if(r.fan_deleted && isMine(r) && !r.is_artist) return '<div class="recallNote">你删除了这条消息</div>';
-    const body = quoteHTML(r) + '<span class="msgTxt">' + esc(dispText(r)) + '</span>';
+    const body = quoteHTML(r) + (r.img ? '<img class="msgImg" src="' + esc(r.img) + '" alt="" loading="lazy">' : '') + (r.text ? '<span class="msgTxt">' + esc(dispText(r)) + '</span>' : '');
     if(isMine(r)){
       const nm = r.is_artist ? roomArtistName : myChatName();
       let ava;
@@ -861,7 +866,7 @@
       const res = await fetch(SB_URL + '/rest/v1/bubble?room=eq.' + encodeURIComponent(chatRoom) + '&select=*&order=created_at.asc&limit=300', { headers: chatHead() });
       if(!res.ok) return;
       const rows = await res.json();
-      const key = rows.map(r => r.id + (r.recalled ? 'R' : '') + (r.fan_deleted ? 'D' : '') + String(r.text || '').length).join(',');
+      const key = rows.map(r => r.id + (r.recalled ? 'R' : '') + (r.fan_deleted ? 'D' : '') + (r.img ? 'I' : '') + String(r.text || '').length).join(',');
       if(!force && key === lastChatKey) return;
       const keep = nearBottom();
       lastChatKey = key; chatById = {};
@@ -923,6 +928,42 @@
     }catch(e){ hint.textContent = '没发出去，网络不太顺，再试一次。'; lastChatSend = 0; }
     sending = false;
   }
+  let sendingPhoto = false;
+  async function sendPhoto(file){
+    if(sendingPhoto) return;
+    const hint = document.getElementById('chatHint');
+    if(!file.type || file.type.indexOf('image/') !== 0){ hint.textContent = '这个不是图片呀。'; return; }
+    const now = Date.now();
+    if(now - lastChatSend < 5000){ hint.textContent = '慢一点，5 秒发一条就好。'; return; }
+    sendingPhoto = true; lastChatSend = now;
+    hint.textContent = '照片发送中…';
+    try{
+      const url0 = URL.createObjectURL(file);
+      const im = new Image();
+      await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url0; });
+      const scale = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight));
+      const w = Math.max(1, Math.round(im.naturalWidth * scale)), hh = Math.max(1, Math.round(im.naturalHeight * scale));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+      cv.getContext('2d').drawImage(im, 0, 0, w, hh);
+      URL.revokeObjectURL(url0);
+      const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.82));
+      if(!blob) throw new Error('img');
+      const path = chatRoom + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+      const up = await fetch(SB_URL + '/storage/v1/object/chat-photos/' + path, { method: 'POST', headers: Object.assign({}, chatHead(), { 'Content-Type': 'image/jpeg' }), body: blob });
+      if(!up.ok) throw new Error('upload');
+      const url = SB_URL + '/storage/v1/object/public/chat-photos/' + path;
+      const inp = document.getElementById('chatInput');
+      const caption = inp.value.trim();
+      if(caption && sensHit(caption)){ document.getElementById('sensModal').hidden = false; hint.textContent = ''; sendingPhoto = false; return; }
+      const payload = { email: myEmail, name: roomArtistName, text: caption, is_artist: true, room: chatRoom, badge: null, level: window.__myLevel || null, img: url };
+      if(pendingQuote){ payload.quote_id = pendingQuote.id; payload.quote_text = pendingQuote.text; payload.quote_name = pendingQuote.name; payload.quote_email = pendingQuote.email; }
+      const res = await fetch(SB_URL + '/rest/v1/bubble', { method: 'POST', headers: Object.assign({}, chatHead(), { Prefer: 'return=minimal' }), body: JSON.stringify(payload) });
+      if(!res.ok) throw new Error('send');
+      inp.value = ''; inp.style.height = 'auto'; clearQuote(); hint.textContent = '';
+      loadChat(true);
+    }catch(e){ hint.textContent = '照片没发出去，再试一次。'; lastChatSend = 0; }
+    sendingPhoto = false;
+  }
   document.getElementById('chatInput').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendChat(); } });
   document.getElementById('chatInput').addEventListener('input', e => { const ta = e.target; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 112) + 'px'; });
   // 截图提醒（桌面端 PrintScreen 可感知；手机端靠全站的禁复制/禁长按与本提醒威慑）
@@ -962,8 +1003,10 @@
     document.getElementById('roomApp').style.display = 'flex';
     if(isRoomArtist){
       document.getElementById('atAllBtn').hidden = false;
+      document.getElementById('photoBtn').hidden = false;
       document.getElementById('chatInput').setAttribute('placeholder', '以 ' + roomArtistName + ' 的身份发消息…');
     }
+    document.getElementById('photoFile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if(f) sendPhoto(f); });
     window.__chatOK = true;
     if(typeof loadBadges === 'function') loadBadges();
     loadMyLevel();
