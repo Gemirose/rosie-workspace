@@ -52,8 +52,19 @@
   @media (max-width:640px){.wrap{padding:0 24px 40px;}}
   @media (max-width:360px){.wrap{padding:0 16px 32px;}}
   /* 刊头 */
-  .masthead{display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap;
-    padding:28px 0 16px; border-bottom:1px solid var(--border);}
+  .masthead{position:fixed; top:0; left:0; right:0; z-index:70;
+    background:rgba(203,228,246,.52);
+    -webkit-backdrop-filter:blur(16px) saturate(1.55); backdrop-filter:blur(16px) saturate(1.55);
+    border-bottom:1px solid rgba(127,168,201,.35);
+    box-shadow:0 8px 28px rgba(82,127,163,.12);}
+  html[data-theme="dark"] .masthead{background:rgba(22,34,48,.55); border-bottom-color:rgba(169,200,228,.16); box-shadow:0 8px 28px rgba(0,0,0,.28);}
+  .mastIn{max-width:1120px; margin:0 auto; padding:12px 40px; display:flex; justify-content:space-between; align-items:center; gap:10px 16px; flex-wrap:wrap;}
+  @media (max-width:1024px){.mastIn{padding:12px 32px;}}
+  @media (max-width:640px){.mastIn{padding:10px 24px;} .mastSub{display:none;}}
+  @media (max-width:360px){.mastIn{padding:10px 16px;}}
+  .wrap{padding-top:96px;}
+  @media (max-width:640px){.wrap{padding-top:78px;}}
+  section[id]{scroll-margin-top:104px;}
   .wordmark{font-family:var(--serif); font-size:24px; font-weight:600; letter-spacing:.14em; color:var(--text); line-height:1.2;}
   .mastSub{font-size:12px; color:var(--muted); margin-top:4px;}
   .masthead .links{display:flex; align-items:center; flex-wrap:wrap;}
@@ -594,15 +605,17 @@
 <div class="wrap">
 
   <div class="masthead">
-    <div>
-      <div class="wordmark">ROSIE</div>
-      <div class="mastSub">The Little Chipmunk Diary · 花栗鼠手账</div>
-    </div>
-    <div class="links">
-      <a href="#goal">目标</a><a href="#projects">项目</a><a href="#play">游戏</a><a href="#notes">手记</a><a href="#guest">留言</a>
-      <button id="themeBtn" onclick="toggleTheme()">夜里模式</button>
-      <button type="button" id="setBtn" hidden>设置</button>
-      <button type="button" id="gateOut" hidden>退出登录</button>
+    <div class="mastIn">
+      <div>
+        <div class="wordmark">ROSIE</div>
+        <div class="mastSub">The Little Chipmunk Diary · 花栗鼠手账</div>
+      </div>
+      <div class="links">
+        <a href="#goal">目标</a><a href="#projects">项目</a><a href="#play">游戏</a><a href="#notes">手记</a><a href="#guest">留言</a>
+        <button id="themeBtn" onclick="toggleTheme()">夜里模式</button>
+        <button type="button" id="setBtn" hidden>设置</button>
+        <button type="button" id="gateOut" hidden>退出登录</button>
+      </div>
     </div>
   </div>
   <div class="gingham" aria-hidden="true"></div>
