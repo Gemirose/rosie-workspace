@@ -627,6 +627,8 @@
   .roomScroll{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; background:var(--bg);}
   .roomScroll .chatBody{height:auto; overflow:visible; max-width:780px; margin:0 auto; padding:14px 14px 12px; gap:4px; background:transparent;}
   .msgRow.me{align-self:flex-end; flex-direction:row;}
+  .msgRow.me .msgMeta{flex-direction:row-reverse;}
+  .msgRow.me .quoteBox{border-left:none; border-right:3px solid rgba(255,255,255,.7);}
   .msgRow.artist, .msgRow.fan{align-self:flex-start;}
   .composer{flex:0 0 auto; background:var(--surface); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom, 0px);}
   .roomBar{border-top:none; padding:10px 12px 6px;}
