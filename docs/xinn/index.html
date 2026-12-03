@@ -592,6 +592,7 @@
   .roomCard *{text-decoration:none !important;}
   .roomCard:active{transform:scale(.985);}
   .roomCardAva{width:52px; height:52px; border-radius:50%; object-fit:cover; flex:none;}
+  .roomCardAvaTxt{display:flex; align-items:center; justify-content:center; font-weight:700; color:#22303C; font-size:22px;}
   .roomCardMeta{display:flex; flex-direction:column; gap:2px; min-width:0; flex:1;}
   .roomCardName{font-weight:700; font-size:16px; display:flex; align-items:center; gap:7px;}
   .roomCardSub{font-size:12.5px; color:var(--muted);}
@@ -792,6 +793,7 @@
   // ===== ORCHAT 基础版：只有文字聊天（无照片/引用/@所有人/撤回） =====
   const chatRoom = 'xinn';
   const roomArtistName = 'xinn';
+  const roomArtistAva = '';
   let myEmail = '', isRoomArtist = false, isAdminViewer = false;
   let lastChatKey = '', sending = false, lastChatSend = 0;
   function chatSess(){ try{ return JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null'); }catch(e){ return null; } }
@@ -800,6 +802,7 @@
   function chatTime(iso){ const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function isMine(r){ return !!myEmail && (r.email || '') === myEmail; }
   function avaTxt(nm){ let h = 0; const ns = nm || '访'; for(let i = 0; i < ns.length; i++) h = (h * 31 + ns.charCodeAt(i)) % 360; return '<span class="msgAva msgAvaTxt" style="background:hsl(' + h + ',45%,70%); color:#22303C;">' + esc(ns.slice(0, 1).toUpperCase()) + '</span>'; }
+  function avaArtist(){ if(roomArtistAva) return '<img class="msgAva" src="' + roomArtistAva + '" alt="">'; return avaTxt(roomArtistName); }
   function dispText(r){ let t = r.text || ''; if(r.is_artist && !isRoomArtist && !isAdminViewer && t.indexOf('@所有人') >= 0) t = t.split('@所有人').join(myChatName()); return t; }
   function chatRowHTML(r){
     const t = chatTime(r.created_at);
@@ -808,10 +811,10 @@
     const body = '<span class="msgTxt">' + esc(dispText(r)) + '</span>';
     if(isMine(r)){
       const nm = r.is_artist ? roomArtistName : myChatName();
-      return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta"><b>' + esc(nm) + '</b><span>' + t + '</span></span><span class="msgBubble">' + body + '</span></div>' + avaTxt(nm) + '</div>';
+      return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta"><b>' + esc(nm) + '</b><span>' + t + '</span></span><span class="msgBubble">' + body + '</span></div>' + (r.is_artist ? avaArtist() : avaTxt(nm)) + '</div>';
     }
     if(r.is_artist){
-      return '<div class="msgRow artist">' + avaTxt(roomArtistName) + '<div class="msgCol"><span class="msgMeta"><b>' + esc(roomArtistName) + '</b><span class="artistChip">artist</span><span>' + t + '</span></span><span class="msgBubble">' + body + '</span></div></div>';
+      return '<div class="msgRow artist">' + avaArtist() + '<div class="msgCol"><span class="msgMeta"><b>' + esc(roomArtistName) + '</b><span class="artistChip">artist</span><span>' + t + '</span></span><span class="msgBubble">' + body + '</span></div></div>';
     }
     const delTag = r.fan_deleted ? '<span class="delTag">粉丝已删除</span>' : '';
     return '<div class="msgRow fan"><span class="msgAva msgAvaTxt">粉</span><div class="msgCol"><span class="msgMeta"><b>粉丝</b><span>' + t + '</span>' + delTag + '</span><span class="msgBubble">' + body + '</span></div></div>';
