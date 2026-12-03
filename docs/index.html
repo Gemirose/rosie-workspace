@@ -402,7 +402,30 @@
   #gateOut, #setBtn{cursor:pointer; border:1px solid var(--control-border); background:transparent; color:var(--text); font:inherit; font-size:13px; border-radius:999px; padding:6px 12px; margin-left:14px;}
   #gateOut:hover, #setBtn:hover{background:var(--surface-alt);}
   #gateOut[hidden], #setBtn[hidden]{display:none;}
-  .setCard{text-align:left;}
+  .setCard{text-align:left; max-width:440px; max-height:calc(100dvh - 44px); overflow-y:auto; padding:24px 26px 20px; border-radius:18px;}
+  .setHead{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+  .setCloseBtn{flex:none; width:32px; height:32px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--muted); font-size:16px; line-height:1; cursor:pointer;}
+  .setCloseBtn:hover{color:var(--text); background:var(--surface-alt);}
+  .setAcct{background:var(--surface-alt); border:1px solid var(--border); border-radius:12px; padding:10px 14px; margin-bottom:18px;}
+  .setAcct .setMail{margin:0;}
+  .setAcct .setBadge{margin:4px 0 0;}
+  .setSaveBtn{width:auto; padding:10px 26px;}
+  .setSec{display:flex; align-items:center; gap:10px; margin:26px 0 14px; font-size:13px; font-weight:700; letter-spacing:.14em; color:var(--text);}
+  .setSec::after{content:""; flex:1; height:1px; background:var(--border);}
+  .setSecLab{font-size:12px; font-weight:600; letter-spacing:.1em; color:var(--muted); margin:14px 0 8px;}
+  .setEmpty{font-size:13px; color:var(--muted); line-height:1.7; margin-bottom:6px;}
+  .reqRow{display:flex; align-items:center; gap:8px; background:var(--surface-alt); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:8px;}
+  .reqInfo{flex:1; min-width:0;}
+  .reqName{font-size:14px; font-weight:600;}
+  .reqMail{font-size:12px; color:var(--muted); word-break:break-all;}
+  .miniBtn{flex:none; border-radius:999px; padding:6px 14px; font-size:13px; cursor:pointer; border:1px solid var(--control-border); background:var(--surface); color:var(--text);}
+  .miniBtn.primary{background:var(--accent-btn); border-color:var(--accent-btn); color:#fff;}
+  .miniBtn.primary:hover{background:var(--accent-btn-hover);}
+  .codeRow{display:flex; align-items:center; gap:10px; padding:8px 2px; border-bottom:1px solid var(--border);}
+  .codeTxt{flex:1; font-size:16px; letter-spacing:.14em; font-weight:700;}
+  .codeBatch{font-size:12px; color:var(--muted);}
+  .genBtn{width:100%; margin-top:14px; padding:11px; border-radius:12px; border:1.5px dashed var(--control-border); background:none; color:var(--accent-soft-text); font-size:14px; font-weight:600; cursor:pointer;}
+  .genBtn:hover{background:var(--surface-alt);}
   .setMail{font-size:13px; color:var(--muted); margin-bottom:16px; word-break:break-all;}
   .setBadge{font-size:13px; color:var(--muted); margin:-6px 0 16px;}
   .badgeChip{display:inline-block; font-size:10.5px; letter-spacing:.05em; line-height:1.5; padding:1px 7px; border-radius:4px; border:1px solid var(--control-border); color:var(--muted); background:var(--surface-alt); margin-right:7px; vertical-align:1px; white-space:nowrap;}
@@ -491,20 +514,24 @@
 </div>
 <div id="setModal" class="sensModal" hidden>
   <div class="sensCard setCard" role="dialog" aria-modal="true">
-    <div class="sensTitle">设置</div>
-    <p class="setMail" id="setMail"></p>
-    <p class="setBadge" id="setBadge" hidden></p>
+    <div class="setHead">
+      <div class="sensTitle">设置</div>
+      <button type="button" id="setClose" class="setCloseBtn" aria-label="关闭">×</button>
+    </div>
+    <div class="setAcct">
+      <p class="setMail" id="setMail"></p>
+      <p class="setBadge" id="setBadge" hidden></p>
+    </div>
     <label class="gate-lab">我的名字（留言时会显示这个名字）<input id="setName" type="text" maxlength="12" placeholder="比如：小明"></label>
-    <button type="button" id="setSave" class="gate-btn">保存</button>
+    <button type="button" id="setSave" class="gate-btn setSaveBtn">保存</button>
     <p class="gate-msg" id="setMsg" role="status"></p>
-    <button type="button" id="setClose" class="gate-link">关闭</button>
     <div id="adminPanel" hidden>
-      <div class="sensTitle" style="margin-top:24px">邀请管理（管理员）</div>
-      <div class="gate-lab" style="margin-bottom:4px">待处理申请</div>
-      <div id="adminReqs"><p class="gate-sub" style="font-size:13px; margin-bottom:8px">加载中…</p></div>
-      <div class="gate-lab" style="margin:16px 0 4px">还没用出去的邀请码</div>
+      <div class="setSec"><span>邀请管理 · 管理员</span></div>
+      <div class="setSecLab">待处理申请</div>
+      <div id="adminReqs"><p class="setEmpty">加载中…</p></div>
+      <div class="setSecLab">还没用出去的邀请码</div>
       <div id="adminCodes"></div>
-      <button type="button" id="adminGen" class="gate-link">＋ 生成一个新邀请码</button>
+      <button type="button" id="adminGen" class="genBtn">＋ 生成一个新邀请码</button>
       <p class="gate-msg" id="adminMsg" role="status"></p>
     </div>
   </div>
@@ -2055,10 +2082,10 @@
       const q = await fetch(SB_URL + '/rest/v1/invite_requests?status=eq.pending&select=id,email,name,created_at&order=created_at.asc', { headers: h });
       const rows = q.ok ? await q.json() : [];
       const box = $('adminReqs');
-      if(!rows.length){ box.innerHTML = '<p class="gate-sub" style="font-size:13px; margin-bottom:8px">暂时没有待处理的申请。</p>'; }
-      else box.innerHTML = rows.map(rw => '<div style="display:flex; align-items:center; gap:6px; padding:7px 0; border-bottom:1px solid var(--border)"><div style="flex:1; min-width:0"><div style="font-size:14px">' + escH(rw.name || '（没名字）') + '</div><div style="font-size:12px; color:var(--muted); word-break:break-all">' + escH(rw.email) + '</div></div><button type="button" class="gate-link" data-act="ok" data-id="' + rw.id + '">通过</button><button type="button" class="gate-link" data-act="no" data-id="' + rw.id + '">拒绝</button></div>').join('');
+      if(!rows.length){ box.innerHTML = '<p class="setEmpty">暂时没有待处理的申请。</p>'; }
+      else box.innerHTML = rows.map(rw => '<div class="reqRow"><div class="reqInfo"><div class="reqName">' + escH(rw.name || '（没名字）') + '</div><div class="reqMail">' + escH(rw.email) + '</div></div><button type="button" class="miniBtn primary" data-act="ok" data-id="' + rw.id + '">通过</button><button type="button" class="miniBtn" data-act="no" data-id="' + rw.id + '">拒绝</button></div>').join('');
       box.querySelectorAll('button[data-act]').forEach(b => b.addEventListener('click', () => decideRequest(b)));
-    }catch(e){ $('adminReqs').innerHTML = '<p class="gate-sub" style="font-size:13px; margin-bottom:8px">加载失败，关掉设置再打开试试。</p>'; }
+    }catch(e){ $('adminReqs').innerHTML = '<p class="setEmpty">加载失败，关掉设置再打开试试。</p>'; }
     loadAdminCodes();
   }
   async function loadAdminCodes(){
@@ -2067,8 +2094,8 @@
       const q = await fetch(SB_URL + '/rest/v1/invites?used_by=is.null&select=code,batch&order=batch.asc,code.asc', { headers: h });
       const rows = q.ok ? await q.json() : [];
       const box = $('adminCodes');
-      if(!rows.length){ box.innerHTML = '<p class="gate-sub" style="font-size:13px; margin-bottom:8px">没有存货了，点下面生成新的。</p>'; return; }
-      box.innerHTML = rows.map(rw => '<div style="display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--border)"><span style="flex:1; font-size:15px; letter-spacing:.12em; font-weight:600">' + escH(rw.code) + '</span><span style="font-size:12px; color:var(--muted)">第 ' + (rw.batch || 1) + ' 批</span><button type="button" class="gate-link" data-copy="' + escH(rw.code) + '">复制</button></div>').join('');
+      if(!rows.length){ box.innerHTML = '<p class="setEmpty">没有存货了，点下面生成新的。</p>'; return; }
+      box.innerHTML = rows.map(rw => '<div class="codeRow"><span class="codeTxt">' + escH(rw.code) + '</span><span class="codeBatch">第 ' + (rw.batch || 1) + ' 批</span><button type="button" class="miniBtn" data-copy="' + escH(rw.code) + '">复制</button></div>').join('');
       box.querySelectorAll('button[data-copy]').forEach(b => b.addEventListener('click', async () => {
         const t = b.getAttribute('data-copy');
         try{ await navigator.clipboard.writeText(t); b.textContent = '已复制'; setTimeout(() => { b.textContent = '复制'; }, 1500); }
