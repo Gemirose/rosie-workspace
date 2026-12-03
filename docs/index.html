@@ -410,8 +410,8 @@
   @media (max-width:640px){:root{--navh:78px;}}
   html, body{height:100%;}
   body{overflow:hidden;}
-  .masthead{height:calc(var(--navh) + env(safe-area-inset-top, 0px));}
-  .mastIn{height:100%; align-content:center;}
+  .masthead{height:calc(var(--navh) + env(safe-area-inset-top, 0px)); box-sizing:border-box; display:flex; align-items:center;}
+  .mastIn{height:auto;}
   .wrap{position:fixed; left:0; right:0; bottom:0; top:calc(var(--navh) + env(safe-area-inset-top, 0px)); overflow-y:auto; overflow-x:hidden; overscroll-behavior:none; padding:14px 40px 48px;}
   @media (max-width:1024px){.wrap{padding:14px 32px 48px;}}
   @media (max-width:640px){.wrap{padding:12px 24px 40px;}}
