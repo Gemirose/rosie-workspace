@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#c9e2f5">
+<meta name="description" content="ORCHAT · NIRIN 的泡泡聊天室">
+<title>ORCHAT · NIRIN 的房间</title>
+<link rel="icon" type="image/webp" href="../avatar-bighead.webp">
+<script>if(localStorage.getItem('rosie_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');</script>
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#F8F5F0; --surface:#FFFDF9; --surface-alt:#ECE9E2;
+    --text:#303438; --muted:#626D75;
+    --brand:#527FA3; --accent:#456E90; --accent-hover:#355A79;
+    --accent-soft:#E4EEF5; --accent-soft-text:#3E6488;
+    --on-accent:#FFFFFF; --gold:#806044; --danger:#A43E3E;
+    --border:#D9DFE2; --control-border:#87939C;
+    --shadow-dialog:0 16px 48px rgba(30,42,54,.12);
+    --slip-bg:#FAF3DF; --slip-border:#E7D193; --slip-text:#6E5212;
+    --serif:Georgia,"Songti SC","Noto Serif SC","STSong",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+    --ease:cubic-bezier(.22,1,.36,1);
+    --t:180ms cubic-bezier(.2,.7,.3,1);
+  }
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#1E242B; --surface:#262E37; --surface-alt:#2D3641;
+    --text:#E9EEF3; --muted:#A9B6C2;
+    --brand:#A9C8E4; --accent:#A9C8E4; --accent-hover:#C2D9EF;
+    --accent-soft:#2C3A48; --accent-soft-text:#A9C8E4;
+    --on-accent:#1E2A36; --gold:#C3A47A; --danger:#F0A3A3;
+    --border:#39434E; --control-border:#6E7E8D;
+    --shadow-dialog:0 16px 48px rgba(0,0,0,.4);
+    --slip-bg:#2C2618; --slip-border:#5C4E2A; --slip-text:#E8D9A8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  html,body{overflow-x:clip;}
+  body{background:var(--bg); color:var(--text); font-family:var(--sans); font-size:16px; line-height:1.75;
+    -webkit-font-smoothing:antialiased; min-height:100vh; transition:background .4s,color .4s;}
+  body::after{content:""; position:fixed; inset:0; z-index:60; pointer-events:none; opacity:.022;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");}
+  html[data-theme="dark"] body::after{opacity:0;}
+  ::selection{background:var(--accent-soft); color:var(--accent-soft-text);}
+  .muted{color:var(--muted);}
+  .small{font-size:14px; line-height:1.7;}
+  .gate-btn{width:100%; font:inherit; font-size:15px; font-weight:600; color:var(--on-accent); background:var(--accent); border:none; border-radius:10px; padding:12px; cursor:pointer; margin-top:4px;}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px;
+  .badgeChip{display:inline-block; font-size:10.5px; letter-spacing:.05em; line-height:1.5; padding:1px 7px; border-radius:4px; border:1px solid var(--control-border); color:var(--muted); background:var(--surface-alt); margin-right:7px; vertical-align:1px; white-space:nowrap;}
+  .badgeChip.bluesilver{background:linear-gradient(135deg,#EAF4FC 0%,#B9D6EE 30%,#EDF1F5 52%,#9CC3E5 76%,#DCEBF7 100%); border-color:#7FA8C9; color:#274B66; font-weight:700; box-shadow:0 1px 4px rgba(111,156,196,.45), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(90,130,165,.35); text-shadow:0 1px 0 rgba(255,255,255,.65);}
+  .badgeChip.silver{background:linear-gradient(135deg,#F5F7FA 0%,#D9DFE6 42%,#ACB7C1 78%,#C9D2DA 100%); border-color:#8D99A4; color:#39434C; font-weight:700; box-shadow:0 1px 4px rgba(110,125,138,.4), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(96,110,122,.35); text-shadow:0 1px 0 rgba(255,255,255,.65);}
+  .badgeChip.wine{background:linear-gradient(135deg,#B23A48 0%,#8E2434 42%,#5F1220 78%,#7C1D2D 100%); border-color:#4A0C18; color:#FBEEDC; font-weight:700; box-shadow:0 1px 4px rgba(94,18,32,.5), inset 0 1px 0 rgba(255,214,190,.45), inset 0 -1px 0 rgba(40,4,10,.5); text-shadow:0 1px 1px rgba(40,4,10,.55);}
+  .badgeChip.mint{background:linear-gradient(135deg,#D9F9E8 0%,#9DEDC4 42%,#4CC38A 78%,#74DBAC 100%); border-color:#2E9E6B; color:#0B4630; font-weight:700; box-shadow:0 1px 4px rgba(46,158,107,.45), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(20,110,70,.35); text-shadow:0 1px 0 rgba(235,255,245,.6);}
+  .badgeChip.pink{background:linear-gradient(135deg,#FDECEF 0%,#FBD3DC 42%,#F49FBC 78%,#FBC8D6 100%); border-color:#E58CA6; color:#6E2440; font-weight:700; box-shadow:0 1px 4px rgba(229,140,166,.45), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(180,90,120,.35); text-shadow:0 1px 0 rgba(255,240,244,.7);}
+  .lvlChip{display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.06em; line-height:1.5; padding:1px 7px; border-radius:4px; border:1px solid #8D99A4; margin-right:7px; vertical-align:1px; white-space:nowrap; background:linear-gradient(135deg,#F5F7FA 0%,#D9DFE6 42%,#ACB7C1 78%,#C9D2DA 100%); color:#39434C; box-shadow:0 1px 3px rgba(110,125,138,.35), inset 0 1px 0 rgba(255,255,255,.85);}
+  .lvlChip.t2{background:linear-gradient(135deg,#FFF3B0 0%,#FFE066 42%,#FFC93C 78%,#FFDF6B 100%); border-color:#D9A404; color:#5C4300; box-shadow:0 1px 3px rgba(217,164,4,.4), inset 0 1px 0 rgba(255,255,255,.8);}
+  .lvlChip.t3{background:linear-gradient(135deg,#B23A48 0%,#8E2434 42%,#5F1220 78%,#7C1D2D 100%); border-color:#4A0C18; color:#FBEEDC; box-shadow:0 1px 3px rgba(94,18,32,.5), inset 0 1px 0 rgba(255,214,190,.45);}
+  .lvlChip.t4{background:linear-gradient(135deg,#FBF3D5 0%,#F3E3AC 42%,#E4C566 78%,#EFDB9A 100%); border-color:#B9973F; color:#5A4712; box-shadow:0 1px 3px rgba(185,151,63,.4), inset 0 1px 0 rgba(255,255,255,.85);}
+  .lvlChip.t5{background:linear-gradient(135deg,#4A4A52 0%,#232329 42%,#060607 78%,#1B1B20 100%); border-color:#000; color:#E8E4D8; box-shadow:0 1px 4px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.22);}
+  .lvlChip.t6{background:linear-gradient(135deg,#EAF4FC 0%,#BCD9F2 42%,#8FBBE8 78%,#C4DFF7 100%); border-color:#6FA3CF; color:#1F4468; box-shadow:0 1px 3px rgba(111,163,207,.45), inset 0 1px 0 rgba(255,255,255,.85);}
+  .lvlChip.t7{background:linear-gradient(135deg,#9CC3E5 0%,#2B2B33 34%,#0C0D12 55%,#7FA8C9 82%,#3A3F4A 100%); border-color:#101018; color:#EAF4FC; box-shadow:0 1px 5px rgba(10,14,24,.6), inset 0 1px 0 rgba(255,255,255,.35);}
+  .lvlChip.big{font-size:13px; padding:3px 12px; border-radius:6px;}
+  .sensModal{position:fixed; inset:0; z-index:1500; background:rgba(20,28,36,.45); display:flex; align-items:center; justify-content:center; padding:22px;}
+  #sensModal{z-index:1600;}
+  .sensModal[hidden]{display:none;}
+  .sensCard{width:100%; max-width:340px; background:var(--surface); border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow-dialog); padding:26px 24px 22px; text-align:center;}
+  .sensTitle{font-family:var(--serif); font-size:19px; font-weight:600; color:var(--text); margin-bottom:8px;}
+  .sensText{font-size:14px; color:var(--muted); line-height:1.7; margin-bottom:18px;}
+  /* ===== ORCHAT 泡泡聊天室 ===== */
+  .chatCard{background:var(--surface); border:1px solid var(--border); border-radius:22px; box-shadow:var(--shadow-dialog); overflow:hidden;}
+  .chatRooms{display:flex; gap:8px; flex-wrap:wrap; padding:14px 16px 2px;}
+  .roomChip{border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:999px; padding:5px 14px; font-size:13px; cursor:pointer;}
+  .roomChip.on{background:linear-gradient(120deg,#527FA3,#8FB8D8); color:#fff; border-color:transparent; font-weight:600;}
+  .chatAvaTxt{display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#5B8DB8,#456E90); color:#fff; font-weight:700; font-size:19px; font-family:var(--serif);}
+  .chatAvaTxt[hidden]{display:none;}
+  .chatHead{display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--border); background:linear-gradient(120deg, rgba(160,201,235,.35), rgba(160,201,235,.08));}
+  html[data-theme="dark"] .chatHead{background:linear-gradient(120deg, rgba(82,127,163,.35), rgba(82,127,163,.08));}
+  .chatAva{width:44px; height:44px; border-radius:50%; object-fit:cover; border:2px solid rgba(255,255,255,.8); box-shadow:0 2px 8px rgba(82,127,163,.25);}
+  .chatName{font-family:var(--serif); font-size:17px; font-weight:600; color:var(--text); display:flex; align-items:center; gap:8px;}
+  .artistChip{font-size:10.5px; font-weight:700; letter-spacing:.06em; color:#fff; background:linear-gradient(120deg,#527FA3,#8FB8D8); border-radius:999px; padding:2px 8px;}
+  .chatSub{font-size:12px; color:var(--muted); margin-top:1px;}
+  .chatBody{height:430px; overflow-y:auto; padding:16px 16px 10px; display:flex; flex-direction:column; gap:12px; background:var(--bg);}
+  .chatEmpty{color:var(--muted); font-size:13.5px; text-align:center; margin:auto 0;}
+  .msgRow{display:flex; gap:8px; max-width:88%;}
+  .msgRow.me{align-self:flex-end; flex-direction:row-reverse;}
+  .msgRow.artist, .msgRow.fan{align-self:flex-start;}
+  .msgAva{width:32px; height:32px; border-radius:50%; object-fit:cover; flex:none; margin-top:2px;}
+  .msgAvaTxt{display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#5B8DB8,#456E90); color:#fff; font-weight:700; font-size:15px; font-family:var(--serif);}
+  .chatArtistBar{display:flex; gap:8px; align-items:center; padding:10px 16px 0; font-size:13px; color:var(--muted);}
+  .chatArtistBar[hidden]{display:none;}
+  .chatArtistBar input{width:16px; height:16px; accent-color:var(--accent);}
+  .msgCol{display:flex; flex-direction:column; gap:3px; min-width:0;}
+  .msgRow.me .msgCol{align-items:flex-end;}
+  .msgMeta{font-size:11px; color:var(--muted); display:flex; align-items:center; gap:5px; flex-wrap:wrap;}
+  .msgBubble{font-size:14.5px; line-height:1.55; padding:9px 13px; border-radius:16px; word-break:break-word; white-space:pre-wrap;}
+  .msgRow.artist .msgBubble{background:var(--surface); border:1px solid var(--border); border-top-left-radius:6px; color:var(--text); box-shadow:0 2px 10px rgba(82,127,163,.08);}
+  .msgRow.fan .msgBubble{background:var(--surface-muted, rgba(127,168,201,.14)); border-top-left-radius:6px; color:var(--text);}
+  .msgRow.me .msgBubble{background:linear-gradient(135deg,#5B8DB8,#456E90); color:#fff; border-top-right-radius:6px;}
+  .chatBar{display:flex; gap:10px; align-items:flex-end; padding:12px 14px; border-top:1px solid var(--border);}
+  .chatBar textarea{flex:1; resize:none; min-height:42px; max-height:110px; padding:10px 12px; border-radius:12px; border:1px solid var(--control-border); background:var(--surface); color:var(--text); font-size:16px; line-height:1.45;}
+  .chatBar textarea:focus{border-color:var(--accent); outline:none;}
+  #chatHint{font-size:12.5px; color:var(--muted); min-height:18px; padding:0 16px 10px;}
+  @media (max-width:640px){ .chatBody{height:400px;} .msgRow{max-width:92%;} }
+
+  .topbar{position:fixed; top:0; left:0; right:0; z-index:70; padding-top:env(safe-area-inset-top,0px); background:rgba(203,228,246,.55); -webkit-backdrop-filter:blur(16px) saturate(1.55); backdrop-filter:blur(16px) saturate(1.55); border-bottom:1px solid rgba(127,168,201,.35); border-bottom-left-radius:24px; border-bottom-right-radius:24px;}
+  html[data-theme="dark"] .topbar{background:rgba(22,34,48,.6); border-bottom-color:rgba(169,200,228,.16);}
+  .topIn{max-width:860px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; justify-content:space-between;}
+  .topBack{color:var(--accent); text-decoration:none; font-size:14px; font-weight:600;}
+  .topTitle{font-family:var(--serif); font-weight:700; letter-spacing:.14em; font-size:15px;}
+  .pageWrap{max-width:860px; margin:0 auto; padding:92px 20px 48px;}
+  .chatLock{position:fixed; inset:0; z-index:1500; background:rgba(20,28,36,.45); display:flex; align-items:center; justify-content:center; padding:22px;}
+  .chatLock[hidden]{display:none;}
+  .backRooms{margin-top:14px;}
+  .backRooms a{color:var(--accent);}
+
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topIn"><a class="topBack" href="../">← rosie 的小博客</a><span class="topTitle">ORCHAT</span></div></header>
+<main class="pageWrap" id="chatMain">
+  <p class="small muted">这里是 NIRIN 的房间。你发的消息只有 NIRIN 看得到，他发的消息进房的人都看得到。站长本人不定期出没，欢迎来坐坐。</p>
+  <div class="chatCard" style="margin-top:14px;">
+    <div class="chatHead">
+      <img class="chatAva" src="../nirin.webp" alt="">
+      <div>
+        <div class="chatName">NIRIN <span class="artistChip">artist</span></div>
+        <div class="chatSub">ORCHAT · 只属于你和 NIRIN 的对话</div>
+      </div>
+    </div>
+    <div class="chatBody" id="chatBody"><p class="chatEmpty" id="chatEmpty">还没有消息，来打个招呼吧。</p></div>
+    <label class="chatArtistBar" id="chatArtistWrap" hidden><input type="checkbox" id="chatAsArtist"> 以artist <b id="chatArtistName"></b> 的身份发送（所有人可见）</label>
+    <div class="chatBar">
+      <textarea id="chatInput" maxlength="300" rows="2" placeholder="给 NIRIN 发消息…" aria-label="聊天内容"></textarea>
+      <button class="btn" id="chatSend" onclick="sendChat()">发送</button>
+    </div>
+    <p id="chatHint" role="status"></p>
+  </div>
+  <p class="small muted backRooms"><a href="../#orchat">← 回到全部房间</a></p>
+</main>
+<div id="chatLock" class="chatLock" hidden>
+  <div class="sensCard" role="alertdialog" aria-modal="true">
+    <div class="sensTitle">先去小博客登录一下</div>
+    <p class="sensText">聊天室只对登录并通过邀请的朋友开放。先回主页登录，再点房间卡片进来就好。</p>
+    <a class="gate-btn" style="display:block; text-decoration:none; text-align:center;" href="../">去登录</a>
+  </div>
+</div>
+<div id="sensModal" class="sensModal" hidden>
+  <div class="sensCard" role="alertdialog" aria-modal="true">
+    <div class="sensTitle">发布失败</div>
+    <p class="sensText">您发布的内容含有攻击或违禁词，禁止发布。</p>
+    <button type="button" id="sensOk" class="gate-btn">知道了</button>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+  function esc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  const SB_URL = 'https://bbytsiespxrsinhexmtg.supabase.co';
+  const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJieXRzaWVzcHhyc2luaGV4bXRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUxNjAsImV4cCI6MjExMTc3MTE2MH0.hu9PZN3NylPgbNrOwsUpreXHW6MfYFsNu85nICUxwHY';
+  const sbHead = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+  let cloudGuests = null;
+  function lvlTier(l){
+    if(l >= 1000) return 't7'; if(l >= 901) return 't6'; if(l >= 401) return 't5';
+    if(l >= 301) return 't4'; if(l >= 201) return 't3'; if(l >= 101) return 't2'; return 't1';
+  }
+  function lvlChipHTML(l, big){
+    if(!l || l < 1) return '';
+    return '<span class="lvlChip ' + lvlTier(l) + (big ? ' big' : '') + '">V' + l + '</span>';
+  }
+  const SENS = ['傻逼','傻屄','傻子','傻缺','傻叉','傻帽','操你','我操','草你妈','草泥马','你妈逼','妈逼','他妈的','妈的','王八蛋','王八羔子','贱人','贱货','贱逼','婊子','绿茶婊','骚货','骚逼','臭逼','装逼','蠢货','人渣','畜生','狗东西','狗日的','狗娘养','混蛋','龟孙子','脑残','脑瘫','智障','弱智','白痴','滚蛋','去死','死全家','鸡巴','屌丝','奶子','妓女','强奸','色情','黄片','裸聊','裸照','裸体','约炮','嫖娼','援交','一夜情','包夜','大保健','自慰','手淫','口交','肛交','性交','做爱','春药','迷药','听话水','赌博','博彩','赌场','赌钱','赌球','网赌','百家乐','老虎机','六合彩','时时彩','下注','押注','盘口','毒品','冰毒','海洛因','大麻','可卡因','鸦片','罂粟','吸毒','贩毒','摇头丸','麻古','笑气','炸药','炸弹','枪支','雷管','买枪','卖枪','气枪','代开发票','刷单','刷粉','刷赞','高利贷','裸贷','杀猪盘','资金盘','传销','洗钱','跑分','假证','办假证','代考','替考','代写论文','外挂','游戏外挂','加我微信','私聊我','稳赚不赔','无抵押贷款','黑户贷款','出售账号','法轮功','法轮大法','李洪志','台独','港独','疆独','藏独','分裂国家','自杀方法','约死','fuck','shit','bitch','porn','whore','slut','dick','pussy','nigger','faggot','asshole','bastard','penis','vagina','习近平','李强','赵乐际','王沪宁','蔡奇','丁薛祥','李希','李克强','栗战书','汪洋','王岐山','韩正','胡锦涛','温家宝','朱镕基','江泽民','胡耀邦','赵紫阳','邓小平','毛泽东','周恩来','刘少奇','朱德','陈云','李先念','杨尚昆','华国锋','叶剑英','李鹏','乔石','江青','林彪','彭丽媛','王毅','秦刚','李尚福','薄熙来','周永康','令计划','徐才厚','郭伯雄','孙政才','傻x','死猪','贱b','皮皮','你妈死','cnm','shab','sb','串串','妈了个逼','操你妈','干你娘','干您娘','他娘的','妈卖批','龟儿子','狗娘养的','狗养的','狗杂种','野种','不得好死','断子绝孙','老不死','骚蹄子','贱骨头','破鞋','龟头','尼玛','泥马','马勒戈壁','吃屎','狗屁','滚犊子','干你','日你','瘪三','狗逼','傻屌','仙人板板','你妈的','nmsl','wcnm','cnmd','nmb','tmd','mmp','rnm','cunt','twat','wanker','skank','blowjob','handjob','jizz','orgy','incest','婊','二逼','低能','蠢猪','草包','窝囊废','怂包','软蛋','孬种','王八','王八犊子','浑蛋','混账','混球','兔崽子','狗崽子','鳖崽子','贱种','龟孙','他妈个逼','妈个逼','妈了个巴子','死妈','死爹','死娘','全家死','全家火葬场','全家暴毙','脑子进水','脑子有病','疯狗','走狗','狗腿子','败类','狼心狗肺','白眼狼','泼妇','长舌妇','汉奸','卖国贼','慕洋犬','赌狗','弄死你','砍死你','杀了你','撞死你','被车撞死','天打雷劈','死胖子','肥猪','丑八怪','娘炮','色狼','色鬼','色魔','色批','老色批','无赖','a片','三级片','岛国片','卖淫','站街','撸管','轮奸','迷奸','猥亵','乱伦','圣母婊','直男癌','蝈男','破麻','欠干','鸡儿','鸡掰','屌毛','屌你老母','丢你老母','扑街','仆街','冚家铲','顶你个肺','妈的巴子','扯犊子','山炮','虎逼','靠夭','戆大','嬲你','狗日','狗操','操蛋','日了狗','黑鬼','白皮猪','屁话','屁事','吃屁','扯淡','retard','dumbass','jackass','piss','damn','boner','boobs','nigga','wank','bollocks','bugger','tosser','prick','semen','kys','shabi','wocao','mgb','绝后','三八','屎','流氓'];
+  const SENS_ALLOW = ['空前绝后', '三八妇女节'];
+  function sensHit(t){
+    let n = t.toLowerCase().replace(/[\s\p{P}\p{S}_]+/gu, '');
+    for(const a of SENS_ALLOW) n = n.split(a).join('');
+    return SENS.some(w => n.includes(w));
+  }
+  function showSensModal(){
+    const m = document.getElementById('sensModal');
+    m.hidden = false;
+    document.getElementById('sensOk').focus();
+  }
+  document.getElementById('sensOk').addEventListener('click', () => { document.getElementById('sensModal').hidden = true; });
+  document.getElementById('sensModal').addEventListener('click', e => { if(e.target.id === 'sensModal') e.currentTarget.hidden = true; });
+  const ADMIN_EMAILS = ['1403887244@qq.com'];
+  const RESERVED_NAMES = ['串串'];
+  let badgeMap = {};
+  async function loadBadges(){
+    try{
+      let r = await fetch(SB_URL + '/rest/v1/invites?select=code,used_at,batch&used_at=not.is.null&order=used_at.asc', { headers: sbHead });
+      if(!r.ok){ r = await fetch(SB_URL + '/rest/v1/invites?select=code,used_at&used_at=not.is.null&order=used_at.asc', { headers: sbHead }); }
+      if(r.ok){
+        const rows = await r.json();
+        const m = {}; const per = {};
+        rows.forEach(x => {
+          const b = x.batch || 1;
+          per[b] = (per[b] || 0) + 1;
+          m[x.code] = (b - 1) * 5 + per[b];
+        });
+        badgeMap = m;
+      }
+    }catch(e){ /* 离线就先不带牌 */ }
+  }
+  function myBadge(){
+    if(isAdmin()) return 1;
+    try{
+      const s = JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null');
+      const code = s && s.user && s.user.user_metadata && s.user.user_metadata.invite_code;
+      return badgeMap[code] || 0;
+    }catch(e){ return 0; }
+  }
+  let badgeOK = false;
+  function isAdmin(){
+    try{
+      const s = JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null');
+      const em = (s && s.user && s.user.email || '').toLowerCase();
+      return ADMIN_EMAILS.includes(em);
+    }catch(e){ return false; }
+  }
+  function myDisplayName(){
+    try{
+      const s = JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null');
+      const n = s && s.user && s.user.user_metadata && s.user.user_metadata.display_name;
+      return (n || '').trim();
+    }catch(e){ return ''; }
+  }
+  // ===== ORCHAT 泡泡聊天室：粉丝只看到artist的消息和自己的（数据库规则把关），管理员和artist看全场 =====
+  let chatRows = null, chatPosting = false;
+  function chatSess(){ try{ return JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null'); }catch(e){ return null; } }
+  function chatHead(){ const s = chatSess(); const t = s && s.access_token ? s.access_token : SB_KEY; return { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + t }; }
+  function myEmail(){ const s = chatSess(); return (s && s.user && s.user.email || '').toLowerCase(); }
+  function chatTime(iso){ const d = new Date(iso); if(isNaN(d)) return ''; return (d.getMonth() + 1) + '.' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function chatRowHTML(r){
+    const em = myEmail();
+    const t = chatTime(r.created_at);
+    if(r.is_artist){
+      const nm = r.name || 'rosie';
+      const ava = (nm === 'rosie' || r.email === 'artist@rosie.local') ? '<img class="msgAva" src="../avatar-head.webp" alt="">' : (nm === 'NIRIN' || r.email === '1403887244@qq.com') ? '<img class="msgAva" src="../nirin.webp" alt="">' : '<span class="msgAva msgAvaTxt">' + esc(nm.slice(0, 1).toUpperCase()) + '</span>';
+      return '<div class="msgRow artist">' + ava + '<div class="msgCol"><span class="msgMeta"><b>' + esc(nm) + '</b><span class="artistChip">artist</span>' + lvlChipHTML(r.level || 1000) + '<span>' + t + '</span></span><span class="msgBubble">' + esc(r.text) + '</span></div></div>';
+    }
+    if(em && (r.email || '').toLowerCase() === em){
+      return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta"><span>' + t + '</span></span><span class="msgBubble">' + esc(r.text) + '</span></div></div>';
+    }
+    const chip = r.badge ? '<span class="badgeChip' + (r.badge === 1 ? ' bluesilver' : r.badge === 2 ? ' pink' : r.badge === 3 ? ' wine' : r.badge === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(r.badge).padStart(2, '0') + '号</span>' : '';
+    return '<div class="msgRow fan"><div class="msgCol"><span class="msgMeta">' + chip + lvlChipHTML(r.level || 0) + '<b>' + esc(r.name || '访客') + '</b><span>' + t + '</span></span><span class="msgBubble">' + esc(r.text) + '</span></div></div>';
+  }
+  function renderChat(){
+    const body = document.getElementById('chatBody'); if(!body) return;
+    const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 140;
+    if(!chatRows || !chatRows.length){ body.innerHTML = '<p class="chatEmpty">还没有消息，来打个招呼吧。</p>'; return; }
+    body.innerHTML = chatRows.map(chatRowHTML).join('');
+    if(nearBottom || !renderChat.done){ body.scrollTop = body.scrollHeight; renderChat.done = true; }
+  }
+  async function loadChat(){
+    try{
+      const res = await fetch(SB_URL + '/rest/v1/bubble?select=id,name,email,text,is_artist,badge,level,created_at,room&room=eq.' + encodeURIComponent(chatRoom) + '&order=id.desc&limit=120', { headers: chatHead() });
+      if(!res.ok) return;
+      const rows = await res.json();
+      chatRows = rows.slice().reverse();
+      renderChat();
+    }catch(e){ /* 离线就保持现状 */ }
+  }
+  const chatRoom = 'nirin';async function sendChat(){
+    const inp = document.getElementById('chatInput');
+    const hint = document.getElementById('chatHint');
+    const v = inp.value.trim(); if(!v || chatPosting) return;
+    const s = chatSess();
+    if(!s || !s.access_token){ hint.textContent = '先登录才能给 rosie 发消息。'; return; }
+    if(!isAdmin() && sensHit(v)){ showSensModal(); return; }
+    const last = +(localStorage.getItem('rosie_chat_last') || 0);
+    if(!isAdmin() && Date.now() - last < 5000){ hint.textContent = '慢一点，刚发过一条。'; return; }
+    chatPosting = true;
+    try{
+      const payload = { name: myDisplayName() || '访客', email: myEmail(), text: v };
+      if(RESERVED_NAMES.includes(payload.name) && !isAdmin()) payload.name = '访客';
+      const asArtist = myArtist && document.getElementById('chatAsArtist') && document.getElementById('chatAsArtist').checked;
+      if(asArtist){ payload.is_artist = true; payload.name = myArtist.name; payload.level = 1000; payload.room = myArtist.slug || chatRoom; }
+      else payload.room = chatRoom;
+      if(badgeOK){ const b = myBadge(); if(b) payload.badge = b; }
+      if(levelOK && window.__lvLevel && window.__lvLevel()) payload.level = window.__lvLevel();
+      const res = await fetch(SB_URL + '/rest/v1/bubble', { method: 'POST', headers: Object.assign({}, chatHead(), { 'Content-Type': 'application/json', 'Prefer': 'return=representation' }), body: JSON.stringify(payload) });
+      if(!res.ok) throw new Error('chat post failed');
+      const rows = await res.json();
+      localStorage.setItem('rosie_chat_last', '' + Date.now());
+      inp.value = '';
+      hint.textContent = '';
+      if(asArtist && myArtist && myArtist.slug && myArtist.slug !== chatRoom){ setRoom(myArtist.slug); }
+      else if(rows && rows[0] && rows[0].room === chatRoom){ if(!chatRows) chatRows = []; chatRows.push(rows[0]); renderChat(); const b = document.getElementById('chatBody'); if(b) b.scrollTop = b.scrollHeight; loadChat(); }
+      else loadChat();
+    }catch(e){ hint.textContent = '没发出去，网络不太顺，等会儿再试。'; }
+    chatPosting = false;
+  }
+  document.getElementById('chatInput').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendChat(); } });
+  let myArtist = null, chatTick = 0;
+  async function probeArtist(){
+    const em = myEmail(); if(!em) return;
+    try{
+      const res = await fetch(SB_URL + '/rest/v1/artists?select=name,status,slug&email=eq.' + encodeURIComponent(em), { headers: chatHead() });
+      if(!res.ok) return;
+      const rows = await res.json();
+      if(rows.length && rows[0].status === 'approved'){
+        myArtist = rows[0];
+        const w = document.getElementById('chatArtistWrap'); if(w) w.hidden = false;
+        const nmEl = document.getElementById('chatArtistName'); if(nmEl) nmEl.textContent = rows[0].name;
+      }
+    }catch(e){ /* 还不是artist就保持隐藏 */ }
+  }
+  let levelOK = false;
+  function setRoom(slug){ if(slug && slug !== chatRoom) location.href = '../' + slug + '/'; }
+  (function(){
+    const s = chatSess();
+    const ok = !!(s && s.user && s.user.user_metadata && s.user.user_metadata.invited);
+    if(!ok){
+      document.getElementById('chatLock').hidden = false;
+      document.getElementById('chatMain').style.display = 'none';
+      return;
+    }
+    window.__chatOK = true;
+    loadBadges();
+    probeArtist();
+    loadChat();
+    setInterval(() => { if(!document.hidden){ loadChat(); chatTick++; if(chatTick % 6 === 0) probeArtist(); } }, 5000);
+  })();
+
+</script>
+<script>
+
+(function(){
+  let tries = 0;
+  const iv = setInterval(() => {
+    tries++;
+    if(window.supabase && window.__chatOK && typeof loadChat === 'function'){
+      clearInterval(iv);
+      try{
+        const c = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+        const applyTok = () => { const s = chatSess(); if(s && s.access_token) c.realtime.setAuth(s.access_token); };
+        applyTok(); setInterval(applyTok, 8000);
+        let cT = null;
+        c.channel('orchat-rt').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bubble' }, () => { clearTimeout(cT); cT = setTimeout(loadChat, 300); }).subscribe();
+      }catch(e){}
+    }
+    if(tries > 30) clearInterval(iv);
+  }, 1000);
+})();
+
+</script>
+<script>
+
+document.addEventListener('contextmenu', e => { const t = document.activeElement; if(!(t && /INPUT|TEXTAREA/.test(t.tagName))) e.preventDefault(); });
+document.addEventListener('copy', e => { const t = document.activeElement; if(!(t && /INPUT|TEXTAREA/.test(t.tagName))) e.preventDefault(); });
+document.addEventListener('dragstart', e => { if(e.target && e.target.tagName === 'IMG') e.preventDefault(); });
+['gesturestart','gesturechange','gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchstart', e => { if(e.touches.length > 1) e.preventDefault(); }, { passive: false });
+document.addEventListener('wheel', e => { if(e.ctrlKey) e.preventDefault(); }, { passive: false });
+document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && ['+','=','-','0'].indexOf(e.key) >= 0) e.preventDefault(); });
+
+</script>
+</body>
+</html>
