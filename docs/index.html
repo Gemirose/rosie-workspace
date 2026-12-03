@@ -1592,7 +1592,7 @@
     return '<span class="lvlChip ' + lvlTier(l) + (big ? ' big' : '') + '">V' + l + '</span>';
   }
   function guestRow(text, who, dstr, loc, badge, id, level){
-    const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' bluesilver' : badge === 2 ? ' pink' : badge === 3 ? ' wine' : badge === 4 ? ' mint' : badge === 5 ? ' pink' : badge === 7 ? ' purple' : ' silver') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
+    const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' bluesilver' : badge === 2 ? ' pink' : badge === 3 ? ' wine' : badge === 4 ? ' mint' : badge === 5 ? ' pink' : badge === 7 ? ' purple' : badge === 8 ? ' bluesilver' : ' silver') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
     const del = (id && isAdmin()) ? '<button type="button" class="gDel" data-del="' + id + '">删除</button>' : '';
     return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + del + chip + lvlChipHTML(level || (window.__lvByName || {})[who] || 0) + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
   }
@@ -1899,7 +1899,7 @@
   function fillNote(el, item){
     const b = parseInt(item.badge, 10);
     const who = (item.name && item.name !== '路过的朋友') ? item.name : '访客';
-    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : b === 5 ? ' pink' : b === 7 ? ' purple' : ' silver') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + lvlChipHTML(parseInt(item.level, 10) || (window.__lvByName || {})[item.name] || 0) + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
+    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : b === 5 ? ' pink' : b === 7 ? ' purple' : b === 8 ? ' bluesilver' : ' silver') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + lvlChipHTML(parseInt(item.level, 10) || (window.__lvByName || {})[item.name] || 0) + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
   }
   function startNote(i){
     const L = laneState[i];
@@ -3032,7 +3032,7 @@
     $('setMail').textContent = '账号：' + ((s.user && s.user.email) || '');
     const sbEl = $('setBadge');
     const bn = (typeof myBadge === 'function') ? myBadge() : 0;
-    if(bn){ sbEl.hidden = false; sbEl.innerHTML = '我的铭牌：<span class="badgeChip' + (bn === 1 ? ' bluesilver' : bn === 2 ? ' pink' : bn === 3 ? ' wine' : bn === 4 ? ' mint' : bn === 5 ? ' pink' : bn === 7 ? ' purple' : ' silver') + '">特邀测试官 ' + String(bn).padStart(2, '0') + '号</span>'; }
+    if(bn){ sbEl.hidden = false; sbEl.innerHTML = '我的铭牌：<span class="badgeChip' + (bn === 1 ? ' bluesilver' : bn === 2 ? ' pink' : bn === 3 ? ' wine' : bn === 4 ? ' mint' : bn === 5 ? ' pink' : bn === 7 ? ' purple' : bn === 8 ? ' bluesilver' : ' silver') + '">特邀测试官 ' + String(bn).padStart(2, '0') + '号</span>'; }
     else { sbEl.hidden = true; }
     $('setName').value = myName();
     renderSetLevel();
