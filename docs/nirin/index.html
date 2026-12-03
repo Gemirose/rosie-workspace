@@ -632,7 +632,8 @@
   .roomBar{border-top:none; padding:10px 12px 6px;}
   .chatBar.roomBar{align-items:stretch;}
   .roomBar .btn{display:flex; align-items:center; justify-content:center; white-space:nowrap; border-radius:12px;}
-  .atAllBtn{flex:none; align-self:stretch; display:flex; align-items:center; justify-content:center; white-space:nowrap; border:1px solid var(--border); background:rgba(127,168,201,.14); color:var(--accent); border-radius:12px; padding:7px 11px; font:inherit; font-size:12.5px; cursor:pointer;}
+  .atAllBtn{flex:none; align-self:stretch; display:flex; align-items:center; justify-content:center; white-space:nowrap; border:1px solid var(--border); background:rgba(127,168,201,.14); color:var(--accent); border-radius:999px; padding:7px 13px; font:inherit; font-size:12.5px; cursor:pointer;}
+  .dayDiv{align-self:center; font-size:11.5px; color:var(--muted); background:rgba(127,168,201,.12); padding:3px 11px; border-radius:999px; margin:10px 0 4px;}
   .atAllBtn[hidden]{display:none;}
   #chatHint{font-size:12px; color:var(--muted); min-height:16px; padding:0 14px 6px; margin:0;}
   .quoteBar{display:flex; align-items:center; gap:8px; padding:8px 14px 0; font-size:12.5px; color:var(--muted);}
@@ -858,7 +859,17 @@
       const keep = nearBottom();
       lastChatKey = key; chatById = {};
       const body = document.getElementById('chatBody');
-      body.innerHTML = rows.length ? rows.map(chatRowHTML).join('') : '<p class="chatEmpty">还没有消息，来打个招呼吧。</p>';
+      if(!rows.length){ body.innerHTML = '<p class="chatEmpty">还没有消息，来打个招呼吧。</p>'; }
+      else {
+        let html = '', lastDay = '';
+        rows.forEach(r => {
+          const d = new Date(r.created_at);
+          const day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+          if(day !== lastDay){ lastDay = day; html += '<div class="dayDiv">' + (d.getMonth() + 1) + '月' + d.getDate() + '日</div>'; }
+          html += chatRowHTML(r);
+        });
+        body.innerHTML = html;
+      }
       if(keep || force) scrollBottom();
     }catch(e){}
   }
