@@ -246,7 +246,7 @@
   html[data-theme="dark"] #guestSaved{color:var(--accent);}
   .guestList{margin-top:8px;}
   .guestList .g{display:block; padding:12px 2px; border-top:1px solid var(--border); position:relative;}
-  .gDel{position:absolute; top:12px; right:2px; border:1px solid var(--border); background:var(--surface); color:var(--muted); font-size:12px; padding:3px 10px; border-radius:999px; cursor:pointer;}
+  .gDel{float:right; margin:0 0 4px 10px; border:1px solid var(--border); background:var(--surface); color:var(--muted); font-size:12px; line-height:1.5; padding:2px 10px; border-radius:999px; cursor:pointer;}
   .gDel:hover{color:var(--danger); border-color:var(--danger);}
   .gDel.arm{background:var(--danger); border-color:var(--danger); color:#fff; font-weight:600;}
   .guestList .g .msg{display:block; font-size:14.5px; line-height:1.6; color:var(--text); overflow-wrap:anywhere;}
@@ -1286,7 +1286,7 @@
   function guestRow(text, who, dstr, loc, badge, id){
     const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' gold' : badge === 3 ? ' wine' : badge === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
     const del = (id && isAdmin()) ? '<button type="button" class="gDel" data-del="' + id + '">删除</button>' : '';
-    return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + chip + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span>' + del + '</div>';
+    return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + del + chip + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
   }
   function renderGuests(){
     const el = document.getElementById('guestList');
