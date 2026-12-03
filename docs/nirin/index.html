@@ -610,63 +610,84 @@
   html[data-theme="dark"] .masthead::before{background:rgba(22,34,48,.6);}
   .mastIn{height:auto;}
 
-  /* ===== ORCHAT 房间页装修 ===== */
+  /* ===== ORCHAT 沉浸式聊天（泡泡风） ===== */
   .orchatLogo{height:24px; width:auto; display:block;}
   html[data-theme="dark"] .orchatLogo{filter:invert(1);}
-  .roomHero .orchatLogo{height:22px; margin:2px auto 16px;}
-  .roomThemeBtn{position:fixed; top:calc(12px + env(safe-area-inset-top)); right:14px; z-index:900; padding:9px 15px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:13px; cursor:pointer; box-shadow:var(--shadow-dialog);}
-  .roomBack{font-family:var(--serif); font-weight:700; font-size:19px; color:var(--text); text-decoration:none; letter-spacing:.04em;}
-  main.roomMain{max-width:860px; margin:0 auto; padding:0 20px 40px;}
-  .roomHero{text-align:center; padding:30px 12px 6px;}
-  .roomHeroAva{width:92px; height:92px; border-radius:50%; object-fit:cover; border:3px solid var(--surface); box-shadow:var(--shadow-dialog);}
-  .roomHeroName{font-family:var(--serif); font-size:30px; font-weight:700; margin-top:12px; display:flex; align-items:center; justify-content:center; gap:9px;}
-  .roomHeroIntro{max-width:520px; margin:8px auto 0;}
-  .roomMain .chatCard{margin-top:18px;}
-  .backRooms{margin-top:14px;}
-  .backRooms a{color:var(--accent);}
-  .roomFoot{margin-top:38px;}
+  #roomApp{display:flex; flex-direction:column; height:100dvh;}
+  .roomTop{flex:0 0 auto; display:flex; align-items:center; gap:10px; padding:calc(10px + env(safe-area-inset-top, 0px)) 14px 10px; background:var(--surface); border-bottom:1px solid var(--border);}
+  .roomBackBtn{font-size:20px; line-height:1; color:var(--text); text-decoration:none; padding:6px 8px 6px 2px;}
+  a.roomBackBtn:hover{text-decoration:none;}
+  .roomTopAva{width:38px; height:38px; border-radius:50%; object-fit:cover; flex:none;}
+  .roomTopMeta{flex:1; min-width:0;}
+  .roomTopName{font-family:var(--serif); font-weight:700; font-size:17px; display:flex; align-items:center; gap:7px; line-height:1.3;}
+  .roomTopSub{font-size:11px; color:var(--muted); letter-spacing:.08em;}
+  .roomTopLogo{height:17px;}
+  .roomThemeBtn2{flex:none; padding:7px 12px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:12.5px; cursor:pointer;}
+  .roomGingham{flex:0 0 auto;}
+  .roomScroll{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; background:var(--bg);}
+  .roomScroll .chatBody{height:auto; overflow:visible; max-width:780px; margin:0 auto; padding:14px 14px 12px; gap:4px; background:transparent;}
+  .msgRow.me{align-self:flex-end;}
+  .msgRow.artist, .msgRow.fan{align-self:flex-start;}
+  .composer{flex:0 0 auto; background:var(--surface); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom, 0px);}
+  .roomBar{border-top:none; padding:10px 12px 6px;}
+  .atAllBtn{flex:none; align-self:center; border:1px solid var(--border); background:rgba(127,168,201,.14); color:var(--accent); border-radius:999px; padding:7px 11px; font:inherit; font-size:12.5px; cursor:pointer;}
+  .atAllBtn[hidden]{display:none;}
+  #chatHint{font-size:12px; color:var(--muted); min-height:16px; padding:0 14px 6px; margin:0;}
+  .quoteBar{display:flex; align-items:center; gap:8px; padding:8px 14px 0; font-size:12.5px; color:var(--muted);}
+  .quoteBar[hidden]{display:none;}
+  .quoteBarTxt{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .quoteCancel{border:none; background:none; font-size:16px; color:var(--muted); cursor:pointer; padding:2px 6px;}
+  .quoteBox{display:block; font-size:12px; line-height:1.5; color:var(--muted); background:rgba(127,168,201,.13); border-left:3px solid var(--accent); border-radius:6px; padding:5px 8px; margin-bottom:5px; word-break:break-word; white-space:normal;}
+  .msgRow.me .quoteBox{color:rgba(255,255,255,.88); background:rgba(255,255,255,.16); border-left-color:rgba(255,255,255,.7);}
+  .quoteBox b{margin-right:5px; color:var(--accent);}
+  .msgRow.me .quoteBox b{color:#fff;}
+  .rowActs{display:inline-flex; gap:2px; margin-left:6px;}
+  .rowActs button{border:none; background:none; color:var(--muted); font-size:11px; cursor:pointer; padding:2px 5px; text-decoration:underline; text-underline-offset:2px;}
+  .recallNote{align-self:center; font-size:12px; color:var(--muted); background:rgba(127,168,201,.12); padding:4px 12px; border-radius:999px; margin:8px 0 2px;}
+  .delTag{color:#B4552D; font-size:11px;}
   .chatLock{position:fixed; inset:0; z-index:1500; background:rgba(20,28,36,.45); display:flex; align-items:center; justify-content:center; padding:22px;}
   .chatLock[hidden]{display:none;}
 
 </style>
 </head>
 <body>
-<button id="themeBtn" class="roomThemeBtn" type="button" onclick="toggleTheme()">夜里模式</button>
-<main class="roomMain" id="chatMain">
-  <div class="gingham" aria-hidden="true"></div>
-  <section class="roomHero">
-    <img class="orchatLogo" src="../orchat-logo.webp" alt="ORCHAT">
-    <img class="roomHeroAva" src="../nirin.webp" alt="">
-    <h1 class="roomHeroName">NIRIN <span class="artistChip">artist</span></h1>
-    <p class="small muted roomHeroIntro">这里是 NIRIN 的房间。你发的消息只有 NIRIN 看得到，他发的消息进房的人都看得到。站长本人不定期出没，欢迎来坐坐。</p>
-  </section>
-  <div class="chatCard">
-    <div class="chatHead">
-      <img class="chatAva" src="../nirin.webp" alt="">
-      <div>
-        <div class="chatName">NIRIN <span class="artistChip">artist</span></div>
-        <div class="chatSub">ORCHAT · 只属于你和 NIRIN 的对话</div>
-      </div>
+<div id="roomApp" style="display:none;">
+  <header class="roomTop">
+    <a class="roomBackBtn" href="../#orchat" aria-label="返回">←</a>
+    <img class="roomTopAva" src="../nirin.webp" alt="">
+    <div class="roomTopMeta">
+      <div class="roomTopName">NIRIN <span class="artistChip">artist</span></div>
+      <div class="roomTopSub">ORCHAT · 泡泡聊天室</div>
     </div>
-    <div class="chatBody" id="chatBody"><p class="chatEmpty" id="chatEmpty">还没有消息，来打个招呼吧。</p></div>
-    <label class="chatArtistBar" id="chatArtistWrap" hidden><input type="checkbox" id="chatAsArtist"> 以artist <b id="chatArtistName"></b> 的身份发送（所有人可见）</label>
-    <div class="chatBar">
-      <textarea id="chatInput" maxlength="300" rows="2" placeholder="给 NIRIN 发消息…" aria-label="聊天内容"></textarea>
+    <img class="orchatLogo roomTopLogo" src="../orchat-logo.webp" alt="ORCHAT">
+    <button id="themeBtn" class="roomThemeBtn2" type="button" onclick="toggleTheme()">夜里模式</button>
+  </header>
+  <div class="gingham roomGingham" aria-hidden="true"></div>
+  <div class="roomScroll" id="roomScroll">
+    <div class="chatBody" id="chatBody"><p class="chatEmpty">加载中…</p></div>
+  </div>
+  <div class="composer">
+    <div class="quoteBar" id="quoteBar" hidden><span class="quoteBarTxt" id="quoteBarTxt"></span><button type="button" class="quoteCancel" onclick="clearQuote()">×</button></div>
+    <div class="chatBar roomBar">
+      <button type="button" id="atAllBtn" class="atAllBtn" hidden onclick="insertAtAll()">@所有人</button>
+      <textarea id="chatInput" maxlength="300" rows="2" placeholder="发消息…" aria-label="聊天内容"></textarea>
       <button class="btn" id="chatSend" onclick="sendChat()">发送</button>
     </div>
     <p id="chatHint" role="status"></p>
   </div>
-  <p class="small muted backRooms"><a href="../#orchat">← 回到全部房间</a></p>
-  <footer class="roomFoot">
-    <p class="copy">ROSIE BOT BOOK © 2026 NEORBEAT GLOBAL ALL RIGHTS RESERVED</p>
-    <p class="footBadges">ROSIE BOT BOOK · EST. 2026 · 松鼠出品 · 无广告 · 橡子驱动</p>
-  </footer>
-</main>
+</div>
 <div id="chatLock" class="chatLock" hidden>
   <div class="sensCard" role="alertdialog" aria-modal="true">
     <div class="sensTitle" id="lockTitle">先去小博客登录一下</div>
     <p class="sensText" id="lockText">聊天室只对登录并通过邀请的朋友开放。先回主页登录，再点房间卡片进来就好。</p>
     <a class="gate-btn" id="lockBtn" style="display:block; text-decoration:none; text-align:center;" href="../">去登录</a>
+  </div>
+</div>
+<div id="shotModal" class="sensModal" hidden>
+  <div class="sensCard" role="alertdialog" aria-modal="true">
+    <div class="sensTitle">请不要截图外传</div>
+    <p class="sensText">这里是只属于你和 NIRIN 的私密聊天，内容禁止截图、录屏和外传，谢谢你的守护。</p>
+    <button type="button" class="gate-btn" onclick="document.getElementById('shotModal').hidden = true;">我知道了</button>
   </div>
 </div>
 <div id="sensModal" class="sensModal" hidden>
@@ -747,87 +768,176 @@
       return (n || '').trim();
     }catch(e){ return ''; }
   }
-  // ===== ORCHAT 泡泡聊天室：粉丝只看到artist的消息和自己的（数据库规则把关），管理员和artist看全场 =====
-  let chatRows = null, chatPosting = false;
+
+  // ===== ORCHAT 泡泡逻辑：群发单显 =====
+  // artist 发的消息所有粉丝都看得到；粉丝发的只有 artist 和管理员看得到（RLS 保证）。
+  // artist 看不到粉丝的名字（统一显示“粉丝”）；artist 消息里的 @所有人，
+  // 在每个粉丝眼里都会变成粉丝自己的名字。
+  const chatRoom = 'nirin';
+  const roomArtistName = 'NIRIN';
+  const roomArtistAva = '../nirin.webp';
+  let roomArtistEmail = chatRoom === 'rosie' ? 'artist@rosie.local' : '';
+  let myEmail = '', isRoomArtist = false, isAdminViewer = false;
+  let lastChatKey = '', sending = false, lastChatSend = 0, pendingQuote = null;
+  let chatById = {};
   function chatSess(){ try{ return JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null'); }catch(e){ return null; } }
-  function chatHead(){ const s = chatSess(); const t = s && s.access_token ? s.access_token : SB_KEY; return { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + t }; }
-  function myEmail(){ const s = chatSess(); return (s && s.user && s.user.email || '').toLowerCase(); }
-  function chatTime(iso){ const d = new Date(iso); if(isNaN(d)) return ''; return (d.getMonth() + 1) + '.' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-  function chatRowHTML(r){
-    const em = myEmail();
-    const t = chatTime(r.created_at);
-    if(r.is_artist){
-      const nm = r.name || 'rosie';
-      const ava = (nm === 'rosie' || r.email === 'artist@rosie.local') ? '<img class="msgAva" src="avatar-head.webp" alt="">' : (nm === 'NIRIN' || r.email === '1403887244@qq.com') ? '<img class="msgAva" src="nirin.webp" alt="">' : '<span class="msgAva msgAvaTxt">' + esc(nm.slice(0, 1).toUpperCase()) + '</span>';
-      return '<div class="msgRow artist">' + ava + '<div class="msgCol"><span class="msgMeta"><b>' + esc(nm) + '</b><span class="artistChip">artist</span>' + lvlChipHTML(r.level || 1000) + '<span>' + t + '</span></span><span class="msgBubble">' + esc(r.text) + '</span></div></div>';
-    }
-    if(em && (r.email || '').toLowerCase() === em){
-      return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta"><span>' + t + '</span></span><span class="msgBubble">' + esc(r.text) + '</span></div></div>';
-    }
-    const chip = r.badge ? '<span class="badgeChip' + (r.badge === 1 ? ' bluesilver' : r.badge === 2 ? ' pink' : r.badge === 3 ? ' wine' : r.badge === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(r.badge).padStart(2, '0') + '号</span>' : '';
-    return '<div class="msgRow fan"><div class="msgCol"><span class="msgMeta">' + chip + lvlChipHTML(r.level || 0) + '<b>' + esc(r.name || '访客') + '</b><span>' + t + '</span></span><span class="msgBubble">' + esc(r.text) + '</span></div></div>';
-  }
-  function renderChat(){
-    const body = document.getElementById('chatBody'); if(!body) return;
-    const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 140;
-    if(!chatRows || !chatRows.length){ body.innerHTML = '<p class="chatEmpty">还没有消息，来打个招呼吧。</p>'; return; }
-    body.innerHTML = chatRows.map(chatRowHTML).join('');
-    if(nearBottom || !renderChat.done){ body.scrollTop = body.scrollHeight; renderChat.done = true; }
-  }
-  async function loadChat(){
+  function chatHead(){ const s = chatSess(); const t = s && s.access_token ? s.access_token : SB_KEY; return { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' }; }
+  function myChatName(){ const s = chatSess(); return (s && s.user && s.user.user_metadata && s.user.user_metadata.display_name) || '访客'; }
+  function trunc(t, n){ t = String(t == null ? '' : t); return t.length > n ? t.slice(0, n) + '…' : t; }
+  function chatTime(iso){ const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function isMine(r){ return !!myEmail && (r.email || '') === myEmail; }
+  async function loadMyLevel(){
     try{
-      const res = await fetch(SB_URL + '/rest/v1/bubble?select=id,name,email,text,is_artist,badge,level,created_at,room&room=eq.' + encodeURIComponent(chatRoom) + '&order=id.desc&limit=120', { headers: chatHead() });
+      const res = await fetch(SB_URL + '/rest/v1/rpc/my_state', { method: 'POST', headers: chatHead(), body: '{}' });
+      if(!res.ok) return;
+      const st = await res.json();
+      if(st && st.level) window.__myLevel = st.level;
+    }catch(e){}
+  }
+  function dispText(r){
+    let t = r.text || '';
+    if(r.is_artist && !isRoomArtist && !isAdminViewer && t.indexOf('@所有人') >= 0) t = t.split('@所有人').join(myChatName());
+    return t;
+  }
+  function quoteHTML(r){
+    if(!r.quote_id) return '';
+    const qe = (r.quote_email || '').toLowerCase();
+    const canSee = isRoomArtist || isAdminViewer || qe === myEmail || qe === roomArtistEmail;
+    if(!canSee) return '<span class="quoteBox">引用了一条粉丝消息</span>';
+    const who = qe === roomArtistEmail ? roomArtistName : (qe === myEmail ? '我' : '粉丝');
+    return '<span class="quoteBox"><b>' + esc(who) + '</b>' + esc(trunc(r.quote_text || '', 60)) + '</span>';
+  }
+  function actsHTML(r){
+    const acts = [];
+    if(r.is_artist){
+      if(!isMine(r)) acts.push('<button type="button" onclick="quoteMsg(' + r.id + ')">引用</button>');
+      if(isMine(r) || isAdminViewer) acts.push('<button type="button" onclick="recallMsg(' + r.id + ')">撤回</button>');
+    } else {
+      if(isRoomArtist || isAdminViewer) acts.push('<button type="button" onclick="quoteMsg(' + r.id + ')">引用</button>');
+      if(isMine(r)) acts.push('<button type="button" onclick="delMsg(' + r.id + ')">删除</button>');
+    }
+    return acts.length ? '<span class="rowActs">' + acts.join('') + '</span>' : '';
+  }
+  function chatRowHTML(r){
+    chatById[r.id] = r;
+    const t = chatTime(r.created_at);
+    if(r.recalled) return '<div class="recallNote">' + esc(r.is_artist ? roomArtistName : '粉丝') + ' 撤回了一条消息</div>';
+    if(r.fan_deleted && isMine(r) && !r.is_artist) return '<div class="recallNote">你删除了这条消息</div>';
+    const body = quoteHTML(r) + '<span class="msgTxt">' + esc(dispText(r)) + '</span>';
+    if(isMine(r)){
+      return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta">' + t + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div></div>';
+    }
+    if(r.is_artist){
+      return '<div class="msgRow artist"><img class="msgAva" src="' + roomArtistAva + '" alt=""><div class="msgCol"><span class="msgMeta"><b>' + esc(roomArtistName) + '</b><span class="artistChip">artist</span>' + lvlChipHTML(r.level || 0) + '<span>' + t + '</span>' + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div></div>';
+    }
+    const delTag = r.fan_deleted ? '<span class="delTag">粉丝已删除</span>' : '';
+    return '<div class="msgRow fan"><span class="msgAva msgAvaTxt">粉</span><div class="msgCol"><span class="msgMeta"><b>粉丝</b><span>' + t + '</span>' + delTag + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div></div>';
+  }
+  function scrollBottom(){ const sc = document.getElementById('roomScroll'); if(sc) sc.scrollTop = sc.scrollHeight; }
+  function nearBottom(){ const sc = document.getElementById('roomScroll'); if(!sc) return true; return sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140; }
+  async function loadChat(force){
+    try{
+      const res = await fetch(SB_URL + '/rest/v1/bubble?room=eq.' + encodeURIComponent(chatRoom) + '&select=*&order=created_at.asc&limit=300', { headers: chatHead() });
       if(!res.ok) return;
       const rows = await res.json();
-      chatRows = rows.slice().reverse();
-      renderChat();
-    }catch(e){ /* 离线就保持现状 */ }
+      const key = rows.map(r => r.id + (r.recalled ? 'R' : '') + (r.fan_deleted ? 'D' : '') + String(r.text || '').length).join(',');
+      if(!force && key === lastChatKey) return;
+      const keep = nearBottom();
+      lastChatKey = key; chatById = {};
+      const body = document.getElementById('chatBody');
+      body.innerHTML = rows.length ? rows.map(chatRowHTML).join('') : '<p class="chatEmpty">还没有消息，来打个招呼吧。</p>';
+      if(keep || force) scrollBottom();
+    }catch(e){}
   }
-  const chatRoom = 'nirin';async function sendChat(){
+  function quoteMsg(id){
+    const r = chatById[id]; if(!r) return;
+    pendingQuote = r;
+    const who = r.is_artist ? roomArtistName : (isMine(r) ? '我' : '粉丝');
+    document.getElementById('quoteBarTxt').textContent = '引用 ' + who + '：' + trunc(dispText(r), 42);
+    document.getElementById('quoteBar').hidden = false;
+    document.getElementById('chatInput').focus();
+  }
+  function clearQuote(){ pendingQuote = null; document.getElementById('quoteBar').hidden = true; }
+  async function recallMsg(id){
+    try{ await fetch(SB_URL + '/rest/v1/bubble?id=eq.' + id, { method: 'PATCH', headers: Object.assign({}, chatHead(), { Prefer: 'return=minimal' }), body: JSON.stringify({ recalled: true }) }); }catch(e){}
+    loadChat(true);
+  }
+  async function delMsg(id){
+    try{ await fetch(SB_URL + '/rest/v1/bubble?id=eq.' + id, { method: 'PATCH', headers: Object.assign({}, chatHead(), { Prefer: 'return=minimal' }), body: JSON.stringify({ fan_deleted: true }) }); }catch(e){}
+    loadChat(true);
+  }
+  function insertAtAll(){
+    const inp = document.getElementById('chatInput');
+    try{ inp.setRangeText('@所有人 ', inp.selectionStart, inp.selectionEnd, 'end'); }catch(e){ inp.value += '@所有人 '; }
+    inp.focus();
+  }
+  async function sendChat(){
+    if(sending) return;
     const inp = document.getElementById('chatInput');
     const hint = document.getElementById('chatHint');
-    const v = inp.value.trim(); if(!v || chatPosting) return;
-    const s = chatSess();
-    if(!s || !s.access_token){ hint.textContent = '先登录才能给 rosie 发消息。'; return; }
-    if(!isAdmin() && sensHit(v)){ showSensModal(); return; }
-    const last = +(localStorage.getItem('rosie_chat_last') || 0);
-    if(!isAdmin() && Date.now() - last < 5000){ hint.textContent = '慢一点，刚发过一条。'; return; }
-    chatPosting = true;
+    const text = inp.value.trim();
+    if(!text) return;
+    if(sensHit(text)){ document.getElementById('sensModal').hidden = false; return; }
+    const now = Date.now();
+    if(now - lastChatSend < 5000){ hint.textContent = '慢一点，5 秒发一条就好。'; return; }
+    sending = true; lastChatSend = now;
+    const payload = { email: myEmail, name: isRoomArtist ? roomArtistName : myChatName(), text: text, is_artist: isRoomArtist, room: chatRoom, badge: (typeof myBadge === 'function' ? (myBadge() || null) : null), level: window.__myLevel || null };
+    if(pendingQuote){ payload.quote_id = pendingQuote.id; payload.quote_text = pendingQuote.text; payload.quote_name = pendingQuote.name; payload.quote_email = pendingQuote.email; }
     try{
-      const payload = { name: myDisplayName() || '访客', email: myEmail(), text: v };
-      if(RESERVED_NAMES.includes(payload.name) && !isAdmin()) payload.name = '访客';
-      const asArtist = myArtist && document.getElementById('chatAsArtist') && document.getElementById('chatAsArtist').checked;
-      if(asArtist){ payload.is_artist = true; payload.name = myArtist.name; payload.level = 1000; payload.room = myArtist.slug || chatRoom; }
-      else payload.room = chatRoom;
-      if(badgeOK){ const b = myBadge(); if(b) payload.badge = b; }
-      if(levelOK && window.__lvLevel && window.__lvLevel()) payload.level = window.__lvLevel();
-      const res = await fetch(SB_URL + '/rest/v1/bubble', { method: 'POST', headers: Object.assign({}, chatHead(), { 'Content-Type': 'application/json', 'Prefer': 'return=representation' }), body: JSON.stringify(payload) });
-      if(!res.ok) throw new Error('chat post failed');
-      const rows = await res.json();
-      localStorage.setItem('rosie_chat_last', '' + Date.now());
-      inp.value = '';
-      hint.textContent = '';
-      if(asArtist && myArtist && myArtist.slug && myArtist.slug !== chatRoom){ setRoom(myArtist.slug); }
-      else if(rows && rows[0] && rows[0].room === chatRoom){ if(!chatRows) chatRows = []; chatRows.push(rows[0]); renderChat(); const b = document.getElementById('chatBody'); if(b) b.scrollTop = b.scrollHeight; loadChat(); }
-      else loadChat();
-    }catch(e){ hint.textContent = '没发出去，网络不太顺，等会儿再试。'; }
-    chatPosting = false;
+      const res = await fetch(SB_URL + '/rest/v1/bubble', { method: 'POST', headers: Object.assign({}, chatHead(), { Prefer: 'return=minimal' }), body: JSON.stringify(payload) });
+      if(!res.ok) throw new Error('send failed');
+      inp.value = ''; clearQuote(); hint.textContent = '';
+      loadChat(true);
+    }catch(e){ hint.textContent = '没发出去，网络不太顺，再试一次。'; lastChatSend = 0; }
+    sending = false;
   }
   document.getElementById('chatInput').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendChat(); } });
-  let myArtist = null, chatTick = 0;
-  async function probeArtist(){
-    const em = myEmail(); if(!em) return;
+  // 截图提醒（桌面端 PrintScreen 可感知；手机端靠全站的禁复制/禁长按与本提醒威慑）
+  function showShotWarn(){ document.getElementById('shotModal').hidden = false; }
+  document.addEventListener('keydown', e => { if(e.key === 'PrintScreen') showShotWarn(); });
+  document.addEventListener('keyup', e => { if(e.key === 'PrintScreen'){ try{ if(navigator.clipboard) navigator.clipboard.writeText(''); }catch(_){ } showShotWarn(); } });
+  let levelOK = false;
+  (async function(){
+    const s = chatSess();
+    const ok = !!(s && s.user && s.user.user_metadata && s.user.user_metadata.invited);
+    const lock = document.getElementById('chatLock');
+    if(!ok){ lock.hidden = false; return; }
+    myEmail = (s.user.email || '').toLowerCase();
+    isAdminViewer = myEmail === '1403887244@qq.com';
     try{
-      const res = await fetch(SB_URL + '/rest/v1/artists?select=name,status,slug&email=eq.' + encodeURIComponent(em), { headers: chatHead() });
-      if(!res.ok) return;
-      const rows = await res.json();
-      if(rows.length && rows[0].status === 'approved'){
-        myArtist = rows[0];
-        const w = document.getElementById('chatArtistWrap'); if(w) w.hidden = false;
-        const nmEl = document.getElementById('chatArtistName'); if(nmEl) nmEl.textContent = rows[0].name;
+      const ra = await fetch(SB_URL + '/rest/v1/artists?email=eq.' + encodeURIComponent(myEmail) + '&status=eq.approved&select=slug,name', { headers: chatHead() });
+      if(ra.ok){ const rows = await ra.json(); if(rows.length && rows[0].slug === chatRoom) isRoomArtist = true; }
+      if(chatRoom !== 'rosie' && !roomArtistEmail){
+        const rr = await fetch(SB_URL + '/rest/v1/artists?slug=eq.' + encodeURIComponent(chatRoom) + '&select=email', { headers: chatHead() });
+        if(rr.ok){ const rows = await rr.json(); if(rows.length) roomArtistEmail = (rows[0].email || '').toLowerCase(); }
       }
-    }catch(e){ /* 还不是artist就保持隐藏 */ }
-  }
+    }catch(e){}
+    let allowed = isAdminViewer || isRoomArtist;
+    if(!allowed){
+      try{
+        const r1 = await fetch(SB_URL + '/rest/v1/chat_access?select=room&email=eq.' + encodeURIComponent(myEmail), { headers: chatHead() });
+        if(r1.ok){ const rows = await r1.json(); allowed = rows.some(r => r.room === chatRoom); }
+      }catch(e){}
+    }
+    if(!allowed){
+      document.getElementById('lockTitle').textContent = '这个房间需要 CHAT 兑换码';
+      document.getElementById('lockText').textContent = '回主页点这位 artist 的卡片，输入兑换码，或者点申请等管理员授权，通过后就能进来啦。';
+      const lb = document.getElementById('lockBtn'); lb.textContent = '回主页'; lb.setAttribute('href', '../#orchat');
+      lock.hidden = false;
+      return;
+    }
+    document.getElementById('roomApp').style.display = 'flex';
+    if(isRoomArtist){
+      document.getElementById('atAllBtn').hidden = false;
+      document.getElementById('chatInput').setAttribute('placeholder', '以 ' + roomArtistName + ' 的身份发消息…');
+    }
+    window.__chatOK = true;
+    if(typeof loadBadges === 'function') loadBadges();
+    loadMyLevel();
+    loadChat(true);
+    setInterval(() => { if(!document.hidden) loadChat(false); }, 5000);
+  })();
+
   // 日夜模式
   function syncThemeColor(){
     const m = document.getElementById('themeColorMeta');
@@ -844,48 +954,6 @@
   if(localStorage.getItem('rosie_theme') === 'dark'){ document.documentElement.setAttribute('data-theme', 'dark'); document.getElementById('themeBtn').textContent = '白天模式'; }
   syncThemeColor();
 
-  let levelOK = false;
-  function setRoom(slug){ if(slug && slug !== chatRoom) location.href = '../' + slug + '/'; }
-  function fitRoom(){ const m = document.querySelector('.masthead'), w = document.getElementById('chatMain'); if(m && w) w.style.paddingTop = m.offsetHeight + 'px'; }
-  window.addEventListener('resize', fitRoom);
-  window.addEventListener('load', fitRoom);
-  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitRoom);
-  fitRoom();
-  (async function(){
-    const s = chatSess();
-    const ok = !!(s && s.user && s.user.user_metadata && s.user.user_metadata.invited);
-    if(!ok){
-      document.getElementById('chatLock').hidden = false;
-      document.getElementById('chatMain').style.display = 'none';
-      return;
-    }
-    const em = (s.user.email || '').toLowerCase();
-    let allowed = em === '1403887244@qq.com';
-    if(!allowed){
-      try{
-        const r1 = await fetch(SB_URL + '/rest/v1/chat_access?select=room&email=eq.' + encodeURIComponent(em), { headers: chatHead() });
-        if(r1.ok){ const rows = await r1.json(); allowed = rows.some(r => r.room === chatRoom); }
-        if(!allowed){
-          const r2 = await fetch(SB_URL + '/rest/v1/artists?select=slug,status&email=eq.' + encodeURIComponent(em), { headers: chatHead() });
-          if(r2.ok){ const rows = await r2.json(); allowed = !!(rows.length && rows[0].status === 'approved' && rows[0].slug === chatRoom); }
-        }
-      }catch(e){}
-    }
-    if(!allowed){
-      document.getElementById('lockTitle').textContent = '这个房间需要 CHAT 兑换码';
-      document.getElementById('lockText').textContent = '回主页点这位 artist 的卡片，输入兑换码，或者点申请等管理员授权，通过后就能进来啦。';
-      const lb = document.getElementById('lockBtn'); lb.textContent = '回主页'; lb.setAttribute('href', '../#orchat');
-      document.getElementById('chatLock').hidden = false;
-      document.getElementById('chatMain').style.display = 'none';
-      return;
-    }
-    window.__chatOK = true;
-    loadBadges();
-    probeArtist();
-    loadChat();
-    setInterval(() => { if(!document.hidden){ loadChat(); chatTick++; if(chatTick % 6 === 0) probeArtist(); } }, 5000);
-  })();
-
 </script>
 <script>
 
@@ -900,7 +968,8 @@
         const applyTok = () => { const s = chatSess(); if(s && s.access_token) c.realtime.setAuth(s.access_token); };
         applyTok(); setInterval(applyTok, 8000);
         let cT = null;
-        c.channel('orchat-rt').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bubble' }, () => { clearTimeout(cT); cT = setTimeout(loadChat, 300); }).subscribe();
+        c.channel('orchat-rt').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bubble' }, () => { clearTimeout(cT); cT = setTimeout(() => loadChat(false), 300); })
+          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bubble' }, () => { clearTimeout(cT); cT = setTimeout(() => loadChat(false), 300); }).subscribe();
       }catch(e){}
     }
     if(tries > 30) clearInterval(iv);
