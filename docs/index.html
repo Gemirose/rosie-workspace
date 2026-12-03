@@ -580,6 +580,9 @@
   #chatHint{font-size:12.5px; color:var(--muted); min-height:18px; padding:0 16px 10px;}
   @media (max-width:640px){ .chatBody{height:400px;} .msgRow{max-width:92%;} }
   .roomCards{display:grid; gap:12px; margin-top:14px;}
+  .orchatLogoBig{height:30px; width:auto; display:block;}
+  html[data-theme="dark"] .orchatLogoBig{filter:invert(1);}
+  .cgInput{width:100%; font:inherit; font-size:16px; padding:11px 12px; border:1px solid var(--control-border); border-radius:10px; background:var(--surface); color:var(--text); text-transform:uppercase; text-align:center; letter-spacing:.22em; margin-bottom:10px; box-sizing:border-box;}
   @media(min-width:641px){ .roomCards{grid-template-columns:1fr 1fr;} }
   .roomCard{display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:16px 18px; text-decoration:none; color:var(--text); box-shadow:var(--shadow-dialog); transition:transform var(--t);}
   .roomCard:active{transform:scale(.985);}
@@ -682,6 +685,17 @@
     <button type="button" id="sensOk" class="gate-btn">知道了</button>
   </div>
 </div>
+<div id="chatGateModal" class="sensModal" hidden>
+  <div class="sensCard" role="alertdialog" aria-modal="true">
+    <div class="sensTitle" id="cgTitle">进入房间</div>
+    <p class="sensText">这个房间需要一张 CHAT 兑换码。有码直接输入，没有就点申请，管理员通过后自动开通，跟你的账号绑定。</p>
+    <input id="cgCode" class="cgInput" type="text" maxlength="6" placeholder="输入 6 位兑换码" autocomplete="off">
+    <button type="button" id="cgRedeem" class="gate-btn">兑换并进入</button>
+    <button type="button" id="cgApply" class="genBtn" style="margin-top:10px;">申请兑换码</button>
+    <p class="gate-msg" id="cgMsg" role="status"></p>
+    <button type="button" id="cgClose" class="genBtn" style="margin-top:6px;">先不进</button>
+  </div>
+</div>
 <div id="setModal" class="sensModal" hidden>
   <div class="sensCard setCard" role="dialog" aria-modal="true">
     <div class="setHead">
@@ -712,6 +726,13 @@
       <div class="setSecLab">待处理的artist申请</div>
       <div id="artistReqs"><p class="setEmpty">加载中…</p></div>
       <p class="gate-msg" id="artistMsg" role="status"></p>
+      <div class="setSecLab">待处理的聊天申请 · CHAT 兑换码</div>
+      <div id="chatReqs"><p class="setEmpty">加载中…</p></div>
+      <p class="gate-msg" id="chatAdminMsg" role="status"></p>
+      <div class="setSecLab">还没用出去的 CHAT 兑换码</div>
+      <div id="chatCodes"></div>
+      <button type="button" id="genCodeRosie" class="genBtn">＋ 给 rosie 的房间生成一个</button>
+      <button type="button" id="genCodeNirin" class="genBtn" style="margin-top:8px;">＋ 给 NIRIN 的房间生成一个</button>
     </div>
   </div>
 </div>
@@ -949,15 +970,15 @@
   </section>
 
   <section id="orchat">
-    <div class="secHead"><h2>ORCHAT</h2><span class="secEn">泡泡聊天室</span></div>
+    <div class="secHead"><h2 class="orchatH2"><img class="orchatLogoBig" src="orchat-logo.webp" alt="ORCHAT"></h2><span class="secEn">泡泡聊天室</span></div>
     <p class="small muted">像韩娱的泡泡一样聊天：每位 artist 都有自己的一间房，你发的消息只有你和这间房的 artist 看得到。点一张卡，进房聊天。</p>
     <div class="roomCards">
-      <a class="roomCard" href="rosie/">
+      <a class="roomCard" href="rosie/" onclick="return enterRoom(event, 'rosie', 'rosie')">
         <img class="roomCardAva" src="avatar-head.webp" alt="">
         <span class="roomCardMeta"><span class="roomCardName">rosie <span class="artistChip">artist</span></span><span class="roomCardSub">花栗鼠本鼠，天天营业中</span></span>
         <span class="roomCardGo">进入 →</span>
       </a>
-      <a class="roomCard" href="nirin/">
+      <a class="roomCard" href="nirin/" onclick="return enterRoom(event, 'nirin', 'NIRIN')">
         <img class="roomCardAva" src="nirin.webp" alt="">
         <span class="roomCardMeta"><span class="roomCardName">NIRIN <span class="artistChip">artist</span></span><span class="roomCardSub">站长本长，不定期出没</span></span>
         <span class="roomCardGo">进入 →</span>
@@ -2711,6 +2732,7 @@
     }catch(e){ $('adminReqs').innerHTML = '<p class="setEmpty">加载失败，关掉设置再打开试试。</p>'; }
     loadAdminCodes();
       loadArtistAdmin();
+      loadChatAdmin();
   }
   async function loadArtistCenter(){
     const box = $('artistCenter'); if(!box) return;
@@ -2783,6 +2805,59 @@
       loadArtistAdmin();
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     finally{ btn.disabled = false; }
+  }
+  async function loadChatAdmin(){
+    const box = $('chatReqs'); if(!box || !isAdminSess()) return;
+    const s = getSess(); const h = restHead(s);
+    try{
+      const q = await fetch(SB_URL + '/rest/v1/chat_requests?status=eq.pending&select=id,email,name,room,created_at&order=created_at.asc', { headers: h });
+      const rows = q.ok ? await q.json() : [];
+      if(!rows.length){ box.innerHTML = '<p class="setEmpty">暂时没有待处理的聊天申请。</p>'; }
+      else box.innerHTML = rows.map(rw => '<div class="reqRow"><div class="reqInfo"><div class="reqName">' + escH(rw.name || '（没名字）') + ' <span class="reqMail">想进 ' + escH(rw.room) + ' 的房间</span></div><div class="reqMail">' + escH(rw.email) + '</div></div><button type="button" class="miniBtn primary" data-cact="ok" data-id="' + rw.id + '" data-email="' + escH(rw.email) + '" data-room="' + escH(rw.room) + '">通过</button><button type="button" class="miniBtn" data-cact="no" data-id="' + rw.id + '">拒绝</button></div>').join('');
+      box.querySelectorAll('button[data-cact]').forEach(b => b.addEventListener('click', () => decideChatReq(b)));
+    }catch(e){ box.innerHTML = '<p class="setEmpty">加载失败，关掉设置再打开试试。</p>'; }
+    loadChatCodes();
+    const g1 = $('genCodeRosie'), g2 = $('genCodeNirin');
+    if(g1 && !g1.dataset.bound){ g1.dataset.bound = '1'; g1.addEventListener('click', () => genChatCode('rosie')); }
+    if(g2 && !g2.dataset.bound){ g2.dataset.bound = '1'; g2.addEventListener('click', () => genChatCode('nirin')); }
+  }
+  async function decideChatReq(btn){
+    const s = getSess(); const h = restHead(s);
+    const msg = $('chatAdminMsg'); const id = btn.getAttribute('data-id'); const ok = btn.getAttribute('data-cact') === 'ok';
+    const email = btn.getAttribute('data-email'); const room = btn.getAttribute('data-room');
+    if(msg){ msg.className = 'gate-msg'; msg.textContent = '处理中…'; }
+    try{
+      if(ok){
+        const ins = await fetch(SB_URL + '/rest/v1/chat_access', { method: 'POST', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ email: email, room: room }) });
+        if(!ins.ok) throw new Error('grant failed');
+      }
+      const up = await fetch(SB_URL + '/rest/v1/chat_requests?id=eq.' + id, { method: 'PATCH', headers: h, body: JSON.stringify({ status: ok ? 'approved' : 'rejected' }) });
+      if(!up.ok) throw new Error('update failed');
+      if(msg){ msg.className = 'gate-msg ok'; msg.textContent = ok ? ('已授权：' + email + ' 可以进 ' + room + ' 的房间了。') : '已拒绝这条聊天申请。'; }
+      loadChatAdmin();
+    }catch(e){ if(msg){ msg.className = 'gate-msg'; msg.textContent = '没处理成功，再试一次。'; } }
+  }
+  async function loadChatCodes(){
+    const box = $('chatCodes'); if(!box || !isAdminSess()) return;
+    const s = getSess(); const h = restHead(s);
+    try{
+      const q = await fetch(SB_URL + '/rest/v1/chat_codes?used_by=is.null&select=code,room,created_at&order=created_at.desc', { headers: h });
+      const rows = q.ok ? await q.json() : [];
+      if(!rows.length){ box.innerHTML = '<p class="setEmpty">暂时没有未使用的兑换码。</p>'; return; }
+      box.innerHTML = rows.map(rw => '<div class="codeRow"><span class="codeTxt">' + escH(rw.code) + '</span><span class="reqMail">' + escH(rw.room) + ' 的房间</span><button type="button" class="miniBtn" data-ccode="' + escH(rw.code) + '">复制</button></div>').join('');
+      box.querySelectorAll('button[data-ccode]').forEach(b => b.addEventListener('click', () => { const t = b.getAttribute('data-ccode'); if(navigator.clipboard) navigator.clipboard.writeText(t); b.textContent = '已复制'; setTimeout(() => { b.textContent = '复制'; }, 1200); }));
+    }catch(e){ box.innerHTML = '<p class="setEmpty">加载失败。</p>'; }
+  }
+  async function genChatCode(room){
+    const s = getSess(); const h = restHead(s);
+    const msg = $('chatAdminMsg');
+    const code = randCode();
+    try{
+      const r = await fetch(SB_URL + '/rest/v1/chat_codes', { method: 'POST', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ code: code, room: room }) });
+      if(!r.ok) throw new Error('gen failed');
+      if(msg){ msg.className = 'gate-msg ok'; msg.textContent = '已生成 ' + room + ' 房间的兑换码：' + code; }
+      loadChatCodes();
+    }catch(e){ if(msg){ msg.className = 'gate-msg'; msg.textContent = '没生成成功，再试一次。'; } }
   }
   async function loadAdminCodes(){
     const s = getSess(); if(!s) return; const h = restHead(s);
@@ -3003,6 +3078,86 @@
   document.addEventListener('wheel', e => { if(e.ctrlKey) e.preventDefault(); }, {passive:false});
   document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && ['+','-','=','0'].includes(e.key)) e.preventDefault(); });
 })();
+</script>
+<script>
+// ===== ORCHAT 进房门禁：点卡片先查权限，没有就弹窗兑换/申请 =====
+let myAccess = null;
+function cgSess(){ try{ return JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null'); }catch(e){ return null; } }
+function cgHead(){ const s = cgSess(); const t = s && s.access_token ? s.access_token : SB_KEY; return { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + t }; }
+async function loadMyAccess(){
+  const s = cgSess();
+  if(!s || !s.user){ myAccess = new Set(); return; }
+  const em = (s.user.email || '').toLowerCase();
+  if(em === '1403887244@qq.com'){ myAccess = 'ALL'; return; }
+  try{
+    const res = await fetch(SB_URL + '/rest/v1/chat_access?select=room&email=eq.' + encodeURIComponent(em), { headers: cgHead() });
+    myAccess = res.ok ? new Set((await res.json()).map(r => r.room)) : new Set();
+  }catch(e){ if(!myAccess) myAccess = new Set(); }
+}
+function hasAccess(slug){ return myAccess === 'ALL' || !!(myAccess && myAccess.has(slug)); }
+let cgRoom = null;
+async function enterRoom(ev, slug, name){
+  ev.preventDefault();
+  await loadMyAccess();
+  if(hasAccess(slug)){ location.href = slug + '/'; return false; }
+  cgRoom = slug;
+  document.getElementById('cgTitle').textContent = '进入 ' + name + ' 的房间';
+  document.getElementById('cgMsg').textContent = '';
+  document.getElementById('cgCode').value = '';
+  const applyBtn = document.getElementById('cgApply');
+  applyBtn.disabled = false; applyBtn.textContent = '申请兑换码';
+  checkMyRequest();
+  document.getElementById('chatGateModal').hidden = false;
+  return false;
+}
+async function checkMyRequest(){
+  const s = cgSess(); if(!s || !s.user || !cgRoom) return;
+  const em = (s.user.email || '').toLowerCase();
+  try{
+    const res = await fetch(SB_URL + '/rest/v1/chat_requests?select=status&email=eq.' + encodeURIComponent(em) + '&room=eq.' + encodeURIComponent(cgRoom), { headers: cgHead() });
+    if(!res.ok) return;
+    const rows = await res.json();
+    const msg = document.getElementById('cgMsg');
+    const applyBtn = document.getElementById('cgApply');
+    if(rows.length && rows[0].status === 'pending'){ msg.textContent = '你已经申请过了，正在等管理员授权，通过后点卡片就能进。'; applyBtn.disabled = true; applyBtn.textContent = '已申请，等授权'; }
+    else if(rows.length && rows[0].status === 'rejected'){ msg.textContent = '上一次申请没通过，可以再申请一次。'; }
+  }catch(e){}
+}
+async function cgDoRedeem(){
+  const code = document.getElementById('cgCode').value.trim().toUpperCase();
+  const msg = document.getElementById('cgMsg');
+  if(code.length < 4){ msg.textContent = '先把兑换码填完整。'; return; }
+  msg.textContent = '兑换中…';
+  try{
+    const res = await fetch(SB_URL + '/rest/v1/rpc/redeem_chat_code', { method: 'POST', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ p_code: code }) });
+    if(!res.ok) throw new Error('bad code');
+    const room = await res.json();
+    msg.textContent = '兑换成功，正在进房…';
+    location.href = (room || cgRoom) + '/';
+  }catch(e){ msg.textContent = '这个码不对，或者已经被用掉了。'; }
+}
+async function cgDoApply(){
+  const s = cgSess(); const msg = document.getElementById('cgMsg');
+  if(!s || !s.user){ msg.textContent = '先登录才能申请。'; return; }
+  const em = (s.user.email || '').toLowerCase();
+  const nm = (s.user.user_metadata && s.user.user_metadata.display_name) || '';
+  msg.textContent = '提交中…';
+  try{
+    const res = await fetch(SB_URL + '/rest/v1/chat_requests', { method: 'POST', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify({ email: em, room: cgRoom, name: nm }) });
+    if(!res.ok){
+      const up = await fetch(SB_URL + '/rest/v1/chat_requests?email=eq.' + encodeURIComponent(em) + '&room=eq.' + encodeURIComponent(cgRoom), { method: 'PATCH', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ status: 'pending', name: nm }) });
+      if(!up.ok) throw new Error('apply failed');
+    }
+    msg.textContent = '申请已发给管理员，通过后点卡片就能进房。';
+    const applyBtn = document.getElementById('cgApply');
+    applyBtn.disabled = true; applyBtn.textContent = '已申请，等授权';
+  }catch(e){ msg.textContent = '没提交成功，网络不太顺，等会儿再试。'; }
+}
+document.getElementById('cgRedeem').addEventListener('click', cgDoRedeem);
+document.getElementById('cgApply').addEventListener('click', cgDoApply);
+document.getElementById('cgClose').addEventListener('click', () => { document.getElementById('chatGateModal').hidden = true; });
+document.getElementById('chatGateModal').addEventListener('click', e => { if(e.target.id === 'chatGateModal') e.target.hidden = true; });
+loadMyAccess();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
