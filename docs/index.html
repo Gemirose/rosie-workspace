@@ -388,8 +388,8 @@
   .gate-lab input{display:block; width:100%; margin-top:6px; font-size:16px; font-family:var(--sans); color:var(--text); background:var(--bg); border:1px solid var(--control-border); border-radius:10px; padding:11px 12px;}
   .gate-lab input:focus{outline:2px solid var(--accent); outline-offset:1px;}
   .code-row{display:flex; gap:8px; margin:6px 0 16px;}
-  .code-box{flex:1; min-width:0; text-align:center; font-size:20px; font-weight:700; letter-spacing:0; text-transform:uppercase; font-family:var(--sans); color:var(--text); background:var(--bg); border:1px solid var(--control-border); border-radius:10px; padding:11px 0;}
-  .code-box:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
+  .code-box, .vcode-box{flex:1; min-width:0; text-align:center; font-size:20px; font-weight:700; letter-spacing:0; text-transform:uppercase; font-family:var(--sans); color:var(--text); background:var(--bg); border:1px solid var(--control-border); border-radius:10px; padding:11px 0;}
+  .code-box:focus, .vcode-box:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
   .gate-keep{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin:0 0 14px; cursor:pointer;}
   .gate-keep input{width:17px; height:17px; accent-color:var(--accent); flex:none;}
   .gate-btn{width:100%; font:inherit; font-size:15px; font-weight:600; color:var(--on-accent); background:var(--accent); border:none; border-radius:10px; padding:12px; cursor:pointer; margin-top:4px;}
@@ -447,6 +447,22 @@
       <button type="button" id="gateRedeem" class="gate-btn">进入博客</button>
       <p class="gate-msg" id="gateInviteMsg" role="status"></p>
       <button type="button" id="gateSwap" class="gate-link">换个账号登录</button>
+    </div>
+    <div id="gateVerify" hidden>
+      <div class="gate-lab" style="margin-bottom:0">邮箱验证码（6 位数字）</div>
+      <div class="code-row">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+        <input class="vcode-box" type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+      </div>
+      <button type="button" id="gateVerifyGo" class="gate-btn">验证并继续</button>
+      <p class="gate-msg" id="gateVerifyMsg" role="status"></p>
+      <button type="button" id="gateResend" class="gate-link">重新发送验证码</button>
+      <button type="button" id="gateVerifyBack" class="gate-link" style="margin-left:16px">返回登录</button>
+      <p class="gate-sub" style="margin:14px 0 0; font-size:13px">也可以打开邮件里的确认链接，确认后回来登录。</p>
     </div>
     <div id="gateReset" hidden>
       <label class="gate-lab">新密码<input id="gateNewPass" type="password" autocomplete="new-password" placeholder="至少 6 位"></label>
@@ -1779,18 +1795,18 @@
     return u;
   }
   function showAuth(){
-    $('gateAuth').hidden = false; $('gateInvite').hidden = true; $('gateReset').hidden = true;
+    $('gateAuth').hidden = false; $('gateInvite').hidden = true; $('gateReset').hidden = true; $('gateVerify').hidden = true;
     $('gateTitle').textContent = '这里是 rosie 的私人小院';
     $('gateSub').textContent = '博客需要邀请才能访问：先登录，再填一个邀请码。';
   }
   function showReset(){
-    $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = false;
+    $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = false; $('gateVerify').hidden = true;
     $('gateTitle').textContent = '设个新密码';
     $('gateSub').textContent = '你是从重置邮件的链接回来的，设好新密码就能直接进。';
     setTimeout(() => { $('gateNewPass').focus(); }, 80);
   }
   function showInvite(){
-    $('gateAuth').hidden = true; $('gateInvite').hidden = false; $('gateReset').hidden = true;
+    $('gateAuth').hidden = true; $('gateInvite').hidden = false; $('gateReset').hidden = true; $('gateVerify').hidden = true;
     $('gateTitle').textContent = '就差最后一步';
     $('gateSub').textContent = '账号登录好了，再填一个邀请码就能进来。';
     setTimeout(() => { if(boxes[0]) boxes[0].focus(); }, 80);
@@ -1816,12 +1832,17 @@
         const r = await aReq('/signup', { method: 'POST', body: { email: email, password: pass } });
         if(!r.ok){ msg.textContent = '注册没成功：' + ((r.j && (r.j.msg || r.j.message)) || '再试一次。'); return; }
         if(r.j && r.j.access_token){ setSess(r.j, $('gateKeep').checked); showInvite(); return; }
-        setMode('login');
-        const m2 = $('gateMsg'); m2.className = 'gate-msg ok'; m2.textContent = '注册好了！请先去邮箱点确认链接，再回来登录。';
+        if(r.j && Array.isArray(r.j.identities) && r.j.identities.length === 0){ setMode('login'); msg.textContent = '这个邮箱已经注册过了，直接登录就行。'; return; }
+        pendingEmail = email;
+        showVerify('验证码已经发到 ' + email + '，打开邮箱看一下，输进来就完成注册。');
         return;
       }
       const r = await aReq('/token?grant_type=password', { method: 'POST', body: { email: email, password: pass } });
-      if(!r.ok || !r.j || !r.j.access_token){ msg.textContent = '登录没成功：邮箱或密码不对，或者邮箱还没确认。'; return; }
+      if(!r.ok || !r.j || !r.j.access_token){
+        const em = ((r.j && (r.j.msg || r.j.message || r.j.error_description || r.j.error_code)) || '') + '';
+        if(/not confirmed|email_not_confirmed/i.test(em)){ pendingEmail = email; showVerify('这个邮箱还没验证。新的验证码发到 ' + email + ' 了，输进来就能继续。'); return; }
+        msg.textContent = '登录没成功：邮箱或密码不对。'; return;
+      }
       setSess(r.j, $('gateKeep').checked);
       if(r.j.user && r.j.user.user_metadata && r.j.user.user_metadata.invited) unlock(); else showInvite();
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
@@ -1878,6 +1899,75 @@
       unlock();
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     finally{ btn.disabled = false; btn.textContent = '进入博客'; }
+  }
+  let pendingEmail = '';
+  const vboxes = Array.from(document.querySelectorAll('.vcode-box'));
+  function vcodeVal(){ return vboxes.map(b => b.value).join(''); }
+  vboxes.forEach((b, i) => {
+    b.addEventListener('input', () => {
+      b.value = b.value.replace(/[^0-9]/g, '').slice(-1);
+      if(b.value && i < 5) vboxes[i + 1].focus();
+    });
+    b.addEventListener('keydown', e => {
+      if(e.key === 'Backspace'){
+        e.preventDefault();
+        if(b.value){ b.value = ''; }
+        else if(i > 0){ vboxes[i - 1].focus(); vboxes[i - 1].value = ''; }
+      }
+      else if(e.key === 'ArrowLeft' && i > 0){ vboxes[i - 1].focus(); e.preventDefault(); }
+      else if(e.key === 'ArrowRight' && i < 5){ vboxes[i + 1].focus(); e.preventDefault(); }
+      else if(e.key === 'Enter'){ doVerify(); }
+    });
+    b.addEventListener('paste', e => {
+      e.preventDefault();
+      const text = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/[^0-9]/g, '');
+      if(!text) return;
+      let j = i;
+      for(const ch of text){ if(j > 5) break; vboxes[j].value = ch; j++; }
+      vboxes[Math.min(j, 5)].focus();
+    });
+    b.addEventListener('focus', () => b.select());
+  });
+  function showVerify(note){
+    $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = true; $('gateVerify').hidden = false;
+    $('gateTitle').textContent = '验证一下邮箱';
+    $('gateSub').textContent = '注册还差一步：证明这个邮箱是你的。';
+    const m = $('gateVerifyMsg'); m.className = 'gate-msg ok'; m.textContent = note || '';
+    vboxes.forEach(b => { b.value = ''; });
+    setTimeout(() => { if(vboxes[0]) vboxes[0].focus(); }, 80);
+  }
+  async function doVerify(){
+    const token = vcodeVal();
+    const msg = $('gateVerifyMsg'); msg.className = 'gate-msg';
+    if(!/^[0-9]{6}$/.test(token)){ msg.textContent = '验证码是 6 位数字，检查一下。'; return; }
+    if(!pendingEmail){ showAuth(); return; }
+    const btn = $('gateVerifyGo'); btn.disabled = true; btn.textContent = '验证中…';
+    try{
+      const r = await aReq('/verify', { method: 'POST', body: { type: 'signup', email: pendingEmail, token: token } });
+      if(!r.ok || !r.j || !r.j.access_token){ msg.textContent = '验证码不对或已经过期了，检查一下，或者重新发送一个。'; return; }
+      setSess(r.j, $('gateKeep').checked);
+      if(r.j.user && r.j.user.user_metadata && r.j.user.user_metadata.invited) unlock(); else showInvite();
+    }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
+    finally{ btn.disabled = false; btn.textContent = '验证并继续'; }
+  }
+  async function doResend(){
+    const msg = $('gateVerifyMsg'); msg.className = 'gate-msg';
+    if(!pendingEmail){ showAuth(); return; }
+    const link = $('gateResend'); if(link.disabled) return;
+    link.disabled = true;
+    try{
+      const r = await aReq('/resend', { method: 'POST', body: { type: 'signup', email: pendingEmail } });
+      if(r.ok){ msg.className = 'gate-msg ok'; msg.textContent = '新的验证码已经发到 ' + pendingEmail + ' 了。'; }
+      else { msg.textContent = '没发出去，稍等一下再试。'; }
+    }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
+    let left = 60;
+    const orig = '重新发送验证码';
+    link.textContent = orig + '（' + left + '）';
+    const iv = setInterval(() => {
+      left--;
+      if(left <= 0){ clearInterval(iv); link.disabled = false; link.textContent = orig; }
+      else link.textContent = orig + '（' + left + '）';
+    }, 1000);
   }
   let recoverySess = null;
   async function doForgot(){
@@ -1959,6 +2049,9 @@
   $('gateResetBack').addEventListener('click', () => { setMode('login'); showAuth(); });
   $('gateNewPass').addEventListener('keydown', e => { if(e.key === 'Enter') doReset(); });
   $('gateRedeem').addEventListener('click', doRedeem);
+  $('gateVerifyGo').addEventListener('click', doVerify);
+  $('gateResend').addEventListener('click', doResend);
+  $('gateVerifyBack').addEventListener('click', () => { setMode('login'); showAuth(); });
   $('gateSwap').addEventListener('click', doLogout);
   outBtn.addEventListener('click', doLogout);
   $('setBtn').addEventListener('click', openSettings);
@@ -1975,6 +2068,14 @@
         recoverySess = { access_token: hp.get('access_token'), refresh_token: hp.get('refresh_token') || '' };
         history.replaceState(null, '', location.pathname + location.search);
         showReset();
+        return;
+      }
+      if(hp.get('type') === 'signup' && hp.get('access_token')){
+        const sess = { access_token: hp.get('access_token'), refresh_token: hp.get('refresh_token') || '' };
+        history.replaceState(null, '', location.pathname + location.search);
+        const u2 = await fetchUser(sess);
+        if(u2){ sess.user = u2; setSess(sess, true); if(u2.user_metadata && u2.user_metadata.invited) unlock(); else showInvite(); }
+        else showAuth();
         return;
       }
       const u = await ensureUser();
