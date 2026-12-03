@@ -406,6 +406,7 @@
   .setBadge{font-size:13px; color:var(--muted); margin:-6px 0 16px;}
   .badgeChip{display:inline-block; font-size:10.5px; letter-spacing:.05em; line-height:1.5; padding:1px 7px; border-radius:4px; border:1px solid var(--control-border); color:var(--muted); background:var(--surface-alt); margin-right:7px; vertical-align:1px; white-space:nowrap;}
   .badgeChip.gold{background:linear-gradient(135deg,#F8E08E 0%,#EAC25C 42%,#C9962E 78%,#E3B954 100%); border-color:#A87B1F; color:#4A3205; font-weight:700; box-shadow:0 1px 4px rgba(169,124,32,.45), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(122,84,10,.35); text-shadow:0 1px 0 rgba(255,246,214,.6);}
+  .badgeChip.silver{background:linear-gradient(135deg,#F5F7FA 0%,#D9DFE6 42%,#ACB7C1 78%,#C9D2DA 100%); border-color:#8D99A4; color:#39434C; font-weight:700; box-shadow:0 1px 4px rgba(110,125,138,.4), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(96,110,122,.35); text-shadow:0 1px 0 rgba(255,255,255,.65);}
   .sensModal{position:fixed; inset:0; z-index:1500; background:rgba(20,28,36,.45); display:flex; align-items:center; justify-content:center; padding:22px;}
   #sensModal{z-index:1600;}
   .sensModal[hidden]{display:none;}
@@ -1217,7 +1218,7 @@
   const sbHead = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
   let cloudGuests = null;
   function guestRow(text, who, dstr, loc, badge){
-    const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' gold' : '') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
+    const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' gold' : ' silver') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
     return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + chip + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
   }
   function renderGuests(){
@@ -1469,7 +1470,7 @@
   function fillNote(el, item){
     const b = parseInt(item.badge, 10);
     const who = (item.name && item.name !== '路过的朋友') ? item.name : '访客';
-    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' gold' : '') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
+    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' gold' : ' silver') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
   }
   function startNote(i){
     const L = laneState[i];
@@ -1918,7 +1919,7 @@
     $('setMail').textContent = '账号：' + ((s.user && s.user.email) || '');
     const sbEl = $('setBadge');
     const bn = (typeof myBadge === 'function') ? myBadge() : 0;
-    if(bn){ sbEl.hidden = false; sbEl.innerHTML = '我的铭牌：<span class="badgeChip' + (bn === 1 ? ' gold' : '') + '">特邀测试官 ' + String(bn).padStart(2, '0') + '号</span>'; }
+    if(bn){ sbEl.hidden = false; sbEl.innerHTML = '我的铭牌：<span class="badgeChip' + (bn === 1 ? ' gold' : ' silver') + '">特邀测试官 ' + String(bn).padStart(2, '0') + '号</span>'; }
     else { sbEl.hidden = true; }
     $('setName').value = myName();
     const msg = $('setMsg'); msg.textContent = ''; msg.className = 'gate-msg';
