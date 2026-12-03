@@ -611,6 +611,8 @@
   /* ===== ORCHAT 房间页装修 ===== */
   .orchatLogo{height:24px; width:auto; display:block;}
   html[data-theme="dark"] .orchatLogo{filter:invert(1);}
+  .roomHero .orchatLogo{height:22px; margin:2px auto 16px;}
+  .roomThemeBtn{position:fixed; top:calc(12px + env(safe-area-inset-top)); right:14px; z-index:900; padding:9px 15px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:13px; cursor:pointer; box-shadow:var(--shadow-dialog);}
   .roomBack{font-family:var(--serif); font-weight:700; font-size:19px; color:var(--text); text-decoration:none; letter-spacing:.04em;}
   main.roomMain{max-width:860px; margin:0 auto; padding:0 20px 40px;}
   .roomHero{text-align:center; padding:30px 12px 6px;}
@@ -627,21 +629,11 @@
 </style>
 </head>
 <body>
-<div class="masthead">
-  <div class="mastIn">
-    <div>
-      <a class="roomBack" href="../">rosie 的小博客</a>
-      <div class="mastSub">ORCHAT · 泡泡聊天室</div>
-    </div>
-    <img class="orchatLogo" src="../orchat-logo.webp" alt="ORCHAT">
-    <div class="links navBtns">
-      <button id="themeBtn" onclick="toggleTheme()">夜里模式</button>
-    </div>
-  </div>
-</div>
+<button id="themeBtn" class="roomThemeBtn" type="button" onclick="toggleTheme()">夜里模式</button>
 <main class="roomMain" id="chatMain">
   <div class="gingham" aria-hidden="true"></div>
   <section class="roomHero">
+    <img class="orchatLogo" src="../orchat-logo.webp" alt="ORCHAT">
     <img class="roomHeroAva" src="../nirin.webp" alt="">
     <h1 class="roomHeroName">NIRIN <span class="artistChip">artist</span></h1>
     <p class="small muted roomHeroIntro">这里是 NIRIN 的房间。你发的消息只有 NIRIN 看得到，他发的消息进房的人都看得到。站长本人不定期出没，欢迎来坐坐。</p>
