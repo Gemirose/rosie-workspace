@@ -2475,6 +2475,34 @@
     box.innerHTML = '<div style="display:flex; align-items:center; gap:10px;">' + lvlChipHTML(l, true) + '<div><div style="font-weight:700;">我的等级 V' + l + '</div><div style="font-size:12px; color:var(--muted);">连签 ' + (lvState.streak || 0) + ' 天 · 累计签到 ' + (lvState.total_checkins || 0) + ' 次 · 今日已涨 ' + (lvState.day_gain || 0) + ' / 6</div></div></div>'
       + '<div class="setLvlBar"><div class="setLvlFill" style="width:' + pct + '%"></div></div>'
       + '<div style="font-size:12px; color:var(--muted); margin-top:6px;">' + (l >= 1000 ? '已经满级啦，V1000 黑银蓝。' : ('本段 V' + tier[0] + '–V' + tier[1] + '，再涨 ' + (tier[1] - l) + ' 级换下一段颜色。')) + '</div>';
+    if(typeof isAdmin === 'function' && isAdmin()){
+      const rl = lvState.real_level;
+      box.innerHTML += '<div style="margin-top:12px; border-top:1px dashed var(--border); padding-top:10px;">'
+        + '<div style="font-size:12px; color:var(--muted); margin-bottom:6px;">管理员测试：自由设定等级（1–1000）' + (rl != null ? ' · <b style="color:var(--accent);">测试中，真实等级 V' + rl + '</b>' : '') + '</div>'
+        + '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><input id="admLvlInput" type="number" min="1" max="1000" placeholder="输入等级" style="width:110px; padding:7px 10px; border:1px solid var(--control-border); border-radius:10px; background:var(--surface); color:var(--text); font:inherit; font-size:13px;">'
+        + '<button type="button" class="miniBtn" id="admLvlSet">设为该等级</button>'
+        + (rl != null ? '<button type="button" class="miniBtn" id="admLvlRestore">恢复真实等级 V' + rl + '</button>' : '')
+        + '</div></div>';
+      const sb2 = $('admLvlSet'); if(sb2) sb2.addEventListener('click', adminSetLevel);
+      const rb2 = $('admLvlRestore'); if(rb2) rb2.addEventListener('click', adminRestoreLevel);
+    }
+  }
+  async function adminSetLevel(){
+    const inp = $('admLvlInput');
+    const n = parseInt(inp && inp.value, 10);
+    if(!n || n < 1 || n > 1000){ toast('请输入 1 到 1000 之间的等级。'); return; }
+    try{
+      const rows = await lvRpc('admin_set_level', { p_level: n });
+      const ns = Array.isArray(rows) ? rows[0] : rows;
+      if(ns){ lvState = ns; renderCheckin(); toast('已设为测试等级 V' + ns.level + '，真实等级 V' + (ns.real_level != null ? ns.real_level : ns.level) + ' 已保存，随时能恢复。'); }
+    }catch(e){ toast('设置失败，这个功能可能还没开通。'); }
+  }
+  async function adminRestoreLevel(){
+    try{
+      const rows = await lvRpc('admin_restore_level');
+      const ns = Array.isArray(rows) ? rows[0] : rows;
+      if(ns){ lvState = ns; renderCheckin(); toast('已恢复到真实等级 V' + ns.level + '。'); }
+    }catch(e){ toast('恢复失败，再试一次。'); }
   }
   // 更新弹窗：勾选「不再显示」才记住；下次更新换新版本号再弹
   function maybeShowUpdate(){
