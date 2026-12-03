@@ -846,10 +846,10 @@
       let ava;
       if(r.is_artist){ ava = '<img class="msgAva" src="' + roomArtistAva + '" alt="">'; }
       else { let h = 0; const ns = nm || '访'; for(let i = 0; i < ns.length; i++) h = (h * 31 + ns.charCodeAt(i)) % 360; ava = '<span class="msgAva msgAvaTxt" style="background:hsl(' + h + ',45%,70%); color:#22303C;">' + esc(ns.slice(0, 1).toUpperCase()) + '</span>'; }
-      return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta"><b>' + esc(nm) + '</b>' + chip + lvlChipHTML(r.level || 0) + '<span>' + t + '</span>' + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div>' + ava + '</div>';
+      return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta"><b>' + esc(nm) + '</b><span>' + t + '</span>' + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div>' + ava + '</div>';
     }
     if(r.is_artist){
-      return '<div class="msgRow artist"><img class="msgAva" src="' + roomArtistAva + '" alt=""><div class="msgCol"><span class="msgMeta"><b>' + esc(roomArtistName) + '</b><span class="artistChip">artist</span>' + lvlChipHTML(r.level || 0) + '<span>' + t + '</span>' + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div></div>';
+      return '<div class="msgRow artist"><img class="msgAva" src="' + roomArtistAva + '" alt=""><div class="msgCol"><span class="msgMeta"><b>' + esc(roomArtistName) + '</b><span class="artistChip">artist</span>' + '<span>' + t + '</span>' + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div></div>';
     }
     const delTag = r.fan_deleted ? '<span class="delTag">粉丝已删除</span>' : '';
     return '<div class="msgRow fan"><span class="msgAva msgAvaTxt">粉</span><div class="msgCol"><span class="msgMeta"><b>粉丝</b><span>' + t + '</span>' + delTag + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div></div>';
