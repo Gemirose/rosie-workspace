@@ -57,13 +57,8 @@
     background:rgba(203,228,246,.55);
     -webkit-backdrop-filter:blur(16px) saturate(1.55); backdrop-filter:blur(16px) saturate(1.55);
     border-bottom:1px solid rgba(127,168,201,.35);
+    border-bottom-left-radius:24px; border-bottom-right-radius:24px;
     box-shadow:0 8px 28px rgba(82,127,163,.12);}
-  /* 底部两角的连续曲线倒角：蓝色顺着屏幕边缘淌下来再弯进底边 */
-  .masthead::before, .masthead::after{content:""; position:absolute; bottom:-23px; width:24px; height:24px; pointer-events:none;}
-  .masthead::before{left:0; background:radial-gradient(circle at 100% 100%, transparent 23px, rgba(203,228,246,.55) 23.7px);}
-  .masthead::after{right:0; background:radial-gradient(circle at 0% 100%, transparent 23px, rgba(203,228,246,.55) 23.7px);}
-  html[data-theme="dark"] .masthead::before{background:radial-gradient(circle at 100% 100%, transparent 23px, rgba(22,34,48,.6) 23.7px);}
-  html[data-theme="dark"] .masthead::after{background:radial-gradient(circle at 0% 100%, transparent 23px, rgba(22,34,48,.6) 23.7px);}
   html[data-theme="dark"] .masthead{background:rgba(22,34,48,.6); border-bottom-color:rgba(169,200,228,.16); box-shadow:0 8px 28px rgba(0,0,0,.28);}
   .mastIn{max-width:1120px; margin:0 auto; padding:10px 40px; display:flex; justify-content:flex-start; align-items:center; gap:8px 16px; flex-wrap:wrap;}
   .navLinks{margin-left:26px;}
