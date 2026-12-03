@@ -410,7 +410,7 @@
   @media (max-width:640px){:root{--navh:78px;}}
   html, body{height:100%;}
   body{overflow:hidden;}
-  .masthead{height:calc(var(--navh) + env(safe-area-inset-top, 0px)); box-sizing:border-box; display:flex; align-items:center;}
+  .masthead{box-sizing:border-box;}
   .mastIn{height:auto;}
   .wrap{position:fixed; left:0; right:0; bottom:0; top:calc(var(--navh) + env(safe-area-inset-top, 0px)); overflow-y:auto; overflow-x:hidden; overscroll-behavior:none; padding:14px 40px 48px;}
   @media (max-width:1024px){.wrap{padding:14px 32px 48px;}}
@@ -1452,6 +1452,16 @@
     document.getElementById('themeBtn').textContent = dark ? '白天模式' : '夜里模式';
     localStorage.setItem('rosie_theme', dark ? 'dark' : 'light');
     syncThemeColor();
+
+  // 导航栏高度由内容决定（上下等距内边距，天然居中）；内容区起点用实测高度对齐
+  function fitNav(){
+    const m = document.querySelector('.masthead'), w = document.querySelector('.wrap');
+    if(m && w) w.style.top = m.offsetHeight + 'px';
+  }
+  fitNav();
+  window.addEventListener('resize', fitNav);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitNav);
+  new MutationObserver(fitNav).observe(document.querySelector('.masthead'), {attributes:true, subtree:true, childList:true});
   }
   if(localStorage.getItem('rosie_theme') === 'dark'){ document.documentElement.setAttribute('data-theme', 'dark'); document.getElementById('themeBtn').textContent = '白天模式'; }
   syncThemeColor();
