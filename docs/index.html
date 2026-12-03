@@ -389,6 +389,9 @@
   .dataMsg{font-size:13px; color:var(--gold); margin-top:12px; min-height:20px;}
   footer{margin-top:48px; padding-top:24px; text-align:center; color:var(--muted); font-size:13px;}
   footer .copy{letter-spacing:.08em; margin-top:12px; font-size:12px;}
+  /* 只许上下滑，不许左右移 */
+  html, body{overflow-x:hidden; overscroll-behavior-x:none;}
+  body{touch-action:pan-y;}
   /* 导航两行共用五列网格：按钮与下方链接中线对齐 */
   @media (max-width:640px){
     .masthead .mastIn{display:grid; grid-template-columns:repeat(5,1fr); column-gap:0; row-gap:4px; align-items:center;}
