@@ -2763,7 +2763,7 @@
       const qa = await fetch(SB_URL + '/rest/v1/artists?email=eq.' + encodeURIComponent(em) + '&select=name,status', { headers: h });
       const artists = qa.ok ? await qa.json() : [];
       if(artists.length && artists[0].status === 'approved'){
-        box.innerHTML = '<p class="modalSub">你已经是 ORCHAT 的artist了，艺名 <b>' + escH(artists[0].name) + '</b>。去聊天室勾上「以artist身份发送」，就能像 rosie 一样营业了。</p>';
+        box.innerHTML = '<p class="modalSub">你已经是 ORCHAT 的artist了，艺名 <b>' + escH(artists[0].name) + '</b>。等你的专属聊天室页面建好，进房间发的消息就会自动挂artist牌。</p>';
         return;
       }
       const qr = await fetch(SB_URL + '/rest/v1/artist_requests?email=eq.' + encodeURIComponent(em) + '&select=status', { headers: h });
