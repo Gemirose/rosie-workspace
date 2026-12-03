@@ -402,6 +402,10 @@
   .gate{position:fixed; inset:0; z-index:2000; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:22px; overflow:auto;}
   .gate[hidden]{display:none;}
   .gate-card{width:100%; max-width:400px; background:var(--surface); border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow-dialog); padding:34px 30px 28px;}
+  #gateLoading{text-align:center; padding:26px 0 18px;}
+  .gate-spin{width:28px; height:28px; margin:0 auto 14px; border-radius:50%; border:3px solid color-mix(in srgb, var(--brand) 25%, transparent); border-top-color:var(--brand); animation:gspin .8s linear infinite;}
+  @keyframes gspin{to{transform:rotate(360deg);}}
+  .gate-loadtxt{font-size:13px; color:var(--muted);}
   .gate-brand{font-family:var(--serif); letter-spacing:.28em; font-size:12px; color:var(--brand); text-transform:uppercase;}
   .gate-title{font-family:var(--serif); font-size:27px; font-weight:600; margin:12px 0 6px; color:var(--text);}
   .gate-sub{color:var(--muted); font-size:14px; line-height:1.7; margin-bottom:20px;}
@@ -520,7 +524,11 @@
     <div class="gate-brand">Rosie · The Gingham Journal</div>
     <h2 class="gate-title" id="gateTitle">这里是 rosie 的私人小院</h2>
     <p class="gate-sub" id="gateSub">博客需要邀请才能访问：先登录，再填一个邀请码。</p>
-    <div id="gateAuth">
+    <div id="gateLoading">
+      <div class="gate-spin"></div>
+      <p class="gate-loadtxt">正在打开小院…</p>
+    </div>
+    <div id="gateAuth" hidden>
       <div class="gate-tabs">
         <button type="button" id="tabLogin" class="on">登录</button>
         <button type="button" id="tabSignup">注册</button>
@@ -1436,7 +1444,7 @@
   function guestRow(text, who, dstr, loc, badge, id, level){
     const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' bluesilver' : badge === 2 ? ' pink' : badge === 3 ? ' wine' : badge === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
     const del = (id && isAdmin()) ? '<button type="button" class="gDel" data-del="' + id + '">删除</button>' : '';
-    return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + del + chip + lvlChipHTML(level) + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
+    return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + del + chip + lvlChipHTML(level || (window.__lvByName || {})[who] || 0) + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
   }
   function renderGuests(){
     const el = document.getElementById('guestList');
@@ -1720,7 +1728,7 @@
   function fillNote(el, item){
     const b = parseInt(item.badge, 10);
     const who = (item.name && item.name !== '路过的朋友') ? item.name : '访客';
-    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + lvlChipHTML(parseInt(item.level, 10) || 0) + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
+    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + lvlChipHTML(parseInt(item.level, 10) || (window.__lvByName || {})[item.name] || 0) + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
   }
   function startNote(i){
     const L = laneState[i];
@@ -2029,17 +2037,20 @@
     return u;
   }
   function showAuth(){
+    $('gateLoading').hidden = true;
     $('gateAuth').hidden = false; $('gateInvite').hidden = true; $('gateReset').hidden = true; $('gateVerify').hidden = true; $('gateApply').hidden = true;
     $('gateTitle').textContent = '这里是 rosie 的私人小院';
     $('gateSub').textContent = '博客需要邀请才能访问：先登录，再填一个邀请码。';
   }
   function showReset(){
+    $('gateLoading').hidden = true;
     $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = false; $('gateVerify').hidden = true; $('gateApply').hidden = true;
     $('gateTitle').textContent = '设个新密码';
     $('gateSub').textContent = '你是从重置邮件的链接回来的，设好新密码就能直接进。';
     setTimeout(() => { $('gateNewPass').focus(); }, 80);
   }
   function showInvite(){
+    $('gateLoading').hidden = true;
     $('gateAuth').hidden = true; $('gateInvite').hidden = false; $('gateReset').hidden = true; $('gateVerify').hidden = true; $('gateApply').hidden = true;
     $('gateTitle').textContent = '就差最后一步';
     $('gateSub').textContent = '账号登录好了，再填一个邀请码就能进来。';
@@ -2168,6 +2179,7 @@
     b.addEventListener('focus', () => b.select());
   });
   function showVerify(note){
+    $('gateLoading').hidden = true;
     $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = true; $('gateVerify').hidden = false; $('gateApply').hidden = true;
     $('gateTitle').textContent = '验证一下邮箱';
     $('gateSub').textContent = '注册还差一步：证明这个邮箱是你的。';
@@ -2263,6 +2275,23 @@
     return r.json();
   }
   function lvToday(){ return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' }); }
+  let lvDirAt = 0;
+  async function loadLvDir(){
+    const now = Date.now();
+    if(now - lvDirAt < 30000) return;
+    lvDirAt = now;
+    try{
+      const s = getSess(); if(!s) return;
+      const r = await fetch(SB_URL + '/rest/v1/levels?select=name,level', { headers: restHead(s) });
+      if(!r.ok) return;
+      const rows = await r.json();
+      const map = {};
+      rows.forEach(rw => { if(rw.name) map[rw.name] = rw.level; });
+      window.__lvByName = map;
+      if(typeof renderGuests === 'function') renderGuests();
+      if(typeof loadNotes === 'function') loadNotes();
+    }catch(e){}
+  }
   const TASK_LABELS = { feed: '喂一颗橡子', fortune: '掰今日饼干', guest: '留一句话' };
   function renderCheckin(){
     if(!lvState) return;
@@ -2284,6 +2313,7 @@
     });
     renderStamps();
     renderSetLevel();
+    loadLvDir();
   }
   async function initLevels(){
     if(lvReady){ renderCheckin(); return; }
@@ -2477,6 +2507,7 @@
     }catch(e){ return false; }
   }
   async function showApply(){
+    $('gateLoading').hidden = true;
     $('gateAuth').hidden = true; $('gateInvite').hidden = true; $('gateReset').hidden = true; $('gateVerify').hidden = true; $('gateApply').hidden = false;
     $('gateTitle').textContent = '申请邀请码';
     $('gateSub').textContent = '管理员会看到你的名字和邮箱，通过后你下次打开博客就能直接进来，不用再输邀请码。';
@@ -2717,6 +2748,16 @@
         const u2 = await fetchUser(sess);
         if(u2){ sess.user = u2; setSess(sess, true); if(u2.user_metadata && u2.user_metadata.invited) unlock(); else showInvite(); }
         else showAuth();
+        return;
+      }
+      const s0 = getSess();
+      if(s0 && s0.user && s0.user.user_metadata && s0.user.user_metadata.invited){
+        unlock();
+        ensureUser().then(u => {
+          if(!u){ lock(); showAuth(); return; }
+          if(typeof cloudPull === 'function') cloudPull();
+          if(typeof initLevels === 'function') initLevels();
+        });
         return;
       }
       const u = await ensureUser();
