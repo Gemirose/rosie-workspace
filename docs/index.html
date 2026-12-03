@@ -435,6 +435,7 @@
   .badgeChip.gold{background:linear-gradient(135deg,#F8E08E 0%,#EAC25C 42%,#C9962E 78%,#E3B954 100%); border-color:#A87B1F; color:#4A3205; font-weight:700; box-shadow:0 1px 4px rgba(169,124,32,.45), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(122,84,10,.35); text-shadow:0 1px 0 rgba(255,246,214,.6);}
   .badgeChip.silver{background:linear-gradient(135deg,#F5F7FA 0%,#D9DFE6 42%,#ACB7C1 78%,#C9D2DA 100%); border-color:#8D99A4; color:#39434C; font-weight:700; box-shadow:0 1px 4px rgba(110,125,138,.4), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(96,110,122,.35); text-shadow:0 1px 0 rgba(255,255,255,.65);}
   .badgeChip.wine{background:linear-gradient(135deg,#B23A48 0%,#8E2434 42%,#5F1220 78%,#7C1D2D 100%); border-color:#4A0C18; color:#FBEEDC; font-weight:700; box-shadow:0 1px 4px rgba(94,18,32,.5), inset 0 1px 0 rgba(255,214,190,.45), inset 0 -1px 0 rgba(40,4,10,.5); text-shadow:0 1px 1px rgba(40,4,10,.55);}
+  .badgeChip.mint{background:linear-gradient(135deg,#D9F9E8 0%,#9DEDC4 42%,#4CC38A 78%,#74DBAC 100%); border-color:#2E9E6B; color:#0B4630; font-weight:700; box-shadow:0 1px 4px rgba(46,158,107,.45), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(20,110,70,.35); text-shadow:0 1px 0 rgba(235,255,245,.6);}
   .sensModal{position:fixed; inset:0; z-index:1500; background:rgba(20,28,36,.45); display:flex; align-items:center; justify-content:center; padding:22px;}
   #sensModal{z-index:1600;}
   .sensModal[hidden]{display:none;}
@@ -1283,7 +1284,7 @@
   const sbHead = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
   let cloudGuests = null;
   function guestRow(text, who, dstr, loc, badge, id){
-    const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' gold' : badge === 3 ? ' wine' : ' silver') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
+    const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' gold' : badge === 3 ? ' wine' : badge === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
     const del = (id && isAdmin()) ? '<button type="button" class="gDel" data-del="' + id + '">删除</button>' : '';
     return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + chip + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span>' + del + '</div>';
   }
@@ -1558,7 +1559,7 @@
   function fillNote(el, item){
     const b = parseInt(item.badge, 10);
     const who = (item.name && item.name !== '路过的朋友') ? item.name : '访客';
-    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' gold' : b === 3 ? ' wine' : ' silver') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
+    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' gold' : b === 3 ? ' wine' : b === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
   }
   function startNote(i){
     const L = laneState[i];
@@ -2274,7 +2275,7 @@
     $('setMail').textContent = '账号：' + ((s.user && s.user.email) || '');
     const sbEl = $('setBadge');
     const bn = (typeof myBadge === 'function') ? myBadge() : 0;
-    if(bn){ sbEl.hidden = false; sbEl.innerHTML = '我的铭牌：<span class="badgeChip' + (bn === 1 ? ' gold' : bn === 3 ? ' wine' : ' silver') + '">特邀测试官 ' + String(bn).padStart(2, '0') + '号</span>'; }
+    if(bn){ sbEl.hidden = false; sbEl.innerHTML = '我的铭牌：<span class="badgeChip' + (bn === 1 ? ' gold' : bn === 3 ? ' wine' : bn === 4 ? ' mint' : ' silver') + '">特邀测试官 ' + String(bn).padStart(2, '0') + '号</span>'; }
     else { sbEl.hidden = true; }
     $('setName').value = myName();
     const msg = $('setMsg'); msg.textContent = ''; msg.className = 'gate-msg';
