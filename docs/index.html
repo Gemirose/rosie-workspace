@@ -623,6 +623,9 @@
     <label class="gate-lab">我的名字（留言时会显示这个名字）<input id="setName" type="text" maxlength="12" placeholder="比如：小明"></label>
     <button type="button" id="setSave" class="gate-btn setSaveBtn">保存</button>
     <p class="gate-msg" id="setMsg" role="status"></p>
+    <div class="setSec"><span>本地数据</span></div>
+    <p class="modalSub" style="margin-bottom:10px;">橡子、标本、信件只存在这台设备里，在这里备份、恢复或者清除。</p>
+    <button type="button" id="setDataBtn" class="genBtn">打开备份与清除</button>
     <div id="adminPanel" hidden>
       <div class="setSec"><span>邀请管理 · 管理员</span></div>
       <div class="setSecLab">待处理申请</div>
@@ -907,7 +910,6 @@
     <p>rosie 的小窝 · 档案仓库：<a href="https://github.com/Gemirose/rosie-workspace">Gemirose/rosie-workspace</a></p>
     <p>最后更新：2026 年 12 月 2 日 · V3 改版「格纹手账」上线</p>
     <p id="sysLog"></p>
-    <p style="margin-top:6px;"><button class="footLink" onclick="openData()">本地数据 · 备份与清除</button></p>
     <p class="copy">ROSIE BOT BOOK © 2026 NEORBEAT GLOBAL ALL RIGHTS RESERVED</p>
     <p class="footBadges">ROSIE BOT BOOK · EST. 2026 · 松鼠出品 · 无广告 · 橡子驱动</p>
   </footer>
@@ -958,7 +960,7 @@
       </div>
       <button class="mClose" onclick="closeLetters()">关上</button>
     </div>
-    <p class="letterNote">信只存在你这台设备的浏览器里，不发邮件、不能跨设备。清掉浏览器数据信就没了，怕丢就先去页脚「本地数据」导出一份备份。本地封存不等于加密，别写不能见人的秘密。</p>
+    <p class="letterNote">信只存在你这台设备的浏览器里，不发邮件、不能跨设备。清掉浏览器数据信就没了，怕丢就先去设置里的「本地数据」导出一份备份。本地封存不等于加密，别写不能见人的秘密。</p>
     <div class="paper">
       <div class="letterField">
         <label for="letterTo">写给谁（可选）</label>
@@ -2770,6 +2772,7 @@
   $('gateSwap').addEventListener('click', doLogout);
   outBtn.addEventListener('click', doLogout);
   $('setBtn').addEventListener('click', openSettings);
+  $('setDataBtn').addEventListener('click', () => { $('setModal').hidden = true; if(typeof openData === 'function') openData(); });
   $('setSave').addEventListener('click', saveSettings);
   $('setClose').addEventListener('click', () => { $('setModal').hidden = true; });
   $('setModal').addEventListener('click', e => { if(e.target.id === 'setModal') e.currentTarget.hidden = true; });
