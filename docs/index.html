@@ -245,7 +245,10 @@
   @media (max-width:720px){ .screenIn{height:206px; padding-top:12px;} .lane{height:36px;} .noteItem{height:36px;} }
   html[data-theme="dark"] #guestSaved{color:var(--accent);}
   .guestList{margin-top:8px;}
-  .guestList .g{display:block; padding:12px 2px; border-top:1px solid var(--border);}
+  .guestList .g{display:block; padding:12px 2px; border-top:1px solid var(--border); position:relative;}
+  .gDel{position:absolute; top:12px; right:2px; border:1px solid var(--border); background:var(--surface); color:var(--muted); font-size:12px; padding:3px 10px; border-radius:999px; cursor:pointer;}
+  .gDel:hover{color:var(--danger); border-color:var(--danger);}
+  .gDel.arm{background:var(--danger); border-color:var(--danger); color:#fff; font-weight:600;}
   .guestList .g .msg{display:block; font-size:14.5px; line-height:1.6; color:var(--text); overflow-wrap:anywhere;}
   .guestList .g .who{display:block; color:var(--muted); font-size:12px; font-weight:400; white-space:normal; margin-top:4px;}
   .guestList .empty{color:var(--muted); font-size:14px; padding:12px 2px; border-top:1px solid var(--border);}
@@ -1279,9 +1282,10 @@
   const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJieXRzaWVzcHhyc2luaGV4bXRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUxNjAsImV4cCI6MjExMTc3MTE2MH0.hu9PZN3NylPgbNrOwsUpreXHW6MfYFsNu85nICUxwHY';
   const sbHead = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
   let cloudGuests = null;
-  function guestRow(text, who, dstr, loc, badge){
+  function guestRow(text, who, dstr, loc, badge, id){
     const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' gold' : badge === 3 ? ' wine' : ' silver') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
-    return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + chip + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
+    const del = (id && isAdmin()) ? '<button type="button" class="gDel" data-del="' + id + '">删除</button>' : '';
+    return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + chip + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span>' + del + '</div>';
   }
   function renderGuests(){
     const el = document.getElementById('guestList');
@@ -1292,7 +1296,7 @@
         const d = new Date(r.created_at);
         const ds = isNaN(d) ? '' : (d.getMonth() + 1) + '.' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         const who = (r.name && r.name !== '路过的朋友') ? r.name : '访客';
-        return guestRow(r.text, who, ds, r.loc || '', badgeOK ? (r.badge || 0) : 0);
+        return guestRow(r.text, who, ds, r.loc || '', badgeOK ? (r.badge || 0) : 0, r.id);
       }).join('');
     }
     if(local.length){
@@ -1305,6 +1309,28 @@
     el.innerHTML = html || '<div class="empty">还没有留言——第一句留给你。</div>';
     applyGuestList();
   }
+  // 管理员删评：点一次变红确认，再点一次真删（云端删除，所有人那边都会消失）
+  async function deleteGuest(id, btn){
+    const s = getSess(); if(!s || !isAdmin()) return;
+    btn.disabled = true; btn.textContent = '删除中…';
+    try{
+      const r = await fetch(SB_URL + '/rest/v1/guestbook?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: restHead(s) });
+      if(!r.ok) throw new Error('del ' + r.status);
+      if(cloudGuests) cloudGuests = cloudGuests.filter(g => String(g.id) !== String(id));
+      renderGuests();
+      if(typeof loadNotes === 'function') loadNotes();
+    }catch(e){
+      btn.disabled = false; btn.textContent = '删除失败'; btn.classList.remove('arm');
+      setTimeout(() => { btn.textContent = '删除'; }, 1600);
+    }
+  }
+  document.getElementById('guestList').addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('[data-del]') : null;
+    document.querySelectorAll('.gDel.arm').forEach(x => { if(x !== b){ x.classList.remove('arm'); x.textContent = '删除'; } });
+    if(!b) return;
+    if(!b.classList.contains('arm')){ b.classList.add('arm'); b.textContent = '确认删除？'; return; }
+    deleteGuest(b.getAttribute('data-del'), b);
+  });
   // 留言列表默认收起，展开/收起的选择记在本机
   let guestListOpen = localStorage.getItem('rosie_guestlist_open') === '1';
   function applyGuestList(){
@@ -1328,7 +1354,7 @@
   let locOK = false;
   async function loadGuests(){
     try{
-      const res = await fetch(SB_URL + '/rest/v1/guestbook?select=name,text,created_at' + (locOK ? ',loc' : '') + (badgeOK ? ',badge' : '') + '&order=id.desc&limit=60', { headers: sbHead });
+      const res = await fetch(SB_URL + '/rest/v1/guestbook?select=id,name,text,created_at' + (locOK ? ',loc' : '') + (badgeOK ? ',badge' : '') + '&order=id.desc&limit=60', { headers: sbHead });
       if(!res.ok) return;
       cloudGuests = (await res.json()).filter(r => isAdmin() || !sensHit(r.text));
       renderGuests();
