@@ -832,7 +832,7 @@
   function myBadgeChip(){
     const b = (typeof myBadge === 'function') ? myBadge() : 0;
     if(!b) return '';
-    const cls = b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : b === 7 ? ' purple' : ' silver';
+    const cls = b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : b === 5 ? ' pink' : b === 7 ? ' purple' : ' silver';
     return '<span class="badgeChip' + cls + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>';
   }
   function chatRowHTML(r){
