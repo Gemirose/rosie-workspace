@@ -680,7 +680,7 @@
     <div class="quoteBar" id="quoteBar" hidden><span class="quoteBarTxt" id="quoteBarTxt"></span><button type="button" class="quoteCancel" onclick="clearQuote()">×</button></div>
     <div class="chatBar roomBar">
       <button type="button" id="atAllBtn" class="atAllBtn" hidden onclick="insertAtAll()">@所有人</button>
-      <textarea id="chatInput" maxlength="300" rows="2" placeholder="发消息…" aria-label="聊天内容"></textarea>
+      <textarea id="chatInput" maxlength="300" rows="1" placeholder="发消息…" aria-label="聊天内容"></textarea>
       <button class="btn" id="chatSend" onclick="sendChat()">发送</button>
     </div>
     <p id="chatHint" role="status"></p>
@@ -917,12 +917,13 @@
     try{
       const res = await fetch(SB_URL + '/rest/v1/bubble', { method: 'POST', headers: Object.assign({}, chatHead(), { Prefer: 'return=minimal' }), body: JSON.stringify(payload) });
       if(!res.ok) throw new Error('send failed');
-      inp.value = ''; clearQuote(); hint.textContent = '';
+      inp.value = ''; inp.style.height = 'auto'; clearQuote(); hint.textContent = '';
       loadChat(true);
     }catch(e){ hint.textContent = '没发出去，网络不太顺，再试一次。'; lastChatSend = 0; }
     sending = false;
   }
   document.getElementById('chatInput').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendChat(); } });
+  document.getElementById('chatInput').addEventListener('input', e => { const ta = e.target; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 112) + 'px'; });
   // 截图提醒（桌面端 PrintScreen 可感知；手机端靠全站的禁复制/禁长按与本提醒威慑）
   function showShotWarn(){ document.getElementById('shotModal').hidden = false; }
   document.addEventListener('keydown', e => { if(e.key === 'PrintScreen') showShotWarn(); });
