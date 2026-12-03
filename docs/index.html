@@ -54,12 +54,17 @@
   @media (max-width:360px){.wrap{padding:0 16px 32px;}}
   /* 刊头 */
   .masthead{position:fixed; top:0; left:0; right:0; z-index:70; padding-top:env(safe-area-inset-top, 0px);
-    background:rgba(198,226,247,.78);
+    background:rgba(203,228,246,.55);
     -webkit-backdrop-filter:blur(16px) saturate(1.55); backdrop-filter:blur(16px) saturate(1.55);
     border-bottom:1px solid rgba(127,168,201,.35);
-    border-bottom-left-radius:24px; border-bottom-right-radius:24px;
     box-shadow:0 8px 28px rgba(82,127,163,.12);}
-  html[data-theme="dark"] .masthead{background:rgba(22,34,48,.78); border-bottom-color:rgba(169,200,228,.16); box-shadow:0 8px 28px rgba(0,0,0,.28);}
+  /* 底部两角的连续曲线倒角：蓝色顺着屏幕边缘淌下来再弯进底边 */
+  .masthead::before, .masthead::after{content:""; position:absolute; bottom:-23px; width:24px; height:24px; pointer-events:none;}
+  .masthead::before{left:0; background:radial-gradient(circle at 100% 100%, transparent 23px, rgba(203,228,246,.55) 23.7px);}
+  .masthead::after{right:0; background:radial-gradient(circle at 0% 100%, transparent 23px, rgba(203,228,246,.55) 23.7px);}
+  html[data-theme="dark"] .masthead::before{background:radial-gradient(circle at 100% 100%, transparent 23px, rgba(22,34,48,.6) 23.7px);}
+  html[data-theme="dark"] .masthead::after{background:radial-gradient(circle at 0% 100%, transparent 23px, rgba(22,34,48,.6) 23.7px);}
+  html[data-theme="dark"] .masthead{background:rgba(22,34,48,.6); border-bottom-color:rgba(169,200,228,.16); box-shadow:0 8px 28px rgba(0,0,0,.28);}
   .mastIn{max-width:1120px; margin:0 auto; padding:10px 40px; display:flex; justify-content:flex-start; align-items:center; gap:8px 16px; flex-wrap:wrap;}
   .navLinks{margin-left:26px;}
   .navBtns{margin-left:auto; gap:8px;}
@@ -540,7 +545,7 @@
   .sensModal{position:fixed; inset:0; z-index:1500; background:rgba(20,28,36,.45); display:flex; align-items:center; justify-content:center; padding:22px;}
   #sensModal{z-index:1600;}
   .sensModal[hidden]{display:none;}
-  .sensCard{width:100%; max-width:340px; background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow-dialog); padding:26px 24px 22px; text-align:center;}
+  .sensCard{width:100%; max-width:340px; background:var(--surface); border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow-dialog); padding:26px 24px 22px; text-align:center;}
   .sensTitle{font-family:var(--serif); font-size:19px; font-weight:600; color:var(--text); margin-bottom:8px;}
   .sensText{font-size:14px; color:var(--muted); line-height:1.7; margin-bottom:18px;}
   body.locked{overflow:hidden;}
