@@ -613,7 +613,9 @@
   /* ===== ORCHAT 沉浸式聊天（泡泡风） ===== */
   .orchatLogo{height:24px; width:auto; display:block;}
   html[data-theme="dark"] .orchatLogo{filter:invert(1);}
-  #roomApp{display:flex; flex-direction:column; height:100dvh;}
+  html, body{overscroll-behavior:none;}
+  body{overflow:hidden !important;}
+  #roomApp{position:fixed; inset:0; display:flex; flex-direction:column;}
   .roomTop{flex:0 0 auto; display:flex; align-items:center; gap:10px; padding:calc(10px + env(safe-area-inset-top, 0px)) 14px 10px; background:var(--surface); border-bottom:1px solid var(--border);}
   .roomBackBtn{font-size:20px; line-height:1; color:var(--text); text-decoration:none; padding:6px 8px 6px 2px;}
   a.roomBackBtn:hover{text-decoration:none;}
@@ -627,8 +629,8 @@
   .roomScroll{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; background:var(--bg);}
   .roomScroll .chatBody{height:auto; overflow:visible; max-width:780px; margin:0 auto; padding:14px 14px 12px; gap:4px; background:transparent;}
   .msgRow.me{align-self:flex-end; flex-direction:row;}
-  .msgRow.me .msgMeta{flex-direction:row-reverse;}
   .msgRow.me .quoteBox{border-left:none; border-right:3px solid rgba(255,255,255,.7);}
+  .roomScroll .msgMeta{flex-wrap:nowrap;}
   .msgRow.artist, .msgRow.fan{align-self:flex-start;}
   .composer{flex:0 0 auto; background:var(--surface); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom, 0px);}
   .roomBar{border-top:none; padding:10px 12px 6px;}
@@ -832,7 +834,7 @@
   function chatRowHTML(r){
     chatById[r.id] = r;
     const t = chatTime(r.created_at);
-    if(r.recalled) return '<div class="recallNote">' + esc(r.is_artist ? roomArtistName : '粉丝') + ' 撤回了一条消息</div>';
+    if(r.recalled) return '';
     if(r.fan_deleted && isMine(r) && !r.is_artist) return '<div class="recallNote">你删除了这条消息</div>';
     const body = quoteHTML(r) + '<span class="msgTxt">' + esc(dispText(r)) + '</span>';
     if(isMine(r)){
@@ -861,10 +863,11 @@
       const keep = nearBottom();
       lastChatKey = key; chatById = {};
       const body = document.getElementById('chatBody');
-      if(!rows.length){ body.innerHTML = '<p class="chatEmpty">还没有消息，来打个招呼吧。</p>'; }
+      const vis = rows.filter(r => !r.recalled);
+      if(!vis.length){ body.innerHTML = '<p class="chatEmpty">还没有消息，来打个招呼吧。</p>'; }
       else {
         let html = '', lastDay = '';
-        rows.forEach(r => {
+        vis.forEach(r => {
           const d = new Date(r.created_at);
           const day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
           if(day !== lastDay){ lastDay = day; html += '<div class="dayDiv">' + (d.getMonth() + 1) + '月' + d.getDate() + '日</div>'; }
