@@ -592,6 +592,7 @@
   .roomCard *{text-decoration:none !important;}
   .roomCard:active{transform:scale(.985);}
   .roomCardAva{width:52px; height:52px; border-radius:50%; object-fit:cover; flex:none;}
+  .roomCardAvaTxt{display:flex; align-items:center; justify-content:center; font-weight:700; color:#22303C; font-size:22px;}
   .roomCardMeta{display:flex; flex-direction:column; gap:2px; min-width:0; flex:1;}
   .roomCardName{font-weight:700; font-size:16px; display:flex; align-items:center; gap:7px;}
   .roomCardSub{font-size:12.5px; color:var(--muted);}
@@ -741,6 +742,7 @@
       <div id="chatCodes"></div>
       <button type="button" id="genCodeRosie" class="genBtn">＋ 给 rosie 的房间生成一个</button>
       <button type="button" id="genCodeNirin" class="genBtn" style="margin-top:8px;">＋ 给 NIRIN 的房间生成一个</button>
+      <button type="button" id="genCodeXinn" class="genBtn" style="margin-top:8px;">＋ 给 xinn 的房间生成一个</button>
     </div>
   </div>
 </div>
@@ -989,6 +991,11 @@
       <a class="roomCard" href="nirin/" onclick="return enterRoom(event, 'nirin', 'NIRIN')">
         <img class="roomCardAva" src="nirin.webp" alt="">
         <span class="roomCardMeta"><span class="roomCardName">NIRIN <span class="artistChip">artist</span></span><span class="roomCardSub">站长本长，不定期出没</span></span>
+        <span class="roomCardGo">进入 →</span>
+      </a>
+      <a class="roomCard" href="xinn/" onclick="return enterRoom(event, 'xinn', 'xinn')">
+        <span class="roomCardAva roomCardAvaTxt" style="background:hsl(145,45%,70%);">X</span>
+        <span class="roomCardMeta"><span class="roomCardName">xinn <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span>
         <span class="roomCardGo">进入 →</span>
       </a>
     </div>
@@ -2873,9 +2880,10 @@
       box.querySelectorAll('button[data-cact]').forEach(b => b.addEventListener('click', () => decideChatReq(b)));
     }catch(e){ box.innerHTML = '<p class="setEmpty">加载失败，关掉设置再打开试试。</p>'; }
     loadChatCodes();
-    const g1 = $('genCodeRosie'), g2 = $('genCodeNirin');
+    const g1 = $('genCodeRosie'), g2 = $('genCodeNirin'), g3 = $('genCodeXinn');
     if(g1 && !g1.dataset.bound){ g1.dataset.bound = '1'; g1.addEventListener('click', () => genChatCode('rosie')); }
     if(g2 && !g2.dataset.bound){ g2.dataset.bound = '1'; g2.addEventListener('click', () => genChatCode('nirin')); }
+    if(g3 && !g3.dataset.bound){ g3.dataset.bound = '1'; g3.addEventListener('click', () => genChatCode('xinn')); }
   }
   async function decideChatReq(btn){
     const s = getSess(); const h = restHead(s);
