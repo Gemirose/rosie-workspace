@@ -1833,7 +1833,7 @@
   const $ = id => document.getElementById(id);
   let mode = 'login';
   function lock(){ gate.hidden = false; document.body.classList.add('locked'); outBtn.hidden = true; $('setBtn').hidden = true; }
-  function unlock(){ gate.hidden = true; document.body.classList.remove('locked'); outBtn.hidden = false; $('setBtn').hidden = false; }
+  function unlock(){ gate.hidden = true; document.body.classList.remove('locked'); outBtn.hidden = false; $('setBtn').hidden = false; if(typeof cloudPull === 'function') cloudPull(); }
   function getSess(){ try{ return JSON.parse(localStorage.getItem(SKEY) || sessionStorage.getItem(SKEY) || 'null'); }catch(e){ return null; } }
   function setSess(s, keep){
     const cur = localStorage.getItem(SKEY) ? localStorage : (sessionStorage.getItem(SKEY) ? sessionStorage : null);
@@ -2047,6 +2047,47 @@
   }
   const ADMIN_EMAIL = '1403887244@qq.com';
   function restHead(s){ return { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }; }
+  // ===== 账号云端同步：橡子 / 标本 / 信件 / 幸运签 / 来访次数跟账号走，换设备不丢 =====
+  const SYNC_KEYS = ['rosie_acorns', 'rosie_archive', 'rosie_letters', 'rosie_fortune', 'rosie_visits'];
+  let syncArmed = false, syncTimer = null;
+  function syncBlob(){
+    const d = {};
+    SYNC_KEYS.forEach(k => { const v = localStorage.getItem(k); if(v !== null) d[k] = v; });
+    return d;
+  }
+  function schedulePush(){
+    if(!syncArmed) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(cloudPush, 900);
+  }
+  async function cloudPush(){
+    const s = getSess(); if(!s || !s.user || !s.user.email) return;
+    try{
+      await fetch(SB_URL + '/rest/v1/user_data', { method: 'POST', headers: Object.assign(restHead(s), { Prefer: 'resolution=merge-duplicates' }), body: JSON.stringify({ email: s.user.email, data: syncBlob(), updated_at: new Date().toISOString() }) });
+    }catch(e){ /* 离线就下次再同步 */ }
+  }
+  function applyCloudData(d){
+    SYNC_KEYS.forEach(k => { if(typeof d[k] === 'string') localStorage.setItem(k, d[k]); });
+    try{ acorns = parseInt(localStorage.getItem('rosie_acorns') || '0', 10) || 0; showCount(); }catch(e){}
+    try{ arch = JSON.parse(localStorage.getItem('rosie_archive') || '{"dates":{},"egg":false}'); checkUnlocks(false); }catch(e){}
+    try{ letters = JSON.parse(localStorage.getItem('rosie_letters') || '[]'); renderLetters(); }catch(e){}
+  }
+  async function cloudPull(){
+    const s = getSess(); if(!s || !s.user || !s.user.email) return;
+    try{
+      const q = await fetch(SB_URL + '/rest/v1/user_data?email=eq.' + encodeURIComponent(s.user.email) + '&select=data', { headers: restHead(s) });
+      if(q.ok){
+        const rows = await q.json();
+        if(rows.length && rows[0].data && Object.keys(rows[0].data).length) applyCloudData(rows[0].data);
+      }
+    }catch(e){ /* 拿不到云端就先用本机的 */ }
+    syncArmed = true;
+    cloudPush();
+  }
+  const _origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(k, v){ _origSetItem(k, v); if(SYNC_KEYS.indexOf(k) >= 0) schedulePush(); };
+  const _origRemoveItem = localStorage.removeItem.bind(localStorage);
+  localStorage.removeItem = function(k){ _origRemoveItem(k); if(SYNC_KEYS.indexOf(k) >= 0) schedulePush(); };
   function escH(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   async function checkGrant(){
     const s = getSess(); if(!s || !s.user) return false;
