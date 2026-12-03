@@ -842,7 +842,6 @@
     const body = quoteHTML(r) + '<span class="msgTxt">' + esc(dispText(r)) + '</span>';
     if(isMine(r)){
       const nm = r.is_artist ? roomArtistName : myChatName();
-      const chip = r.is_artist ? '<span class="artistChip">artist</span>' : myBadgeChip();
       let ava;
       if(r.is_artist){ ava = '<img class="msgAva" src="' + roomArtistAva + '" alt="">'; }
       else { let h = 0; const ns = nm || '访'; for(let i = 0; i < ns.length; i++) h = (h * 31 + ns.charCodeAt(i)) % 360; ava = '<span class="msgAva msgAvaTxt" style="background:hsl(' + h + ',45%,70%); color:#22303C;">' + esc(ns.slice(0, 1).toUpperCase()) + '</span>'; }
