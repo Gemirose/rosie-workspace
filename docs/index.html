@@ -1495,10 +1495,12 @@
   }
   // 管理员删评：点一次变红确认，再点一次真删（云端删除，所有人那边都会消失）
   async function deleteGuest(id, btn){
-    const s = getSess(); if(!s || !isAdmin()) return;
+    let s = null;
+    try{ s = JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null'); }catch(e){}
+    if(!s || !s.access_token || !isAdmin()) return;
     btn.disabled = true; btn.textContent = '删除中…';
     try{
-      const r = await fetch(SB_URL + '/rest/v1/guestbook?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: restHead(s) });
+      const r = await fetch(SB_URL + '/rest/v1/guestbook?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' } });
       if(!r.ok) throw new Error('del ' + r.status);
       if(cloudGuests) cloudGuests = cloudGuests.filter(g => String(g.id) !== String(id));
       renderGuests();
