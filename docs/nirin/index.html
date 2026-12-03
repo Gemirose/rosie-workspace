@@ -833,7 +833,9 @@
     if(isMine(r)){
       const nm = r.is_artist ? roomArtistName : myChatName();
       const chip = r.is_artist ? '<span class="artistChip">artist</span>' : myBadgeChip();
-      const ava = r.is_artist ? '<img class="msgAva" src="' + roomArtistAva + '" alt="">' : '<span class="msgAva msgAvaTxt">' + esc(nm.slice(0, 1).toUpperCase()) + '</span>';
+      let ava;
+      if(r.is_artist){ ava = '<img class="msgAva" src="' + roomArtistAva + '" alt="">'; }
+      else { let h = 0; const ns = nm || '访'; for(let i = 0; i < ns.length; i++) h = (h * 31 + ns.charCodeAt(i)) % 360; ava = '<span class="msgAva msgAvaTxt" style="background:hsl(' + h + ',45%,70%); color:#22303C;">' + esc(ns.slice(0, 1).toUpperCase()) + '</span>'; }
       return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta"><b>' + esc(nm) + '</b>' + chip + lvlChipHTML(r.level || 0) + '<span>' + t + '</span>' + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div>' + ava + '</div>';
     }
     if(r.is_artist){
