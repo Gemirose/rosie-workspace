@@ -471,6 +471,8 @@
   .setSecLab{font-size:12px; font-weight:600; letter-spacing:.1em; color:var(--muted); margin:14px 0 8px;}
   .setEmpty{font-size:13px; color:var(--muted); line-height:1.7; margin-bottom:6px;}
   .reqRow{display:flex; align-items:center; gap:8px; background:var(--surface-alt); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:8px;}
+  .featToggle{display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); flex:none; cursor:pointer;}
+  .featToggle input{width:18px; height:18px; accent-color:var(--accent); cursor:pointer;}
   .reqInfo{flex:1; min-width:0;}
   .reqName{font-size:14px; font-weight:600;}
   .reqMail{font-size:12px; color:var(--muted); word-break:break-all;}
@@ -621,6 +623,7 @@
   .roomBackBtn{font-size:20px; line-height:1; color:var(--text); text-decoration:none; padding:6px 8px 6px 2px;}
   a.roomBackBtn:hover{text-decoration:none;}
   .roomTopAva{width:38px; height:38px; border-radius:50%; object-fit:cover; flex:none;}
+  .roomTopAvaTxt{display:flex; align-items:center; justify-content:center; font-weight:700; color:#22303C; font-size:17px;}
   .roomTopMeta{flex:1; min-width:0;}
   .roomTopName{font-family:var(--serif); font-weight:700; font-size:17px; display:flex; align-items:center; gap:7px; line-height:1.3;}
   .roomTopSub{font-size:11px; color:var(--muted); letter-spacing:.08em;}
@@ -635,6 +638,7 @@
   .rowActs button{white-space:nowrap;}
   .msgRow.me .quoteBox{border-left:none; border-right:3px solid rgba(255,255,255,.7);}
   .roomScroll .msgMeta{flex-wrap:nowrap;}
+  .roomStreak{flex:0 0 auto; text-align:center; font-size:11.5px; color:var(--muted); background:var(--bg); padding:7px 0 1px; letter-spacing:.05em;}
   .inputPill{flex:1; display:flex; align-items:stretch; min-width:0; background:var(--surface); border:1px solid var(--control-border); border-radius:12px; padding:0 4px 0 2px;}
   .inputPill:focus-within{border-color:var(--accent);}
   .inputPill textarea{flex:1; min-width:0; border:0; background:transparent; box-shadow:none; outline:none; padding:10px 6px;}
@@ -684,6 +688,7 @@
     <img class="orchatLogo roomTopLogo" src="../orchat-logo.webp" alt="ORCHAT">
     <button id="themeBtn" class="roomThemeBtn2" type="button" onclick="toggleTheme()">夜里模式</button>
   </header>
+  <div class="roomStreak" id="roomStreak" hidden></div>
   <div class="gingham roomGingham" aria-hidden="true"></div>
   <div class="roomScroll" id="roomScroll">
     <div class="chatBody" id="chatBody"><p class="chatEmpty">加载中…</p></div>
@@ -899,7 +904,20 @@
         body.innerHTML = html;
       }
       if(keep || force) scrollBottom();
+      updateStreak(rows);
     }catch(e){}
+  }
+  function dayKey(ts){ const d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function updateStreak(rows){
+    const el = document.getElementById('roomStreak'); if(!el) return;
+    const days = new Set();
+    rows.forEach(r => { if(r.email === myEmail && !r.recalled) days.add(dayKey(r.created_at)); });
+    let streak = 0;
+    const cur = new Date();
+    if(!days.has(dayKey(cur))) cur.setDate(cur.getDate() - 1);
+    while(days.has(dayKey(cur))){ streak++; cur.setDate(cur.getDate() - 1); }
+    if(streak > 0){ el.textContent = '连续聊天 ' + streak + ' 天'; el.hidden = false; }
+    else el.hidden = true;
   }
   function quoteMsg(id){
     const r = chatById[id]; if(!r) return;
@@ -1039,8 +1057,11 @@
     document.getElementById('roomApp').style.display = 'flex';
     if(isRoomArtist){
       document.getElementById('atAllBtn').hidden = false;
-      document.getElementById('photoBtn').hidden = false;
       document.getElementById('chatInput').setAttribute('placeholder', '在此输入文本…');
+      fetch(SB_URL + '/rest/v1/rpc/room_config', { method: 'POST', headers: chatHead(), body: JSON.stringify({ p_slug: chatRoom }) })
+        .then(r => { if(!r.ok) throw new Error('cfg'); return r.json(); })
+        .then(cfg => { if(cfg && cfg.features && cfg.features.photos === true) document.getElementById('photoBtn').hidden = false; })
+        .catch(() => { document.getElementById('photoBtn').hidden = false; });
     }
     document.getElementById('photoFile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if(f) sendPhoto(f); });
     window.__chatOK = true;

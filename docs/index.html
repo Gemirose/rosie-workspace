@@ -471,6 +471,8 @@
   .setSecLab{font-size:12px; font-weight:600; letter-spacing:.1em; color:var(--muted); margin:14px 0 8px;}
   .setEmpty{font-size:13px; color:var(--muted); line-height:1.7; margin-bottom:6px;}
   .reqRow{display:flex; align-items:center; gap:8px; background:var(--surface-alt); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:8px;}
+  .featToggle{display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); flex:none; cursor:pointer;}
+  .featToggle input{width:18px; height:18px; accent-color:var(--accent); cursor:pointer;}
   .reqInfo{flex:1; min-width:0;}
   .reqName{font-size:14px; font-weight:600;}
   .reqMail{font-size:12px; color:var(--muted); word-break:break-all;}
@@ -729,6 +731,9 @@
       <div class="setSecLab">待处理的artist申请</div>
       <div id="artistReqs"><p class="setEmpty">加载中…</p></div>
       <p class="gate-msg" id="artistMsg" role="status"></p>
+      <div class="setSecLab">artist 功能管理</div>
+      <div id="artistFeats"><p class="setEmpty">加载中…</p></div>
+      <p class="gate-msg" id="artistFeatMsg" role="status"></p>
       <div class="setSecLab">待处理的聊天申请 · CHAT 兑换码</div>
       <div id="chatReqs"><p class="setEmpty">加载中…</p></div>
       <p class="gate-msg" id="chatAdminMsg" role="status"></p>
@@ -2752,6 +2757,7 @@
     }catch(e){ $('adminReqs').innerHTML = '<p class="setEmpty">加载失败，关掉设置再打开试试。</p>'; }
     loadAdminCodes();
       loadArtistAdmin();
+      loadArtistFeats();
       loadChatAdmin();
   }
   async function loadArtistCenter(){
@@ -2825,6 +2831,36 @@
       loadArtistAdmin();
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     finally{ btn.disabled = false; }
+  }
+  async function loadArtistFeats(){
+    const box = $('artistFeats'); if(!box || !isAdminSess()) return;
+    const s = getSess(); const h = restHead(s);
+    try{
+      const q = await fetch(SB_URL + '/rest/v1/artists?status=eq.approved&select=email,name,slug,features&order=slug.asc', { headers: h });
+      const rows = q.ok ? await q.json() : [];
+      if(!rows.length){ box.innerHTML = '<p class="setEmpty">还没有已通过的artist。</p>'; return; }
+      box.innerHTML = rows.map(rw => {
+        const ph = rw.features && rw.features.photos === true;
+        return '<div class="reqRow"><div class="reqInfo"><div class="reqName">' + escH(rw.name || '') + '</div><div class="reqMail">/' + escH(rw.slug || '') + ' · ' + escH(rw.email || '') + '</div></div><label class="featToggle">发图片 <input type="checkbox" data-feat="photos" data-slug="' + escH(rw.slug || '') + '"' + (ph ? ' checked' : '') + '></label></div>';
+      }).join('');
+      box.querySelectorAll('input[data-feat]').forEach(cb => cb.addEventListener('change', () => toggleArtistFeat(cb)));
+    }catch(e){ box.innerHTML = '<p class="setEmpty">加载失败，关掉设置再打开试试。</p>'; }
+  }
+  async function toggleArtistFeat(cb){
+    const s = getSess(); if(!s) return; const h = restHead(s);
+    const msg = $('artistFeatMsg'); msg.className = 'gate-msg';
+    const slug = cb.getAttribute('data-slug');
+    cb.disabled = true;
+    try{
+      const q = await fetch(SB_URL + '/rest/v1/artists?slug=eq.' + encodeURIComponent(slug) + '&select=features', { headers: h });
+      const rows = q.ok ? await q.json() : [];
+      const feats = (rows.length && rows[0].features) || {};
+      feats[cb.getAttribute('data-feat')] = cb.checked;
+      const up = await fetch(SB_URL + '/rest/v1/artists?slug=eq.' + encodeURIComponent(slug), { method: 'PATCH', headers: h, body: JSON.stringify({ features: feats }) });
+      if(!up.ok) throw new Error('x');
+      msg.className = 'gate-msg ok'; msg.textContent = '已' + (cb.checked ? '打开' : '关掉') + ' /' + slug + ' 的发图片功能。';
+    }catch(e){ cb.checked = !cb.checked; msg.textContent = '没改成功，再试一次。'; }
+    cb.disabled = false;
   }
   async function loadChatAdmin(){
     const box = $('chatReqs'); if(!box || !isAdminSess()) return;
