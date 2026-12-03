@@ -544,6 +544,22 @@
   .sensTitle{font-family:var(--serif); font-size:19px; font-weight:600; color:var(--text); margin-bottom:8px;}
   .sensText{font-size:14px; color:var(--muted); line-height:1.7; margin-bottom:18px;}
   body.locked{overflow:hidden;}
+  /* ===== 顶部导航重构版（最终规则，覆盖前面所有导航补丁） ===== */
+  body{background:linear-gradient(to bottom, rgba(160,201,235,.85) 0, rgba(160,201,235,.85) env(safe-area-inset-top, 0px), var(--bg) env(safe-area-inset-top, 0px)); background-color:var(--bg);}
+  html[data-theme="dark"] body{background:linear-gradient(to bottom, rgba(22,34,48,.92) 0, rgba(22,34,48,.92) env(safe-area-inset-top, 0px), var(--bg) env(safe-area-inset-top, 0px)); background-color:var(--bg);}
+  .masthead{position:fixed; top:0; left:0; right:0; z-index:70; box-sizing:border-box;
+    padding-top:env(safe-area-inset-top, 0px);
+    background:rgba(203,228,246,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(1.55); backdrop-filter:blur(16px) saturate(1.55);
+    border-bottom:1px solid rgba(127,168,201,.35);
+    border-bottom-left-radius:24px; border-bottom-right-radius:24px;
+    box-shadow:0 8px 28px rgba(82,127,163,.12);}
+  .masthead::before{content:""; position:absolute; left:0; right:0; bottom:100%; height:env(safe-area-inset-top, 0px);
+    background:rgba(203,228,246,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(1.55); backdrop-filter:blur(16px) saturate(1.55);}
+  html[data-theme="dark"] .masthead{background:rgba(22,34,48,.6); border-bottom-color:rgba(169,200,228,.16); box-shadow:0 8px 28px rgba(0,0,0,.28);}
+  html[data-theme="dark"] .masthead::before{background:rgba(22,34,48,.6);}
+  .mastIn{height:auto;}
 </style>
 </head>
 <body>
