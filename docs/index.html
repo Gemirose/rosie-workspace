@@ -1452,6 +1452,9 @@
     document.getElementById('themeBtn').textContent = dark ? '白天模式' : '夜里模式';
     localStorage.setItem('rosie_theme', dark ? 'dark' : 'light');
     syncThemeColor();
+  }
+  if(localStorage.getItem('rosie_theme') === 'dark'){ document.documentElement.setAttribute('data-theme', 'dark'); document.getElementById('themeBtn').textContent = '白天模式'; }
+  syncThemeColor();
 
   // 导航栏高度由内容决定（上下等距内边距，天然居中）；内容区起点用实测高度对齐
   function fitNav(){
@@ -1462,9 +1465,6 @@
   window.addEventListener('resize', fitNav);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitNav);
   new MutationObserver(fitNav).observe(document.querySelector('.masthead'), {attributes:true, subtree:true, childList:true});
-  }
-  if(localStorage.getItem('rosie_theme') === 'dark'){ document.documentElement.setAttribute('data-theme', 'dark'); document.getElementById('themeBtn').textContent = '白天模式'; }
-  syncThemeColor();
 
   // 留言板（云端 Supabase + 本机旧留言/离线兜底）
   const gKey = 'rosie_guestbook';
