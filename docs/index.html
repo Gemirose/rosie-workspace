@@ -7,6 +7,7 @@
 <title>rosie 的小窝 · 花栗鼠的手账</title>
 <meta name="description" content="一只穿着浅蓝色格子睡衣的花栗鼠的私人手账：目标、项目、游戏和日常收藏。">
 <link rel="icon" type="image/webp" href="avatar-bighead.webp">
+<link rel="preconnect" href="https://bbytsiespxrsinhexmtg.supabase.co">
 <style>
   /* rosie 小窝 V3 · The Gingham Journal（格纹手账）
      纸张承载内容，棉布表达角色，墨水建立秩序，橡子负责童趣。
@@ -891,7 +892,7 @@
 
   <section id="play">
     <div class="secHead"><h2>我做的游戏</h2><span class="secEn">Play</span></div>
-    <img class="playShot" src="game-shot.webp" alt="Emberwild 游戏实机画面：第一天清晨，小岛上的角色站在树林和营地之间">
+    <img class="playShot" src="game-shot.webp" alt="Emberwild 游戏实机画面：第一天清晨，小岛上的角色站在树林和营地之间" loading="lazy" decoding="async">
     <h3 style="font-family:var(--serif); margin-top:20px;">Emberwild · 荒岛五夜求生</h3>
     <p class="playDesc">这是我正在参加比赛的生存游戏：在一座小岛上活过五个夜晚——砍树、生火、搭营地，狼群会在夜里围着你的火光打转。第五夜有暴风雨，点起信号烽火，等救援船来接你。</p>
     <p class="playKeys">WASD 移动 · 鼠标瞄准 · 点击砍树/攻击 · E 采集 · F 使用/点火/睡觉 · B 吃东西 · 数字键 1–9 建造</p>
@@ -1863,7 +1864,8 @@
   probeBadge();
   probeLevel();
   loadBadges();
-  setInterval(() => { if(!document.hidden){ loadGuests(); loadBadges(); if(!badgeOK) probeBadge(); if(!levelOK) probeLevel(); } }, 5000);
+  let _tick = 0;
+  setInterval(() => { if(!document.hidden){ loadGuests(); _tick++; if(_tick % 12 === 0) loadBadges(); if(!badgeOK) probeBadge(); if(!levelOK) probeLevel(); } }, 5000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) loadGuests(); });
 
 
