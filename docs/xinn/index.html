@@ -491,6 +491,7 @@
   .badgeChip.silver{background:linear-gradient(135deg,#F5F7FA 0%,#D9DFE6 42%,#ACB7C1 78%,#C9D2DA 100%); border-color:#8D99A4; color:#39434C; font-weight:700; box-shadow:0 1px 4px rgba(110,125,138,.4), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(96,110,122,.35); text-shadow:0 1px 0 rgba(255,255,255,.65);}
   .badgeChip.wine{background:linear-gradient(135deg,#B23A48 0%,#8E2434 42%,#5F1220 78%,#7C1D2D 100%); border-color:#4A0C18; color:#FBEEDC; font-weight:700; box-shadow:0 1px 4px rgba(94,18,32,.5), inset 0 1px 0 rgba(255,214,190,.45), inset 0 -1px 0 rgba(40,4,10,.5); text-shadow:0 1px 1px rgba(40,4,10,.55);}
   .badgeChip.mint{background:linear-gradient(135deg,#D9F9E8 0%,#9DEDC4 42%,#4CC38A 78%,#74DBAC 100%); border-color:#2E9E6B; color:#0B4630; font-weight:700; box-shadow:0 1px 4px rgba(46,158,107,.45), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(20,110,70,.35); text-shadow:0 1px 0 rgba(235,255,245,.6);}
+  .badgeChip.deepblue{background:linear-gradient(135deg,#2B4C9B 0%,#1D3573 42%,#12234F 78%,#1B3168 100%); border-color:#0C1A3D; color:#EAF1FF; font-weight:700; box-shadow:0 1px 4px rgba(18,35,79,.55), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(4,10,28,.5); text-shadow:0 1px 0 rgba(6,14,36,.6);}
   .badgeChip.pink{background:linear-gradient(135deg,#FDECEF 0%,#FBD3DC 42%,#F49FBC 78%,#FBC8D6 100%); border-color:#E58CA6; color:#6E2440; font-weight:700; box-shadow:0 1px 4px rgba(229,140,166,.45), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(180,90,120,.35); text-shadow:0 1px 0 rgba(255,240,244,.7);}
   .badgeChip.purple{background:linear-gradient(135deg,#F0E9FD 0%,#D3BDF7 42%,#A678E8 78%,#CDB2F5 100%); border-color:#9B72E0; color:#3D1E73; font-weight:700; box-shadow:0 1px 4px rgba(155,114,224,.45), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(110,70,190,.35); text-shadow:0 1px 0 rgba(245,240,255,.7);}
   .badgeChip.creamyellow{background:linear-gradient(135deg,#FFF7D6 0%,#FBE9A7 42%,#F5D67B 78%,#FCEFC0 100%); border-color:#E3C566; color:#6E5510; font-weight:700; box-shadow:0 1px 4px rgba(227,197,102,.45), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(180,140,40,.35); text-shadow:0 1px 0 rgba(255,252,235,.7);}
@@ -860,7 +861,7 @@
   function myBadgeChip(){
     const b = (typeof myBadge === 'function') ? myBadge() : 0;
     if(!b) return '';
-    const cls = b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : b === 5 ? ' pink' : b === 6 ? ' dreamy' : b === 7 ? ' purple' : b === 8 ? ' bluesilver' : b === 9 ? ' creamyellow' : ' silver';
+    const cls = b === 1 ? ' bluesilver' : b === 2 ? ' deepblue' : b === 3 ? ' wine' : b === 4 ? ' mint' : b === 5 ? ' pink' : b === 6 ? ' dreamy' : b === 7 ? ' purple' : b === 8 ? ' bluesilver' : b === 9 ? ' creamyellow' : ' silver';
     return '<span class="badgeChip' + cls + '">' + (b >= 11 ? 'NO.' + String(b).padStart(2, '0') : '特邀测试官 ' + String(b).padStart(2, '0') + '号') + '</span>';
   }
   function chatRowHTML(r){
