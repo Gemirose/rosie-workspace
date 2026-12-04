@@ -756,7 +756,7 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
-  function esc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   const SB_URL = 'https://bbytsiespxrsinhexmtg.supabase.co';
   const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJieXRzaWVzcHhyc2luaGV4bXRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUxNjAsImV4cCI6MjExMTc3MTE2MH0.hu9PZN3NylPgbNrOwsUpreXHW6MfYFsNu85nICUxwHY';
   const sbHead = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };

@@ -1180,7 +1180,7 @@
 <script>
   const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const speechEl = document.getElementById('speech');
-  function esc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function todayKey(){ const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 
   // 弹窗：焦点管理（打开聚焦、关闭还原、Esc 关闭）
