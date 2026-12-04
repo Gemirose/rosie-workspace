@@ -188,7 +188,8 @@ const SB_URL = 'https://bbytsiespxrsinhexmtg.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJieXRzaWVzcHhyc2luaGV4bXRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUxNjAsImV4cCI6MjExMTc3MTE2MH0.hu9PZN3NylPgbNrOwsUpreXHW6MfYFsNu85nICUxwHY';
 const ADMIN_EMAIL = '1403887244@qq.com';
 const ROOMS = [['rosie','rosie'],['nirin','NIRIN'],['xinn','xinn'],['niuniu','牛牛'],['tan','Tan'],['br','Briar'],['YOUNGHAN','YOUNG HAN'],['CUI','脆脆'],['CZM','车仔面']];
-const state = { tok: sessionStorage.getItem('kzt_tok') || '', me: sessionStorage.getItem('kzt_me') || '', arts: [] };
+sessionStorage.removeItem('kzt_tok'); sessionStorage.removeItem('kzt_me');
+const state = { tok: '', me: '', arts: [] };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtT = iso => { if(!iso) return ''; const d = new Date(iso); return (d.getMonth()+1) + '.' + d.getDate() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
@@ -242,7 +243,6 @@ async function kztVerify(){
     if(!res.ok || !res.j.access_token) res = await v('magiclink');
     if(!res.ok || !res.j.access_token){ msg.textContent = '验证码不对或已经过期了，检查一下，或者重新发送。'; return; }
     state.tok = res.j.access_token; state.me = res.j.user.email;
-    sessionStorage.setItem('kzt_tok', state.tok); sessionStorage.setItem('kzt_me', state.me);
     kztPending = null;
     enterApp();
   }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
@@ -520,14 +520,6 @@ document.addEventListener('click', async e => {
 (function init(){
   $('chatRoom').innerHTML = ROOMS.map(r => '<option value="' + r[0] + '">' + r[1] + ' 的房间</option>').join('');
   $('ccRoom').innerHTML = ROOMS.map(r => '<option value="' + r[0] + '">' + r[1] + '</option>').join('');
-  if(!state.tok) return;
-  fetch(SB_URL + '/auth/v1/user', { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + state.tok } })
-    .then(r => r.json().then(u => ({ ok: r.ok, u: u })))
-    .then(({ ok, u }) => {
-      if(!ok || (u.email || '').toLowerCase() !== ADMIN_EMAIL){ sessionStorage.removeItem('kzt_tok'); sessionStorage.removeItem('kzt_me'); return; }
-      state.me = u.email; enterApp();
-    })
-    .catch(() => {});
 })();
 </script>
 </body>

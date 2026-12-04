@@ -2286,6 +2286,7 @@
       if(((r.j.user && r.j.user.email) || email).toLowerCase() === ADMIN_EMAIL){
         pendingEmail = ((r.j.user && r.j.user.email) || email).toLowerCase();
         pendingSess = r.j; verifyMode = 'admin';
+        try{ sessionStorage.setItem('rosie_otp_keep', $('gateKeep').checked ? '1' : '0'); }catch(e){}
         try{ await aReq('/otp', { method: 'POST', body: { email: pendingEmail, create_user: false } }); }catch(e){}
         showVerify('管理员账号要再验证一下邮箱：6 位验证码已经发到 ' + pendingEmail + '，输进来就完成登录。也可以点邮件里的链接直接回来。');
         $('gateSub').textContent = '管理员登录，多一道邮箱验证。';
@@ -3205,7 +3206,7 @@
         const sess = { access_token: hp.get('access_token'), refresh_token: hp.get('refresh_token') || '' };
         history.replaceState(null, '', location.pathname + location.search);
         const u3 = await fetchUser(sess);
-        if(u3 && (u3.email || '').toLowerCase() === ADMIN_EMAIL){ sess.user = u3; setSess(sess, true); if(u3.user_metadata && u3.user_metadata.invited) unlock(); else showInvite(); }
+        if(u3 && (u3.email || '').toLowerCase() === ADMIN_EMAIL){ sess.user = u3; setSess(sess, sessionStorage.getItem('rosie_otp_keep') !== '0'); sessionStorage.removeItem('rosie_otp_keep'); if(u3.user_metadata && u3.user_metadata.invited) unlock(); else showInvite(); }
         else showAuth();
         return;
       }
