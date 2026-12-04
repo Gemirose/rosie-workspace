@@ -753,6 +753,7 @@
       <button type="button" id="genCodeBr" class="genBtn" style="margin-top:8px;">＋ 给 BR 的房间生成一个</button>
       <button type="button" id="genCodeYoung" class="genBtn" style="margin-top:8px;">＋ 给 YOUNG HAN 的房间生成一个</button>
       <button type="button" id="genCodeCui" class="genBtn" style="margin-top:8px;">＋ 给脆脆的房间生成一个</button>
+      <button type="button" id="genCodeCzm" class="genBtn" style="margin-top:8px;">＋ 给车仔面的房间生成一个</button>
     </div>
   </div>
 </div>
@@ -2948,6 +2949,8 @@
     if(g7 && !g7.dataset.bound){ g7.dataset.bound = '1'; g7.addEventListener('click', () => genChatCode('YOUNGHAN')); }
     const g8 = $('genCodeCui');
     if(g8 && !g8.dataset.bound){ g8.dataset.bound = '1'; g8.addEventListener('click', () => genChatCode('CUI')); }
+    const g9 = $('genCodeCzm');
+    if(g9 && !g9.dataset.bound){ g9.dataset.bound = '1'; g9.addEventListener('click', () => genChatCode('CZM')); }
   }
   async function decideChatReq(btn){
     const s = getSess(); const h = restHead(s);
