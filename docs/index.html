@@ -12,6 +12,7 @@
   /* rosie 小窝 V3 · The Gingham Journal（格纹手账）
      纸张承载内容，棉布表达角色，墨水建立秩序，橡子负责童趣。
      规范来源：Hallmark 底线 + Taste 艺术指导 + Landing Page Design 尺度系统，数值见 GPT V3 方案。 */
+  html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after{transition:background-color .38s ease, border-color .38s ease, color .38s ease, box-shadow .38s ease, fill .38s ease, stroke .38s ease !important;}
   :root{
     color-scheme:light;
     --bg:#F8F5F0; --surface:#FFFDF9; --surface-alt:#ECE9E2;
@@ -1574,6 +1575,8 @@
   }
   function toggleTheme(){
     const h = document.documentElement;
+    h.classList.add('theme-anim');
+    setTimeout(() => h.classList.remove('theme-anim'), 480);
     const dark = h.getAttribute('data-theme') !== 'dark';
     h.setAttribute('data-theme', dark ? 'dark' : 'light');
     document.getElementById('themeBtn').textContent = dark ? '白天模式' : '夜里模式';

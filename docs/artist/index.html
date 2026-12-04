@@ -45,6 +45,7 @@
   @media (max-width:640px){.wrap{padding:16px 24px 40px;}}
   @media (max-width:360px){.wrap{padding:16px 16px 32px;}}
   .intro{font-size:13.5px; color:var(--muted); line-height:1.8; margin:2px 0 0;}
+  html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after{transition:background-color .38s ease, border-color .38s ease, color .38s ease, box-shadow .38s ease, fill .38s ease, stroke .38s ease !important;}
   .roomCards{display:grid; gap:12px; margin-top:14px;}
   @media(min-width:641px){ .roomCards{grid-template-columns:1fr 1fr;} }
   .roomCard{display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:16px 18px; text-decoration:none; color:var(--text); box-shadow:var(--shadow-dialog); transition:transform var(--t); -webkit-tap-highlight-color:transparent;}
@@ -128,6 +129,8 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
   }catch(e){}
   apply();
   btn.addEventListener('click', () => {
+    document.documentElement.classList.add('theme-anim');
+    setTimeout(() => document.documentElement.classList.remove('theme-anim'), 480);
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
     if(dark){ document.documentElement.removeAttribute('data-theme'); try{ localStorage.setItem('rosie_theme', 'light'); }catch(e){} }
     else{ document.documentElement.setAttribute('data-theme', 'dark'); try{ localStorage.setItem('rosie_theme', 'dark'); }catch(e){} }

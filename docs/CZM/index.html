@@ -11,6 +11,7 @@
   /* rosie 小窝 V3 · The Gingham Journal（格纹手账）
      纸张承载内容，棉布表达角色，墨水建立秩序，橡子负责童趣。
      规范来源：Hallmark 底线 + Taste 艺术指导 + Landing Page Design 尺度系统，数值见 GPT V3 方案。 */
+  html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after{transition:background-color .38s ease, border-color .38s ease, color .38s ease, box-shadow .38s ease, fill .38s ease, stroke .38s ease !important;}
   :root{
     color-scheme:light;
     --bg:#F8F5F0; --surface:#FFFDF9; --surface-alt:#ECE9E2;
@@ -649,7 +650,17 @@
   .inputPill textarea{flex:1; min-width:0; border:0; background:transparent; box-shadow:none; outline:none; padding:10px 6px;}
   .inputPill .photoBtn{flex:none; align-self:stretch; display:flex; align-items:center; justify-content:center; width:36px; padding:0; border:0; background:transparent; color:var(--accent); font-size:22px; line-height:1; cursor:pointer;}
   .msgImg{display:block; max-width:230px; width:100%; border-radius:10px; cursor:zoom-in;}
+  .msgLive{position:relative; display:block; max-width:230px;}
+  .msgLive video{width:100%; display:block; border-radius:10px; cursor:pointer;}
+  .liveBadge{position:absolute; top:8px; left:8px; background:rgba(10,14,20,.55); color:#fff; font-size:10px; font-weight:700; letter-spacing:.14em; padding:3px 8px; border-radius:999px; pointer-events:none;}
+  .imgView video{max-width:94vw; max-height:88vh; border-radius:10px;}
+  .msgBubble .msgLive + .msgTxt{display:block; margin-top:5px;}
   .imgView{position:fixed; inset:0; z-index:90; background:rgba(8,12,18,.93); display:flex; align-items:center; justify-content:center;}
+  .imgView{animation:viewFade .26s ease;}
+  .imgView img, .imgView video{animation:viewZoom .34s cubic-bezier(.2,.8,.25,1);}
+  @keyframes viewFade{from{opacity:0} to{opacity:1}}
+  @keyframes viewZoom{from{opacity:0; transform:scale(.93)} to{opacity:1; transform:scale(1)}}
+  html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after{transition:background-color .38s ease, border-color .38s ease, color .38s ease, box-shadow .38s ease, fill .38s ease, stroke .38s ease !important;}
   .imgView[hidden]{display:none;}
   .imgView img{max-width:94vw; max-height:88vh; border-radius:10px;}
   .imgClose{position:absolute; top:calc(12px + env(safe-area-inset-top)); left:14px; width:38px; height:38px; border-radius:50%; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); color:#fff; font-size:20px; line-height:1; cursor:pointer;}
@@ -708,7 +719,7 @@
       </div>
       <button class="btn" id="chatSend" onclick="sendChat()">发送</button>
     </div>
-    <input type="file" id="photoFile" accept="image/*" hidden>
+    <input type="file" id="photoFile" accept="image/*,video/*" hidden>
     <p id="chatHint" role="status"></p>
   </div>
 </div>
@@ -730,6 +741,7 @@
   <button type="button" class="imgClose" onclick="closeImg()" aria-label="关闭">×</button>
   <button type="button" class="imgSave" id="imgSave" onclick="saveImg()">保存</button>
   <img id="imgFull" alt="">
+  <video id="vidFull" controls playsinline hidden></video>
 </div>
 <div id="sensModal" class="sensModal" hidden>
   <div class="sensCard" role="alertdialog" aria-modal="true">
@@ -871,7 +883,7 @@
     const t = chatTime(r.created_at);
     if(r.recalled) return '';
     if(r.fan_deleted && isMine(r) && !r.is_artist) return '<div class="recallNote">你删除了这条消息</div>';
-    const body = quoteHTML(r) + (r.img ? '<img class="msgImg" src="' + esc(r.img) + '" alt="" loading="lazy" onclick="viewImg(this.src)">' : '') + (r.text ? '<span class="msgTxt">' + esc(dispText(r)) + '</span>' : '');
+    const body = quoteHTML(r) + (r.img ? mediaHTML(r.img) : '') + (r.text ? '<span class="msgTxt">' + esc(dispText(r)) + '</span>' : '');
     if(isMine(r)){
       const nm = r.is_artist ? roomArtistName : myChatName();
       let ava;
@@ -968,8 +980,11 @@
     sending = false;
   }
   let curImg = '';
-  function viewImg(src){ curImg = src; document.getElementById('imgFull').src = src; document.getElementById('imgView').hidden = false; }
-  function closeImg(){ document.getElementById('imgView').hidden = true; document.getElementById('imgFull').src = ''; curImg = ''; }
+  function isLive(u){ return /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(u || ''); }
+  function mediaHTML(u){ if(isLive(u)) return '<span class="msgLive"><video src="' + esc(u) + '" autoplay muted loop playsinline preload="metadata" onclick="viewLive(this)"></video><span class="liveBadge">LIVE</span></span>'; return '<img class="msgImg" src="' + esc(u) + '" alt="" loading="lazy" onclick="viewImg(this.src)">'; }
+  function viewLive(el){ curImg = el.getAttribute('src'); const f = document.getElementById('imgFull'); f.hidden = true; f.removeAttribute('src'); const v = document.getElementById('vidFull'); v.src = curImg; v.hidden = false; document.getElementById('imgView').hidden = false; v.play().catch(() => {}); }
+  function viewImg(src){ curImg = src; const v = document.getElementById('vidFull'); v.pause(); v.hidden = true; v.removeAttribute('src'); const f = document.getElementById('imgFull'); f.hidden = false; f.src = src; document.getElementById('imgView').hidden = false; }
+  function closeImg(){ document.getElementById('imgView').hidden = true; document.getElementById('imgFull').src = ''; const v = document.getElementById('vidFull'); v.pause(); v.removeAttribute('src'); v.hidden = true; document.getElementById('imgFull').hidden = false; curImg = ''; }
   async function saveImg(){
     if(!curImg) return;
     const btn = document.getElementById('imgSave');
@@ -980,7 +995,7 @@
       const b = await r.blob();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(b);
-      a.download = 'orchat-' + Date.now() + (b.type.indexOf('png') >= 0 ? '.png' : '.jpg');
+      const vm = curImg.match(/\.(mp4|mov|webm|m4v)(\?|#|$)/i); a.download = 'orchat-' + Date.now() + (vm ? '.' + vm[1].toLowerCase() : (b.type.indexOf('png') >= 0 ? '.png' : '.jpg'));
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       btn.textContent = '已保存 ✓';
@@ -992,24 +1007,37 @@
   async function sendPhoto(file){
     if(sendingPhoto) return;
     const hint = document.getElementById('chatHint');
-    if(!file.type || file.type.indexOf('image/') !== 0){ hint.textContent = '这个不是图片呀。'; return; }
+    const isVid = !!(file.type && file.type.indexOf('video/') === 0);
+    if(!isVid && (!file.type || file.type.indexOf('image/') !== 0)){ hint.textContent = '这个文件发不了呀，选照片或者 Live Photo 的小视频试试。'; return; }
     const now = Date.now();
     if(now - lastChatSend < 5000){ hint.textContent = '慢一点，5 秒发一条就好。'; return; }
     sendingPhoto = true; lastChatSend = now;
-    hint.textContent = '照片发送中…';
+    hint.textContent = isVid ? 'Live Photo 发送中…' : '照片发送中…';
     try{
-      const url0 = URL.createObjectURL(file);
-      const im = new Image();
-      await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url0; });
-      const scale = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight));
-      const w = Math.max(1, Math.round(im.naturalWidth * scale)), hh = Math.max(1, Math.round(im.naturalHeight * scale));
-      const cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
-      cv.getContext('2d').drawImage(im, 0, 0, w, hh);
-      URL.revokeObjectURL(url0);
-      const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.82));
-      if(!blob) throw new Error('img');
-      const path = chatRoom + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
-      const up = await fetch(SB_URL + '/storage/v1/object/chat-photos/' + path, { method: 'POST', headers: Object.assign({}, chatHead(), { 'Content-Type': 'image/jpeg' }), body: blob });
+      let blob, path, ctype;
+      if(isVid){
+        if(file.size > 25 * 1024 * 1024){ hint.textContent = '这个视频太大了，挑 25MB 以内的短视频。'; sendingPhoto = false; lastChatSend = 0; return; }
+        const dur = await new Promise(res => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => { const d = v.duration; URL.revokeObjectURL(v.src); res(isFinite(d) ? d : 0); }; v.onerror = () => res(0); v.src = URL.createObjectURL(file); });
+        if(dur && dur > 20){ hint.textContent = 'Live Photo 一般就几秒，这个视频有 ' + Math.round(dur) + ' 秒，太长啦。'; sendingPhoto = false; lastChatSend = 0; return; }
+        let ext = (file.name && file.name.indexOf('.') > 0 ? file.name.split('.').pop() : 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if(['mp4', 'mov', 'webm', 'm4v'].indexOf(ext) < 0) ext = 'mp4';
+        blob = file; ctype = file.type || 'video/mp4';
+        path = chatRoom + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      }else{
+        const url0 = URL.createObjectURL(file);
+        const im = new Image();
+        await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url0; });
+        const scale = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight));
+        const w = Math.max(1, Math.round(im.naturalWidth * scale)), hh = Math.max(1, Math.round(im.naturalHeight * scale));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+        cv.getContext('2d').drawImage(im, 0, 0, w, hh);
+        URL.revokeObjectURL(url0);
+        blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.82));
+        if(!blob) throw new Error('img');
+        ctype = 'image/jpeg';
+        path = chatRoom + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+      }
+      const up = await fetch(SB_URL + '/storage/v1/object/chat-photos/' + path, { method: 'POST', headers: Object.assign({}, chatHead(), { 'Content-Type': ctype }), body: blob });
       if(!up.ok) throw new Error('upload');
       const url = SB_URL + '/storage/v1/object/public/chat-photos/' + path;
       const inp = document.getElementById('chatInput');
@@ -1021,7 +1049,7 @@
       if(!res.ok) throw new Error('send');
       inp.value = ''; inp.style.height = 'auto'; clearQuote(); hint.textContent = '';
       loadChat(true);
-    }catch(e){ hint.textContent = '照片没发出去，再试一次。'; lastChatSend = 0; }
+    }catch(e){ hint.textContent = '没发出去，再试一次。'; lastChatSend = 0; }
     sendingPhoto = false;
   }
   document.getElementById('chatInput').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendChat(); } });
@@ -1088,6 +1116,8 @@
   }
   function toggleTheme(){
     const h = document.documentElement;
+    h.classList.add('theme-anim');
+    setTimeout(() => h.classList.remove('theme-anim'), 480);
     const dark = h.getAttribute('data-theme') !== 'dark';
     h.setAttribute('data-theme', dark ? 'dark' : 'light');
     document.getElementById('themeBtn').textContent = dark ? '白天模式' : '夜里模式';
