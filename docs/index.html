@@ -2323,19 +2323,16 @@
     const btn = $('gateRedeem'); btn.disabled = true; btn.textContent = '验证中…';
     try{
       const h = { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
-      const q = await fetch(SB_URL + '/rest/v1/invites?code=eq.' + encodeURIComponent(code) + '&select=code,used_by', { headers: h });
-      const rows = q.ok ? await q.json() : [];
-      if(!rows.length){ msg.textContent = '邀请码不对，再检查一下。'; return; }
-      if(rows[0].used_by){ msg.textContent = '这个邀请码已经被用过了。'; return; }
-      const email = (s.user && s.user.email) || '';
-      const up = await fetch(SB_URL + '/rest/v1/invites?code=eq.' + encodeURIComponent(code), {
-        method: 'PATCH', headers: Object.assign({}, h, { Prefer: 'return=representation' }),
-        body: JSON.stringify({ used_by: email, used_at: new Date().toISOString() })
-      });
-      const upd = up.ok ? await up.json() : [];
-      if(!upd.length){ msg.textContent = '这个邀请码刚刚被别人用掉了。'; return; }
-      const r = await aReq('/user', { method: 'PUT', auth: s.access_token, body: { data: { invited: true, invite_code: code } } });
-      if(r.ok && s.user){ s.user.user_metadata = Object.assign({}, s.user.user_metadata, { invited: true, invite_code: code }); setSess(s); }
+      const up = await fetch(SB_URL + '/rest/v1/rpc/redeem_invite', { method: 'POST', headers: h, body: JSON.stringify({ p_code: code }) });
+      if(!up.ok){ msg.textContent = '网络不太顺，再试一次。'; return; }
+      const st = (await up.text()).replace(/"/g, '');
+      if(st === 'limit'){ msg.textContent = '今天已经试了 10 次了，明天再试；急的话可以在下面申请，找管理员开通。'; return; }
+      if(st === 'used'){ msg.textContent = '这个邀请码已经被用过了。'; return; }
+      if(st === 'invalid'){ msg.textContent = '邀请码不对，再检查一下。'; return; }
+      if(st === 'ok'){
+        const r = await aReq('/user', { method: 'PUT', auth: s.access_token, body: { data: { invited: true, invite_code: code } } });
+        if(r.ok && s.user){ s.user.user_metadata = Object.assign({}, s.user.user_metadata, { invited: true, invite_code: code }); setSess(s); }
+      }
       unlock();
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     finally{ btn.disabled = false; btn.textContent = '进入博客'; }
@@ -3282,6 +3279,8 @@ async function cgDoRedeem(){
     const res = await fetch(SB_URL + '/rest/v1/rpc/redeem_chat_code', { method: 'POST', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ p_code: code }) });
     if(!res.ok) throw new Error('bad code');
     const room = await res.json();
+    if(room === 'limit'){ msg.textContent = '今天兑换次数已用完（10 次），明天再试，或者点申请找管理员开通。'; return; }
+    if(room === 'bad code'){ msg.textContent = '这个码不对，或者已经被用掉了。'; return; }
     msg.textContent = '兑换成功，正在进房…';
     location.href = (room || cgRoom) + '/';
   }catch(e){ msg.textContent = '这个码不对，或者已经被用掉了。'; }

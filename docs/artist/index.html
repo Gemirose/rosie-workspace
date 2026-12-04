@@ -214,6 +214,8 @@ async function cgDoRedeem(){
     const res = await fetch(SB_URL + '/rest/v1/rpc/redeem_chat_code', { method: 'POST', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ p_code: code }) });
     if(!res.ok) throw new Error('bad code');
     const room = await res.json();
+    if(room === 'limit'){ msg.textContent = '今天兑换次数已用完（10 次），明天再试，或者点申请找管理员开通。'; return; }
+    if(room === 'bad code'){ msg.textContent = '这个码不对，或者已经被用掉了。'; return; }
     msg.textContent = '兑换成功，正在进房…';
     location.href = '../' + (room || cgRoom) + '/';
   }catch(e){ msg.textContent = '这个码不对，或者已经被用掉了。'; }
