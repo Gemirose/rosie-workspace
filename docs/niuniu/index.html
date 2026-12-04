@@ -660,6 +660,10 @@
   .imgView img, .imgView video{animation:viewZoom .34s cubic-bezier(.2,.8,.25,1);}
   @keyframes viewFade{from{opacity:0} to{opacity:1}}
   @keyframes viewZoom{from{opacity:0; transform:scale(.93)} to{opacity:1; transform:scale(1)}}
+  .imgView.closing{animation:viewFadeOut .22s ease forwards;}
+  .imgView.closing img, .imgView.closing video{animation:viewZoomOut .22s ease forwards;}
+  @keyframes viewFadeOut{from{opacity:1} to{opacity:0}}
+  @keyframes viewZoomOut{from{opacity:1; transform:scale(1)} to{opacity:0; transform:scale(.94)}}
   html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after{transition:background-color .38s ease, border-color .38s ease, color .38s ease, box-shadow .38s ease, fill .38s ease, stroke .38s ease !important;}
   .imgView[hidden]{display:none;}
   .imgView img{max-width:94vw; max-height:88vh; border-radius:10px;}
@@ -982,9 +986,9 @@
   let curImg = '';
   function isLive(u){ return /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(u || ''); }
   function mediaHTML(u){ if(isLive(u)) return '<span class="msgLive"><video src="' + esc(u) + '" autoplay muted loop playsinline preload="metadata" onclick="viewLive(this)"></video><span class="liveBadge">LIVE</span></span>'; return '<img class="msgImg" src="' + esc(u) + '" alt="" loading="lazy" onclick="viewImg(this.src)">'; }
-  function viewLive(el){ curImg = el.getAttribute('src'); const f = document.getElementById('imgFull'); f.hidden = true; f.removeAttribute('src'); const v = document.getElementById('vidFull'); v.src = curImg; v.hidden = false; document.getElementById('imgView').hidden = false; v.play().catch(() => {}); }
-  function viewImg(src){ curImg = src; const v = document.getElementById('vidFull'); v.pause(); v.hidden = true; v.removeAttribute('src'); const f = document.getElementById('imgFull'); f.hidden = false; f.src = src; document.getElementById('imgView').hidden = false; }
-  function closeImg(){ document.getElementById('imgView').hidden = true; document.getElementById('imgFull').src = ''; const v = document.getElementById('vidFull'); v.pause(); v.removeAttribute('src'); v.hidden = true; document.getElementById('imgFull').hidden = false; curImg = ''; }
+  function viewLive(el){ document.getElementById('imgView').classList.remove('closing'); curImg = el.getAttribute('src'); const f = document.getElementById('imgFull'); f.hidden = true; f.removeAttribute('src'); const v = document.getElementById('vidFull'); v.src = curImg; v.hidden = false; document.getElementById('imgView').hidden = false; v.play().catch(() => {}); }
+  function viewImg(src){ document.getElementById('imgView').classList.remove('closing'); curImg = src; const v = document.getElementById('vidFull'); v.pause(); v.hidden = true; v.removeAttribute('src'); const f = document.getElementById('imgFull'); f.hidden = false; f.src = src; document.getElementById('imgView').hidden = false; }
+  function closeImg(){ const w = document.getElementById('imgView'); if(w.hidden || w.classList.contains('closing')) return; w.classList.add('closing'); setTimeout(() => { w.hidden = true; w.classList.remove('closing'); document.getElementById('imgFull').src = ''; const v = document.getElementById('vidFull'); v.pause(); v.removeAttribute('src'); v.hidden = true; document.getElementById('imgFull').hidden = false; curImg = ''; }, 215); }
   async function saveImg(){
     if(!curImg) return;
     const btn = document.getElementById('imgSave');
