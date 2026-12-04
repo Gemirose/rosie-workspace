@@ -256,7 +256,9 @@ $('chatReload').addEventListener('click', loadChat);
 $('chatRoom').addEventListener('change', loadChat);
 
 /* ================= 邀请码 ================= */
+let lastGenErr = '';
 async function genInviteCode(){
+  lastGenErr = '';
   const rows = await apiJson('/rest/v1/invites?select=batch');
   const counts = {};
   (rows || []).forEach(r => { const b = r.batch || 1; counts[b] = (counts[b] || 0) + 1; });
@@ -265,7 +267,7 @@ async function genInviteCode(){
   for(let i = 0; i < 5; i++){
     const code = randCode();
     const r = await api('/rest/v1/invites', { method: 'POST', headers: head({ Prefer: 'return=representation' }), body: JSON.stringify({ code: code, batch: batch }) });
-    if(r.ok){ const ins = await r.json(); if(ins.length) return code; }
+    if(r.ok){ const ins = await r.json(); if(ins.length) return code; lastGenErr = '插入没生效（被数据库挡回）'; } else { try{ lastGenErr = (await r.text()).slice(0, 160); }catch(e){ lastGenErr = 'HTTP ' + r.status; } }
   }
   return null;
 }
@@ -278,7 +280,7 @@ async function loadInv(){
   }catch(e){ table(box, '', e.message); }
 }
 $('invReload').addEventListener('click', loadInv);
-$('invGen').addEventListener('click', async () => { const code = await genInviteCode(); toast(code ? ('已生成邀请码：' + code) : '没生成成功，再试一次。'); loadInv(); });
+$('invGen').addEventListener('click', async () => { const code = await genInviteCode(); toast(code ? ('已生成邀请码：' + code) : ('没生成成功' + (lastGenErr ? '：' + lastGenErr : '') + '，再试一次。')); loadInv(); });
 
 /* ================= 邀请申请 ================= */
 async function loadIreq(){

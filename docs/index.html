@@ -2966,7 +2966,9 @@
     let c = ''; for(let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
     return c;
   }
+  let lastGenErr = '';
   async function genCode(h){
+    lastGenErr = '';
     const q = await fetch(SB_URL + '/rest/v1/invites?select=batch', { headers: h });
     const rows = q.ok ? await q.json() : [];
     const counts = {};
@@ -2976,7 +2978,8 @@
     for(let tries = 0; tries < 5; tries++){
       const code = randCode();
       const r = await fetch(SB_URL + '/rest/v1/invites', { method: 'POST', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ code: code, batch: batch }) });
-      if(r.ok){ const ins = await r.json(); if(ins.length) return code; }
+      if(r.ok){ const ins = await r.json(); if(ins.length) return code; lastGenErr = '插入没生效（被数据库挡回）'; }
+      else { try{ lastGenErr = (await r.text()).slice(0, 160); }catch(e){ lastGenErr = 'HTTP ' + r.status; } }
     }
     return null;
   }
@@ -3027,7 +3030,7 @@
     try{
       const code = await genCode(h);
       if(code){ msg.className = 'gate-msg ok'; msg.textContent = '新邀请码 ' + code + ' 生成好了，就在上面的列表里。'; loadAdminCodes(); }
-      else msg.textContent = '没生成成功，再试一次。';
+      else msg.textContent = '没生成成功' + (lastGenErr ? '：' + lastGenErr : '') + '，再试一次。';
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     finally{ btn.disabled = false; }
   }
