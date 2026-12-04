@@ -7,57 +7,78 @@
 <link rel="icon" href="../avatar-bighead.webp">
 <style>
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  body{margin:0; font-family:-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background:#F2F6FA; color:#22303C; font-size:14px;}
-  .top{position:sticky; top:0; z-index:10; background:rgba(234,243,251,.92); backdrop-filter:blur(10px); border-bottom:1px solid #CFE0EE; padding:12px 16px; display:flex; align-items:center; gap:10px;}
-  .top b{font-size:17px; letter-spacing:.04em;}
-  .top .who{margin-left:auto; color:#5A7085; font-size:12.5px;}
-  button{font:inherit; cursor:pointer; border:1px solid #9DBBD6; background:#fff; color:#2C5A82; border-radius:8px; padding:6px 12px;}
-  button.primary{background:#456E90; border-color:#456E90; color:#fff;}
-  button.danger{border-color:#D8A7A7; color:#A33B3B;}
-  button:disabled{opacity:.5; cursor:default;}
-  input, select, textarea{font:inherit; padding:8px 10px; border:1px solid #B9CCDE; border-radius:8px; background:#fff; color:#22303C;}
-  .loginWrap{max-width:360px; margin:12vh auto 0; background:#fff; border:1px solid #D7E5F1; border-radius:14px; padding:24px 22px; box-shadow:0 8px 30px rgba(69,110,144,.12);}
-  .loginWrap h1{font-size:19px; margin:0 0 4px;}
-  .loginWrap p{color:#5A7085; margin:0 0 16px; font-size:13px;}
-  .loginWrap label{display:block; font-size:12.5px; color:#5A7085; margin:12px 0 5px;}
-  .loginWrap input{width:100%;}
-  .loginWrap button{width:100%; margin-top:18px; padding:10px;}
-  .msg{min-height:20px; font-size:13px; color:#A33B3B; margin-top:10px;}
+  body{margin:0; font-family:-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color:#1E2B38; font-size:14px; background-color:#EDF2F7;
+    background-image:radial-gradient(at 85% 0%, hsla(210,80%,80%,.35) 0px, transparent 55%), radial-gradient(at 0% 40%, hsla(340,90%,85%,.22) 0px, transparent 50%), radial-gradient(at 90% 100%, hsla(189,90%,75%,.25) 0px, transparent 55%);
+    background-attachment:fixed; min-height:100vh;}
+  .top{position:sticky; top:0; z-index:10; background:rgba(255,255,255,.78); backdrop-filter:blur(14px) saturate(1.4); -webkit-backdrop-filter:blur(14px) saturate(1.4); border-bottom:1px solid rgba(160,185,210,.45); padding:11px 18px; display:flex; align-items:center; gap:10px;}
+  .top .logo{width:28px; height:28px; border-radius:50%; object-fit:cover; box-shadow:0 1px 4px rgba(69,110,144,.35);}
+  .top b{font-size:16.5px; letter-spacing:.14em; font-weight:700; color:#22303C;}
+  .top .who{margin-left:auto; color:#71879A; font-size:12.5px; letter-spacing:.02em;}
+  button{font:inherit; cursor:pointer; border:1px solid #B7CBDD; background:rgba(255,255,255,.85); color:#2C5A82; border-radius:9px; padding:6px 13px; transition:all .15s ease; box-shadow:0 1px 2px rgba(69,110,144,.08);}
+  button:hover{border-color:#8FB0CC; transform:translateY(-1px); box-shadow:0 3px 8px rgba(69,110,144,.14);}
+  button:active{transform:translateY(0);}
+  button.primary{background:linear-gradient(135deg,#5B8AB2,#456E90); border-color:#456E90; color:#fff; box-shadow:0 2px 8px rgba(69,110,144,.3);}
+  button.danger{background:#FDF1F1; border-color:#E3BCBC; color:#B03A3A; box-shadow:none;}
+  button.danger:hover{border-color:#D89A9A;}
+  button:disabled{opacity:.5; cursor:default; transform:none;}
+  input, select, textarea{font:inherit; padding:8px 11px; border:1px solid #B9CCDE; border-radius:10px; background:rgba(255,255,255,.9); color:#22303C; outline:none; transition:border-color .15s, box-shadow .15s;}
+  input:focus, select:focus, textarea:focus{border-color:#456E90; box-shadow:0 0 0 3px rgba(69,110,144,.16);}
+  #loginView{min-height:100vh; display:flex; align-items:flex-start; justify-content:center;}
+  .loginWrap{width:min(92vw,368px); margin-top:11vh; background:rgba(255,255,255,.88); backdrop-filter:blur(12px); border:1px solid rgba(190,210,230,.8); border-radius:20px; padding:30px 26px 24px; box-shadow:0 18px 50px rgba(69,110,144,.18), inset 0 1px 0 rgba(255,255,255,.9); text-align:center;}
+  .loginAva{width:66px; height:66px; border-radius:50%; object-fit:cover; box-shadow:0 4px 14px rgba(69,110,144,.3); margin-bottom:10px;}
+  .loginWrap h1{font-size:21px; margin:0 0 4px; letter-spacing:.18em; font-weight:700;}
+  .loginWrap p{color:#71879A; margin:0 0 8px; font-size:13px;}
+  .loginWrap label{display:block; font-size:12.5px; color:#71879A; margin:14px 0 5px; text-align:left; letter-spacing:.06em;}
+  .loginWrap input{width:100%; padding:10px 12px;}
+  .loginWrap button{width:100%; margin-top:20px; padding:11px; font-size:15px; letter-spacing:.2em;}
+  .msg{min-height:20px; font-size:13px; color:#B03A3A; margin-top:12px;}
   .msg.ok{color:#2E7D4F;}
-  .tabs{display:flex; gap:6px; flex-wrap:wrap; padding:12px 16px 0;}
-  .tabs button.on{background:#456E90; color:#fff; border-color:#456E90;}
-  main{padding:14px 16px 40px; max-width:980px; margin:0 auto;}
+  .tabs{display:flex; gap:4px; flex-wrap:wrap; padding:14px 16px 0; max-width:980px; margin:0 auto;}
+  .tabs button{border-radius:99px; padding:7px 16px; border-color:transparent; background:rgba(255,255,255,.55); box-shadow:none; color:#54687C;}
+  .tabs button.on{background:linear-gradient(135deg,#5B8AB2,#456E90); color:#fff; border-color:#456E90; box-shadow:0 3px 10px rgba(69,110,144,.3);}
+  main{padding:16px 16px 48px; max-width:980px; margin:0 auto;}
   section{display:none;}
-  section.on{display:block;}
-  .bar{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;}
+  section.on{display:block; animation:fadeIn .18s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(3px);} to{opacity:1; transform:none;}}
+  .bar{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;}
+  .bar b{letter-spacing:.05em;}
   .bar .sp{flex:1;}
-  table{width:100%; border-collapse:collapse; background:#fff; border:1px solid #D7E5F1; border-radius:10px; overflow:hidden;}
-  th, td{padding:8px 10px; border-bottom:1px solid #E6EEF5; text-align:left; vertical-align:top; font-size:13px;}
-  th{background:#EAF3FB; color:#456E90; font-weight:600; white-space:nowrap;}
+  table{width:100%; border-collapse:separate; border-spacing:0; background:rgba(255,255,255,.92); border:1px solid rgba(190,210,230,.75); border-radius:14px; overflow:hidden; box-shadow:0 6px 22px rgba(69,110,144,.09);}
+  th, td{padding:10px 12px; border-bottom:1px solid #E8EFF5; text-align:left; vertical-align:top; font-size:13px; line-height:1.55;}
+  th{background:rgba(234,243,251,.85); color:#5B7A96; font-weight:600; white-space:nowrap; font-size:11.5px; letter-spacing:.12em; text-transform:uppercase;}
+  tbody tr, table tr{transition:background .12s;}
   tr:last-child td{border-bottom:none;}
   td.txt{max-width:340px; word-break:break-word; white-space:pre-wrap;}
   td.ops{white-space:nowrap;}
-  .pill{display:inline-block; padding:1px 8px; border-radius:99px; font-size:11.5px; background:#EAF3FB; color:#456E90;}
-  .pill.used{background:#F3E3AC; color:#6B5510;}
-  .pill.off{background:#EEE; color:#888;}
-  .empty{color:#8496A6; padding:18px 4px;}
+  td.ops button{padding:4px 11px; font-size:12.5px;}
+  .pill{display:inline-block; padding:1px 9px; border-radius:99px; font-size:11.5px; background:#E7F0F8; color:#456E90; border:1px solid #C9DCEE;}
+  .pill.used{background:#FBF0CD; color:#6B5510; border-color:#EAD88F;}
+  .pill.off{background:#F0F0F0; color:#93A1AE; border-color:#E2E2E2;}
+  .empty{color:#8496A6; padding:20px 6px; font-size:13.5px;}
   .note{color:#8496A6; font-size:12.5px; margin:8px 0;}
-  img.thumb{width:54px; height:72px; object-fit:cover; border-radius:6px; display:block;}
+  img.thumb{width:54px; height:72px; object-fit:cover; border-radius:8px; display:block; box-shadow:0 2px 6px rgba(0,0,0,.15);}
   @media (prefers-color-scheme: dark){
-    body{background:#141D26; color:#DCE7F0;}
-    .top{background:rgba(22,34,48,.92); border-color:#2C415A;}
-    .loginWrap, table{background:#1B2836; border-color:#2C415A;}
-    th{background:#22344A; color:#A9C8E4;}
-    th, td{border-color:#2C415A;}
-    input, select, textarea{background:#22344A; }background:#22344A; border-color:#3A5878; color:#DCE7F0;}
+    body{background-color:#101922; color:#DCE7F0; background-image:radial-gradient(at 85% 0%, hsla(210,70%,45%,.25) 0px, transparent 55%), radial-gradient(at 0% 40%, hsla(340,70%,50%,.13) 0px, transparent 50%), radial-gradient(at 90% 100%, hsla(189,80%,45%,.16) 0px, transparent 55%);}
+    .top{background:rgba(18,28,40,.8); border-color:rgba(70,100,135,.5);}
+    .top b{color:#E6EFF7;}
+    .loginWrap{background:rgba(24,38,54,.9); border-color:#2C415A; box-shadow:0 18px 50px rgba(0,0,0,.45);}
+    table{background:rgba(24,38,54,.92); border-color:#2C415A;}
+    th{background:rgba(34,52,74,.9); color:#9DBBD6;}
+    th, td{border-color:#2A3F58;}
+    input, select, textarea{background:#22344A; border-color:#3A5878; color:#DCE7F0;}
     button{background:#22344A; color:#A9C8E4; border-color:#3A5878;}
-    button.primary{background:#456E90; color:#fff;}
+    button.primary{background:linear-gradient(135deg,#527FA3,#3D5F7E); color:#fff;}
+    button.danger{background:#3A2629; border-color:#6E4040; color:#E5A3A3;}
+    .tabs button{background:rgba(34,52,74,.6); color:#9DBBD6;}
+    .tabs button.on{background:linear-gradient(135deg,#527FA3,#3D5F7E); color:#fff;}
+    .pill{background:#22344A; color:#A9C8E4; border-color:#3A5878;}
   }
 </style>
 </head>
 <body>
 <div id="loginView">
   <div class="loginWrap">
+    <img class="loginAva" src="../avatar-bighead.webp" alt="">
     <h1>KZT 控制台</h1>
     <p>仅限管理员账号登录。</p>
     <label>邮箱</label>
@@ -70,7 +91,7 @@
 </div>
 
 <div id="appView" hidden>
-  <div class="top"><b>KZT 控制台</b><span class="who" id="who"></span><button id="logoutBtn">退出</button></div>
+  <div class="top"><img class="logo" src="../avatar-bighead.webp" alt=""><b>KZT 控制台</b><span class="who" id="who"></span><button id="logoutBtn">退出</button></div>
   <div class="tabs" id="tabs">
     <button data-tab="gb" class="on">留言板</button>
     <button data-tab="chat">聊天室</button>
