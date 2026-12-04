@@ -685,7 +685,7 @@
 <div id="roomApp" style="display:none;">
   <header class="roomTop">
     <a class="roomBackBtn" href="../#orchat" aria-label="返回">←</a>
-    <span class="roomTopAva roomTopAvaTxt" style="background:hsl(244,45%,70%);">车</span>
+    <img class="roomTopAva" src="../czm.webp" alt="">
     <div class="roomTopMeta">
       <div class="roomTopName">车仔面 <span class="artistChip">artist</span></div>
       <div class="roomTopSub">ORCHAT · 聊天室</div>
@@ -816,7 +816,7 @@
   // 在每个粉丝眼里都会变成粉丝自己的名字。
   const chatRoom = 'CZM';
   const roomArtistName = '车仔面';
-  let roomArtistAva = '';
+  let roomArtistAva = '../czm.webp';
   function artistAvaHTML(){ if(roomArtistAva) return '<img class="msgAva" src="' + roomArtistAva + '" alt="">'; let h = 0; const ns = roomArtistName || 'A'; for(let i = 0; i < ns.length; i++) h = (h * 31 + ns.charCodeAt(i)) % 360; return '<span class="msgAva msgAvaTxt" style="background:hsl(' + h + ',45%,70%); color:#22303C;">' + esc(ns.slice(0, 1).toUpperCase()) + '</span>'; }
   let roomArtistEmail = chatRoom === 'rosie' ? 'artist@rosie.local' : '';
   let myEmail = '', isRoomArtist = false, isAdminViewer = false;

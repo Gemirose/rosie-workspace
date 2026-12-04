@@ -156,7 +156,7 @@ async function loadMyAccess(){
 }
 function hasAccess(slug){ return myAccess === 'ALL' || !!(myAccess && myAccess.has(slug)); }
 function escA(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-const LOCAL_AVA = { xinn: '../xinn.webp?v=final', niuniu: '../niuniu.webp', tan: '../tan.webp', br: '../br.webp', CUI: '../cui.webp' };
+const LOCAL_AVA = { xinn: '../xinn.webp?v=final', niuniu: '../niuniu.webp', tan: '../tan.webp', br: '../br.webp', CUI: '../cui.webp', CZM: '../czm.webp' };
 const FALLBACK_ARTISTS = [ { slug: 'xinn', name: 'xinn', avatar: '' }, { slug: 'niuniu', name: '牛牛', avatar: '' }, { slug: 'tan', name: 'tan', avatar: '' }, { slug: 'br', name: 'Briar', avatar: '' }, { slug: 'YOUNGHAN', name: 'YOUNG HAN', avatar: '' }, { slug: 'CUI', name: '脆脆', avatar: '' } ];
 function artistCard(a){
   const ava = a.avatar || LOCAL_AVA[a.slug] || '';
