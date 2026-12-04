@@ -161,10 +161,11 @@ function hasAccess(slug){ return myAccess === 'ALL' || !!(myAccess && myAccess.h
 function escA(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 const LOCAL_AVA = { xinn: '../xinn.webp?v=final', niuniu: '../niuniu.webp', tan: '../tan.webp', br: '../br.webp', CUI: '../cui.webp', CZM: '../czm.webp' };
 const FALLBACK_ARTISTS = [ { slug: 'xinn', name: 'xinn', avatar: '' }, { slug: 'niuniu', name: '牛牛', avatar: '' }, { slug: 'tan', name: 'tan', avatar: '' }, { slug: 'br', name: 'Briar', avatar: '' }, { slug: 'YOUNGHAN', name: 'YOUNG HAN', avatar: '' }, { slug: 'CUI', name: '脆脆', avatar: '' } ];
+function jsStr(t){ return String(t == null ? '' : t).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
 function artistCard(a){
   const ava = a.avatar || LOCAL_AVA[a.slug] || '';
   const avaHTML = ava ? '<img class="roomCardAva" src="' + escA(ava) + '" alt="">' : '<span class="roomCardAva roomCardAvaTxt">' + escA((a.name || '?').slice(0, 1).toUpperCase()) + '</span>';
-  return '<a class="roomCard" href="../' + a.slug + '/" onclick="return enterRoom(event, \'' + a.slug + '\', \'' + escA(a.name) + '\')">' + avaHTML + '<span class="roomCardMeta"><span class="roomCardName">' + escA(a.name) + ' <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span><span class="roomCardGo">进入 →</span></a>';
+  return '<a class="roomCard" href="../' + a.slug + '/" onclick="return enterRoom(event, \'' + jsStr(a.slug) + '\', \'' + jsStr(a.name) + '\')">' + avaHTML + '<span class="roomCardMeta"><span class="roomCardName">' + escA(a.name) + ' <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span><span class="roomCardGo">进入 →</span></a>';
 }
 async function loadArtistCards(){
   let list = null;
