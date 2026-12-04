@@ -160,7 +160,7 @@ async function loadMyAccess(){
 function hasAccess(slug){ return myAccess === 'ALL' || !!(myAccess && myAccess.has(slug)); }
 function escA(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 const LOCAL_AVA = { xinn: '../xinn.webp?v=final', niuniu: '../niuniu.webp', tan: '../tan.webp', br: '../br.webp', CUI: '../cui.webp', CZM: '../czm.webp' };
-const FALLBACK_ARTISTS = [ { slug: 'xinn', name: 'xinn', avatar: '' }, { slug: 'niuniu', name: '牛牛', avatar: '' }, { slug: 'tan', name: 'tan', avatar: '' }, { slug: 'br', name: 'Briar', avatar: '' }, { slug: 'YOUNGHAN', name: 'YOUNG HAN', avatar: '' }, { slug: 'CUI', name: '脆脆', avatar: '' } ];
+const FALLBACK_ARTISTS = [ { slug: 'xinn', name: 'xinn', avatar: '' }, { slug: 'niuniu', name: '牛牛', avatar: '' }, { slug: 'tan', name: 'tan', avatar: '' }, { slug: 'br', name: 'Briar', avatar: '' }, { slug: 'YOUNGHAN', name: 'YOUNG HAN', avatar: '' }, { slug: 'CUI', name: '脆脆', avatar: '' }, { slug: 'CZM', name: '车仔面', avatar: '' } ];
 function jsStr(t){ return String(t == null ? '' : t).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
 function artistCard(a){
   const ava = a.avatar || LOCAL_AVA[a.slug] || '';
@@ -169,10 +169,13 @@ function artistCard(a){
 }
 async function loadArtistCards(){
   let list = null;
-  try{
-    const r = await fetch(SB_URL + '/rest/v1/rpc/public_artists', { method: 'POST', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json' }), body: '{}' });
-    if(r.ok){ const rows = await r.json(); if(Array.isArray(rows) && rows.length) list = rows.filter(x => x && x.slug && x.slug !== 'rosie' && x.slug !== 'nirin'); }
-  }catch(e){}
+  for(let attempt = 0; attempt < 2 && !list; attempt++){
+    try{
+      const r = await fetch(SB_URL + '/rest/v1/rpc/public_artists', { method: 'POST', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json' }), body: '{}' });
+      if(r.ok){ const rows = await r.json(); if(Array.isArray(rows) && rows.length) list = rows.filter(x => x && x.slug && x.slug !== 'rosie' && x.slug !== 'nirin'); }
+    }catch(e){}
+    if(!list && attempt === 0) await new Promise(res => setTimeout(res, 800));
+  }
   if(!list) list = FALLBACK_ARTISTS;
   const box = document.getElementById('roomCards');
   list.forEach(x => { const d = document.createElement('div'); d.innerHTML = artistCard(x); box.appendChild(d.firstChild); });
