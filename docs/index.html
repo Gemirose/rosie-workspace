@@ -2473,7 +2473,7 @@
     lvDirAt = now;
     try{
       const s = getSess(); if(!s) return;
-      const r = await fetch(SB_URL + '/rest/v1/levels?select=name,level', { headers: restHead(s) });
+      const r = await fetch(SB_URL + '/rest/v1/rpc/level_names', { method: 'POST', headers: restHead(s), body: '{}' });
       if(!r.ok) return;
       const rows = await r.json();
       const map = {};
@@ -2616,7 +2616,7 @@
     const box = $('boardList'); box.innerHTML = '<p class="modalSub">加载中…</p>';
     const s = getSess(); if(!s){ box.innerHTML = '<p class="modalSub">先登录才能看排行榜。</p>'; return; }
     try{
-      const r = await fetch(SB_URL + '/rest/v1/levels?select=name,level,streak&order=level.desc,streak.desc&limit=10', { headers: restHead(s) });
+      const r = await fetch(SB_URL + '/rest/v1/rpc/leaderboard', { method: 'POST', headers: restHead(s), body: '{}' });
       if(!r.ok) throw new Error('board');
       const rows = await r.json();
       const mn = myName();
