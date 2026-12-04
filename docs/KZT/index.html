@@ -365,11 +365,12 @@ document.addEventListener('click', async e => {
       toast('已删除。'); loadChat();
     } else if(act === 'ireq-ok'){
       const email = b.dataset.email;
-      let code = null;
-      const free = await apiJson('/rest/v1/invites?used_by=is.null&select=code&limit=1');
-      if(free && free.length) code = free[0].code; else code = await genInviteCode();
+      let code = null, vacant = false;
+      const vrows = await apiJson('/rest/v1/invites?used_by=eq.vacant@rosie.local&select=code&limit=1');
+      if(vrows && vrows.length){ code = vrows[0].code; vacant = true; }
+      if(!code){ const free = await apiJson('/rest/v1/invites?used_by=is.null&select=code&limit=1'); if(free && free.length) code = free[0].code; else code = await genInviteCode(); }
       if(!code) throw new Error('没有可用的邀请码');
-      const up = await api('/rest/v1/invites?code=eq.' + encodeURIComponent(code), { method: 'PATCH', body: JSON.stringify({ used_by: email, used_at: new Date().toISOString() }) });
+      const up = await api('/rest/v1/invites?code=eq.' + encodeURIComponent(code), { method: 'PATCH', body: JSON.stringify(vacant ? { used_by: email } : { used_by: email, used_at: new Date().toISOString() }) });
       if(!up.ok) throw new Error('绑码失败');
       const r = await api('/rest/v1/invite_requests?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ status: 'approved', code: code, decided_at: new Date().toISOString() }) });
       if(!r.ok) throw new Error('处理失败');

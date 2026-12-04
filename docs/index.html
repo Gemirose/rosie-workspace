@@ -2972,6 +2972,9 @@
     return null;
   }
   async function takeOrMakeCode(h){
+    const v = await fetch(SB_URL + '/rest/v1/invites?used_by=eq.vacant@rosie.local&select=code&limit=1', { headers: h });
+    const vrows = v.ok ? await v.json() : [];
+    if(vrows.length) return vrows[0].code;
     const q = await fetch(SB_URL + '/rest/v1/invites?used_by=is.null&select=code&limit=1', { headers: h });
     const rows = q.ok ? await q.json() : [];
     if(rows.length) return rows[0].code;
@@ -2993,7 +2996,12 @@
       } else {
         const code = await takeOrMakeCode(h);
         if(!code){ msg.textContent = '邀请码没准备好，再试一次。'; return; }
-        const up = await fetch(SB_URL + '/rest/v1/invites?code=eq.' + encodeURIComponent(code) + '&used_by=is.null', { method: 'PATCH', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ used_by: email, used_at: new Date().toISOString() }) });
+        const cq = await fetch(SB_URL + '/rest/v1/invites?code=eq.' + encodeURIComponent(code) + '&select=used_by', { headers: h });
+        const crows = cq.ok ? await cq.json() : [];
+        const isVacant = crows.length && crows[0].used_by === 'vacant@rosie.local';
+        const up = isVacant
+          ? await fetch(SB_URL + '/rest/v1/invites?code=eq.' + encodeURIComponent(code) + '&used_by=eq.vacant@rosie.local', { method: 'PATCH', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ used_by: email }) })
+          : await fetch(SB_URL + '/rest/v1/invites?code=eq.' + encodeURIComponent(code) + '&used_by=is.null', { method: 'PATCH', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ used_by: email, used_at: new Date().toISOString() }) });
         const upd = up.ok ? await up.json() : [];
         if(!upd.length){ msg.textContent = '这个码刚被用掉了，再点一次通过。'; return; }
         await fetch(SB_URL + '/rest/v1/invite_requests?id=eq.' + id, { method: 'PATCH', headers: h, body: JSON.stringify({ status: 'approved', code: code, decided_at: new Date().toISOString() }) });
