@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" id="themeColorMeta" content="#c9e2f5">
-<meta name="description" content="ORCHAT · BR 的聊天室">
-<title>ORCHAT · BR 的房间</title>
+<meta name="description" content="ORCHAT · Briar 的聊天室">
+<title>ORCHAT · Briar 的房间</title>
 <link rel="icon" type="image/webp" href="../avatar-bighead.webp">
 <style>
   /* rosie 小窝 V3 · The Gingham Journal（格纹手账）
@@ -682,9 +682,9 @@
 <div id="roomApp" style="display:none;">
   <header class="roomTop">
     <a class="roomBackBtn" href="../#orchat" aria-label="返回">←</a>
-    <span class="roomTopAva roomTopAvaTxt" style="background:hsl(328,45%,70%);">B</span>
+    <span class="roomTopAva roomTopAvaTxt" style="background:hsl(346,45%,70%);">B</span>
     <div class="roomTopMeta">
-      <div class="roomTopName">BR <span class="artistChip">artist</span></div>
+      <div class="roomTopName">Briar <span class="artistChip">artist</span></div>
       <div class="roomTopSub">ORCHAT · 聊天室</div>
     </div>
     <img class="orchatLogo roomTopLogo" src="../orchat-logo.webp" alt="ORCHAT">
@@ -719,7 +719,7 @@
 <div id="shotModal" class="sensModal" hidden>
   <div class="sensCard" role="alertdialog" aria-modal="true">
     <div class="sensTitle">请不要截图外传</div>
-    <p class="sensText">这里是只属于你和 BR 的私密聊天，内容禁止截图、录屏和外传，谢谢你的守护。</p>
+    <p class="sensText">这里是只属于你和 Briar 的私密聊天，内容禁止截图、录屏和外传，谢谢你的守护。</p>
     <button type="button" class="gate-btn" onclick="document.getElementById('shotModal').hidden = true;">我知道了</button>
   </div>
 </div>
@@ -812,7 +812,7 @@
   // artist 看不到粉丝的名字（统一显示“粉丝”）；artist 消息里的 @所有人，
   // 在每个粉丝眼里都会变成粉丝自己的名字。
   const chatRoom = 'br';
-  const roomArtistName = 'BR';
+  const roomArtistName = 'Briar';
   const roomArtistAva = '';
   let roomArtistEmail = chatRoom === 'rosie' ? 'artist@rosie.local' : '';
   let myEmail = '', isRoomArtist = false, isAdminViewer = false;
