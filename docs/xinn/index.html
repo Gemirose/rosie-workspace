@@ -815,7 +815,8 @@
   // 在每个粉丝眼里都会变成粉丝自己的名字。
   const chatRoom = 'xinn';
   const roomArtistName = 'xinn';
-  const roomArtistAva = '../xinn.webp?v=final';
+  let roomArtistAva = '../xinn.webp?v=final';
+  function artistAvaHTML(){ if(roomArtistAva) return '<img class="msgAva" src="' + roomArtistAva + '" alt="">'; let h = 0; const ns = roomArtistName || 'A'; for(let i = 0; i < ns.length; i++) h = (h * 31 + ns.charCodeAt(i)) % 360; return '<span class="msgAva msgAvaTxt" style="background:hsl(' + h + ',45%,70%); color:#22303C;">' + esc(ns.slice(0, 1).toUpperCase()) + '</span>'; }
   let roomArtistEmail = chatRoom === 'rosie' ? 'artist@rosie.local' : '';
   let myEmail = '', isRoomArtist = false, isAdminViewer = false;
   let lastChatKey = '', sending = false, lastChatSend = 0, pendingQuote = null;
@@ -873,12 +874,12 @@
     if(isMine(r)){
       const nm = r.is_artist ? roomArtistName : myChatName();
       let ava;
-      if(r.is_artist){ ava = '<img class="msgAva" src="' + roomArtistAva + '" alt="">'; }
+      if(r.is_artist){ ava = artistAvaHTML(); }
       else { let h = 0; const ns = nm || '访'; for(let i = 0; i < ns.length; i++) h = (h * 31 + ns.charCodeAt(i)) % 360; ava = '<span class="msgAva msgAvaTxt" style="background:hsl(' + h + ',45%,70%); color:#22303C;">' + esc(ns.slice(0, 1).toUpperCase()) + '</span>'; }
       return '<div class="msgRow me"><div class="msgCol"><span class="msgMeta"><b>' + esc(nm) + '</b><span>' + t + '</span>' + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div>' + ava + '</div>';
     }
     if(r.is_artist){
-      return '<div class="msgRow artist"><img class="msgAva" src="' + roomArtistAva + '" alt=""><div class="msgCol"><span class="msgMeta"><b>' + esc(roomArtistName) + '</b><span class="artistChip">artist</span>' + '<span>' + t + '</span>' + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div></div>';
+      return '<div class="msgRow artist">' + artistAvaHTML() + '<div class="msgCol"><span class="msgMeta"><b>' + esc(roomArtistName) + '</b><span class="artistChip">artist</span>' + '<span>' + t + '</span>' + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div></div>';
     }
     const delTag = r.fan_deleted ? '<span class="delTag">粉丝已删除</span>' : '';
     return '<div class="msgRow fan"><span class="msgAva msgAvaTxt">粉</span><div class="msgCol"><span class="msgMeta"><b>粉丝</b><span>' + t + '</span>' + delTag + actsHTML(r) + '</span><span class="msgBubble">' + body + '</span></div></div>';
@@ -1059,6 +1060,10 @@
       return;
     }
     document.getElementById('roomApp').style.display = 'flex';
+    fetch(SB_URL + '/rest/v1/rpc/room_config', { method: 'POST', headers: chatHead(), body: JSON.stringify({ p_slug: chatRoom }) })
+      .then(r => { if(!r.ok) throw new Error('cfg'); return r.json(); })
+      .then(cfg => { if(cfg && cfg.features && cfg.features.avatar){ roomArtistAva = cfg.features.avatar; const ha = document.querySelector('.roomTopAva'); if(ha){ const im = document.createElement('img'); im.className = 'roomTopAva'; im.src = roomArtistAva; im.alt = ''; ha.replaceWith(im); } if(window.__chatOK) loadChat(true); } })
+      .catch(() => {});
     if(isRoomArtist){
       document.getElementById('atAllBtn').hidden = false;
       document.getElementById('chatInput').setAttribute('placeholder', '在此输入文本…');

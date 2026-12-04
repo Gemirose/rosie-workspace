@@ -492,6 +492,7 @@
   .badgeChip.silver{background:linear-gradient(135deg,#F5F7FA 0%,#D9DFE6 42%,#ACB7C1 78%,#C9D2DA 100%); border-color:#8D99A4; color:#39434C; font-weight:700; box-shadow:0 1px 4px rgba(110,125,138,.4), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(96,110,122,.35); text-shadow:0 1px 0 rgba(255,255,255,.65);}
   .badgeChip.wine{background:linear-gradient(135deg,#B23A48 0%,#8E2434 42%,#5F1220 78%,#7C1D2D 100%); border-color:#4A0C18; color:#FBEEDC; font-weight:700; box-shadow:0 1px 4px rgba(94,18,32,.5), inset 0 1px 0 rgba(255,214,190,.45), inset 0 -1px 0 rgba(40,4,10,.5); text-shadow:0 1px 1px rgba(40,4,10,.55);}
   .badgeChip.mint{background:linear-gradient(135deg,#D9F9E8 0%,#9DEDC4 42%,#4CC38A 78%,#74DBAC 100%); border-color:#2E9E6B; color:#0B4630; font-weight:700; box-shadow:0 1px 4px rgba(46,158,107,.45), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(20,110,70,.35); text-shadow:0 1px 0 rgba(235,255,245,.6);}
+  .featAva{width:34px; height:34px; border-radius:50%; object-fit:cover; flex:none;}
   .badgeChip.deepblue{background:linear-gradient(135deg,#2B4C9B 0%,#1D3573 42%,#12234F 78%,#1B3168 100%); border-color:#0C1A3D; color:#EAF1FF; font-weight:700; box-shadow:0 1px 4px rgba(18,35,79,.55), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(4,10,28,.5); text-shadow:0 1px 0 rgba(6,14,36,.6);}
   .badgeChip.pink{background:linear-gradient(135deg,#FDECEF 0%,#FBD3DC 42%,#F49FBC 78%,#FBC8D6 100%); border-color:#E58CA6; color:#6E2440; font-weight:700; box-shadow:0 1px 4px rgba(229,140,166,.45), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(180,90,120,.35); text-shadow:0 1px 0 rgba(255,240,244,.7);}
   .badgeChip.purple{background:linear-gradient(135deg,#F0E9FD 0%,#D3BDF7 42%,#A678E8 78%,#CDB2F5 100%); border-color:#9B72E0; color:#3D1E73; font-weight:700; box-shadow:0 1px 4px rgba(155,114,224,.45), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(110,70,190,.35); text-shadow:0 1px 0 rgba(245,240,255,.7);}
@@ -2861,9 +2862,11 @@
       if(!rows.length){ box.innerHTML = '<p class="setEmpty">还没有已通过的artist。</p>'; return; }
       box.innerHTML = rows.map(rw => {
         const ph = rw.features && rw.features.photos === true;
-        return '<div class="reqRow"><div class="reqInfo"><div class="reqName">' + escH(rw.name || '') + '</div><div class="reqMail">/' + escH(rw.slug || '') + ' · ' + escH(rw.email || '') + '</div></div><label class="featToggle">发图片 <input type="checkbox" data-feat="photos" data-slug="' + escH(rw.slug || '') + '"' + (ph ? ' checked' : '') + '></label></div>';
+        const ava = rw.features && rw.features.avatar ? rw.features.avatar : '';
+        return '<div class="reqRow">' + (ava ? '<img class="featAva" src="' + escH(ava) + '" alt="">' : '') + '<div class="reqInfo"><div class="reqName">' + escH(rw.name || '') + '</div><div class="reqMail">/' + escH(rw.slug || '') + ' · ' + escH(rw.email || '') + '</div></div><label class="featToggle">发图片 <input type="checkbox" data-feat="photos" data-slug="' + escH(rw.slug || '') + '"' + (ph ? ' checked' : '') + '></label><label class="miniBtn">设头像<input type="file" accept="image/*" data-ava="' + escH(rw.slug || '') + '" hidden></label></div>';
       }).join('');
       box.querySelectorAll('input[data-feat]').forEach(cb => cb.addEventListener('change', () => toggleArtistFeat(cb)));
+      box.querySelectorAll('input[data-ava]').forEach(inp => inp.addEventListener('change', () => setArtistAvatar(inp)));
     }catch(e){ box.innerHTML = '<p class="setEmpty">加载失败，关掉设置再打开试试。</p>'; }
   }
   async function toggleArtistFeat(cb){
@@ -2881,6 +2884,44 @@
       msg.className = 'gate-msg ok'; msg.textContent = '已' + (cb.checked ? '打开' : '关掉') + ' /' + slug + ' 的发图片功能。';
     }catch(e){ cb.checked = !cb.checked; msg.textContent = '没改成功，再试一次。'; }
     cb.disabled = false;
+  }
+  function shrinkImg(file, cb){
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const sc = Math.min(1, 512 / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      if(cv.toBlob) cv.toBlob(b => cb(b), 'image/webp', 0.88); else cb(null);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); cb(null); };
+    img.src = url;
+  }
+  async function setArtistAvatar(inp){
+    const s = getSess(); if(!s) return;
+    const slug = inp.getAttribute('data-ava');
+    const file = inp.files && inp.files[0]; inp.value = '';
+    if(!file) return;
+    const msg = $('artistFeatMsg'); msg.className = 'gate-msg'; msg.textContent = '头像上传中…';
+    shrinkImg(file, async blob => {
+      if(!blob){ msg.textContent = '这张图读不了，换一张试试。'; return; }
+      try{
+        const up = await fetch(SB_URL + '/storage/v1/object/artist-avatars/' + encodeURIComponent(slug) + '.webp', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'x-upsert': 'true', 'Content-Type': 'image/webp' }, body: blob });
+        if(!up.ok) throw new Error('up');
+        const url = SB_URL + '/storage/v1/object/public/artist-avatars/' + encodeURIComponent(slug) + '.webp?v=' + Date.now();
+        const h = restHead(s);
+        const q = await fetch(SB_URL + '/rest/v1/artists?slug=eq.' + encodeURIComponent(slug) + '&select=features', { headers: h });
+        const rows = q.ok ? await q.json() : [];
+        const feats = (rows.length && rows[0].features) || {};
+        feats.avatar = url;
+        const up2 = await fetch(SB_URL + '/rest/v1/artists?slug=eq.' + encodeURIComponent(slug), { method: 'PATCH', headers: h, body: JSON.stringify({ features: feats }) });
+        if(!up2.ok) throw new Error('patch');
+        msg.className = 'gate-msg ok'; msg.textContent = ' /' + slug + ' 的头像换好了，她的卡片和房间里立刻就是新头像。';
+        loadArtistFeats();
+      }catch(e){ msg.textContent = '头像没传成功，再试一次。'; }
+    });
   }
   async function loadChatAdmin(){
     const box = $('chatReqs'); if(!box || !isAdminSess()) return;

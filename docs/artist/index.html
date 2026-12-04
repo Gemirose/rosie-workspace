@@ -92,36 +92,6 @@
       <span class="roomCardMeta"><span class="roomCardName">NIRIN <span class="artistChip">artist</span></span><span class="roomCardSub">站长本长，不定期出没</span></span>
       <span class="roomCardGo">进入 →</span>
     </a>
-    <a class="roomCard" href="../xinn/" onclick="return enterRoom(event, 'xinn', 'xinn')">
-      <img class="roomCardAva" src="../xinn.webp?v=final" alt="">
-      <span class="roomCardMeta"><span class="roomCardName">xinn <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span>
-      <span class="roomCardGo">进入 →</span>
-    </a>
-    <a class="roomCard" href="../niuniu/" onclick="return enterRoom(event, 'niuniu', '牛牛')">
-      <img class="roomCardAva" src="../niuniu.webp" alt="">
-      <span class="roomCardMeta"><span class="roomCardName">牛牛 <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span>
-      <span class="roomCardGo">进入 →</span>
-    </a>
-    <a class="roomCard" href="../tan/" onclick="return enterRoom(event, 'tan', 'tan')">
-      <img class="roomCardAva" src="../tan.webp" alt="">
-      <span class="roomCardMeta"><span class="roomCardName">tan <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span>
-      <span class="roomCardGo">进入 →</span>
-    </a>
-    <a class="roomCard" href="../br/" onclick="return enterRoom(event, 'br', 'Briar')">
-      <img class="roomCardAva" src="../br.webp" alt="">
-      <span class="roomCardMeta"><span class="roomCardName">Briar <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span>
-      <span class="roomCardGo">进入 →</span>
-    </a>
-    <a class="roomCard" href="../YOUNGHAN/" onclick="return enterRoom(event, 'YOUNGHAN', 'YOUNG HAN')">
-      <span class="roomCardAva roomCardAvaTxt">Y</span>
-      <span class="roomCardMeta"><span class="roomCardName">YOUNG HAN <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span>
-      <span class="roomCardGo">进入 →</span>
-    </a>
-    <a class="roomCard" href="../CUI/" onclick="return enterRoom(event, 'CUI', '脆脆')">
-      <img class="roomCardAva" src="../cui.webp" alt="">
-      <span class="roomCardMeta"><span class="roomCardName">脆脆 <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span>
-      <span class="roomCardGo">进入 →</span>
-    </a>
   </div>
   <div class="lockBox" id="lockBox" hidden>
     <div class="lockTitle">先登录才能看</div>
@@ -185,6 +155,24 @@ async function loadMyAccess(){
   }catch(e){}
 }
 function hasAccess(slug){ return myAccess === 'ALL' || !!(myAccess && myAccess.has(slug)); }
+function escA(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+const LOCAL_AVA = { xinn: '../xinn.webp?v=final', niuniu: '../niuniu.webp', tan: '../tan.webp', br: '../br.webp', CUI: '../cui.webp' };
+const FALLBACK_ARTISTS = [ { slug: 'xinn', name: 'xinn', avatar: '' }, { slug: 'niuniu', name: '牛牛', avatar: '' }, { slug: 'tan', name: 'tan', avatar: '' }, { slug: 'br', name: 'Briar', avatar: '' }, { slug: 'YOUNGHAN', name: 'YOUNG HAN', avatar: '' }, { slug: 'CUI', name: '脆脆', avatar: '' } ];
+function artistCard(a){
+  const ava = a.avatar || LOCAL_AVA[a.slug] || '';
+  const avaHTML = ava ? '<img class="roomCardAva" src="' + escA(ava) + '" alt="">' : '<span class="roomCardAva roomCardAvaTxt">' + escA((a.name || '?').slice(0, 1).toUpperCase()) + '</span>';
+  return '<a class="roomCard" href="../' + a.slug + '/" onclick="return enterRoom(event, \'' + a.slug + '\', \'' + escA(a.name) + '\')">' + avaHTML + '<span class="roomCardMeta"><span class="roomCardName">' + escA(a.name) + ' <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span><span class="roomCardGo">进入 →</span></a>';
+}
+async function loadArtistCards(){
+  let list = null;
+  try{
+    const r = await fetch(SB_URL + '/rest/v1/rpc/public_artists', { method: 'POST', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json' }), body: '{}' });
+    if(r.ok){ const rows = await r.json(); if(Array.isArray(rows) && rows.length) list = rows.filter(x => x && x.slug && x.slug !== 'rosie' && x.slug !== 'nirin'); }
+  }catch(e){}
+  if(!list) list = FALLBACK_ARTISTS;
+  const box = document.getElementById('roomCards');
+  list.forEach(x => { const d = document.createElement('div'); d.innerHTML = artistCard(x); box.appendChild(d.firstChild); });
+}
 let cgRoom = null;
 async function enterRoom(ev, slug, name){
   ev.preventDefault();
@@ -251,7 +239,7 @@ document.getElementById('chatGateModal').addEventListener('click', e => { if(e.t
 // 没登录就只显示登录提示，登录了才显示卡片
 (function(){
   const s = cgSess();
-  if(s && s.user){ document.getElementById('roomCards').hidden = false; loadMyAccess(); }
+  if(s && s.user){ document.getElementById('roomCards').hidden = false; loadMyAccess(); loadArtistCards(); }
   else{ document.getElementById('lockBox').hidden = false; }
 })();
 
