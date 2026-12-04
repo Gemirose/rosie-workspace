@@ -718,7 +718,7 @@
     <div class="chatBar roomBar">
       <button type="button" id="atAllBtn" class="atAllBtn" hidden onclick="insertAtAll()">@所有人</button>
       <div class="inputPill">
-        <button type="button" id="photoBtn" class="photoBtn" hidden onclick="document.getElementById('photoFile').click()" aria-label="发照片">＋</button>
+        <button type="button" id="photoBtn" class="photoBtn" hidden onclick="pickMedia()" aria-label="发照片">＋</button>
         <textarea id="chatInput" maxlength="300" rows="1" placeholder="发消息…" aria-label="聊天内容"></textarea>
       </div>
       <button class="btn" id="chatSend" onclick="sendChat()">发送</button>
@@ -1008,6 +1008,7 @@
     setTimeout(() => { btn.textContent = '保存'; }, 1800);
   }
   let sendingPhoto = false;
+  function pickMedia(){ const hint = document.getElementById('chatHint'); if(hint) hint.textContent = '照片直接选就行；Live Photo 要先在相册里「存储为视频」，再回来选那个视频发。'; document.getElementById('photoFile').click(); }
   async function sendPhoto(file){
     if(sendingPhoto) return;
     const hint = document.getElementById('chatHint');
