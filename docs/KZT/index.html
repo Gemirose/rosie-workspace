@@ -117,6 +117,11 @@ img.thumb{width:54px; height:72px; object-fit:cover; border-radius:8px; display:
     <input id="liPass" type="password" autocomplete="current-password" placeholder="密码">
     <button class="primary" id="liBtn">登录</button>
     <div class="msg" id="liMsg"></div>
+    <div id="liOtp" hidden>
+      <input id="liCode" inputmode="numeric" autocomplete="one-time-code" placeholder="邮箱验证码（6 位数字）" maxlength="6" style="margin-top:10px">
+      <button class="primary" id="liOtpBtn" style="margin-top:10px">验证并进入</button>
+      <button id="liOtpResend" style="margin-top:8px">重新发送验证码</button>
+    </div>
   </div>
 </div>
 
@@ -209,9 +214,11 @@ async function doLogin(){
     const j = await r.json().catch(() => ({}));
     if(!r.ok || !j.access_token) throw new Error(j.error_description || '邮箱或密码不对');
     if(((j.user && j.user.email) || '').toLowerCase() !== ADMIN_EMAIL){ msg.textContent = '这个账号不是管理员，控制台只认管理员账号。'; return; }
-    state.tok = j.access_token; state.me = j.user.email;
-    sessionStorage.setItem('kzt_tok', state.tok); sessionStorage.setItem('kzt_me', state.me);
-    enterApp();
+    kztPending = j;
+    try{ await fetch(SB_URL + '/auth/v1/otp', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, create_user: false }) }); }catch(e){}
+    msg.textContent = '密码对了。6 位验证码已发到管理员邮箱，输进来完成登录。';
+    $('liOtp').hidden = false;
+    setTimeout(() => $('liCode').focus(), 60);
   }catch(e){ msg.textContent = e.message || '登录失败，再试一次。'; }
 }
 function enterApp(){
@@ -221,6 +228,41 @@ function enterApp(){
 }
 function doLogout(){ sessionStorage.removeItem('kzt_tok'); sessionStorage.removeItem('kzt_me'); location.reload(); }
 $('liBtn').addEventListener('click', doLogin);
+let kztPending = null;
+async function kztVerify(){
+  const code = $('liCode').value.trim();
+  const msg = $('liMsg'); msg.className = 'msg';
+  if(!kztPending){ msg.textContent = '先输密码登录。'; return; }
+  if(!/^[0-9]{6}$/.test(code)){ msg.textContent = '验证码是 6 位数字，检查一下。'; return; }
+  const email = kztPending.user.email;
+  const btn = $('liOtpBtn'); btn.disabled = true; btn.textContent = '验证中…';
+  try{
+    const v = async t => { const r = await fetch(SB_URL + '/auth/v1/verify', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: t, email: email, token: code }) }); const j = await r.json().catch(() => ({})); return { ok: r.ok, j: j }; };
+    let res = await v('email');
+    if(!res.ok || !res.j.access_token) res = await v('magiclink');
+    if(!res.ok || !res.j.access_token){ msg.textContent = '验证码不对或已经过期了，检查一下，或者重新发送。'; return; }
+    state.tok = res.j.access_token; state.me = res.j.user.email;
+    sessionStorage.setItem('kzt_tok', state.tok); sessionStorage.setItem('kzt_me', state.me);
+    kztPending = null;
+    enterApp();
+  }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
+  finally{ btn.disabled = false; btn.textContent = '验证并进入'; }
+}
+async function kztResend(){
+  const msg = $('liMsg'); msg.className = 'msg';
+  if(!kztPending) return;
+  const btn = $('liOtpResend'); if(btn.disabled) return;
+  btn.disabled = true;
+  try{
+    await fetch(SB_URL + '/auth/v1/otp', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: kztPending.user.email, create_user: false }) });
+    msg.textContent = '新的验证码已经发到管理员邮箱了。';
+  }catch(e){ msg.textContent = '没发出去，稍等一下再试。'; }
+  let left = 60;
+  const iv = setInterval(() => { left--; if(left <= 0){ clearInterval(iv); btn.disabled = false; btn.textContent = '重新发送验证码'; } else btn.textContent = '重新发送验证码（' + left + '）'; }, 1000);
+}
+$('liOtpBtn').addEventListener('click', kztVerify);
+$('liOtpResend').addEventListener('click', kztResend);
+$('liCode').addEventListener('keydown', e => { if(e.key === 'Enter') kztVerify(); });
 $('liPass').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
 $('logoutBtn').addEventListener('click', doLogout);
 $('tabs').addEventListener('click', e => {

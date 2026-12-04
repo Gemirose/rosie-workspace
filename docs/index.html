@@ -2283,6 +2283,14 @@
         if(/not confirmed|email_not_confirmed/i.test(em)){ pendingEmail = email; showVerify('这个邮箱还没验证。新的验证码发到 ' + email + ' 了，输进来就能继续。'); return; }
         msg.textContent = '登录没成功：邮箱或密码不对。'; return;
       }
+      if(((r.j.user && r.j.user.email) || email).toLowerCase() === ADMIN_EMAIL){
+        pendingEmail = ((r.j.user && r.j.user.email) || email).toLowerCase();
+        pendingSess = r.j; verifyMode = 'admin';
+        try{ await aReq('/otp', { method: 'POST', body: { email: pendingEmail, create_user: false } }); }catch(e){}
+        showVerify('管理员账号要再验证一下邮箱：6 位验证码已经发到 ' + pendingEmail + '，输进来就完成登录。也可以点邮件里的链接直接回来。');
+        $('gateSub').textContent = '管理员登录，多一道邮箱验证。';
+        return;
+      }
       setSess(r.j, $('gateKeep').checked);
       if(await checkGrant()) unlock(); else showInvite();
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
@@ -2338,6 +2346,8 @@
     finally{ btn.disabled = false; btn.textContent = '进入博客'; }
   }
   let pendingEmail = '';
+  let verifyMode = 'signup';
+  let pendingSess = null;
   const vboxes = Array.from(document.querySelectorAll('.vcode-box'));
   function vcodeVal(){ return vboxes.map(b => b.value).join(''); }
   vboxes.forEach((b, i) => {
@@ -2382,8 +2392,10 @@
     if(!pendingEmail){ showAuth(); return; }
     const btn = $('gateVerifyGo'); btn.disabled = true; btn.textContent = '验证中…';
     try{
-      const r = await aReq('/verify', { method: 'POST', body: { type: 'signup', email: pendingEmail, token: token } });
+      let r = await aReq('/verify', { method: 'POST', body: { type: verifyMode === 'admin' ? 'email' : 'signup', email: pendingEmail, token: token } });
+      if(verifyMode === 'admin' && (!r.ok || !r.j || !r.j.access_token)) r = await aReq('/verify', { method: 'POST', body: { type: 'magiclink', email: pendingEmail, token: token } });
       if(!r.ok || !r.j || !r.j.access_token){ msg.textContent = '验证码不对或已经过期了，检查一下，或者重新发送一个。'; return; }
+      verifyMode = 'signup'; pendingSess = null;
       setSess(r.j, $('gateKeep').checked);
       if(await checkGrant()) unlock(); else showInvite();
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
@@ -2395,7 +2407,9 @@
     const link = $('gateResend'); if(link.disabled) return;
     link.disabled = true;
     try{
-      const r = await aReq('/resend', { method: 'POST', body: { type: 'signup', email: pendingEmail } });
+      const r = verifyMode === 'admin'
+        ? await aReq('/otp', { method: 'POST', body: { email: pendingEmail, create_user: false } })
+        : await aReq('/resend', { method: 'POST', body: { type: 'signup', email: pendingEmail } });
       if(r.ok){ msg.className = 'gate-msg ok'; msg.textContent = '新的验证码已经发到 ' + pendingEmail + ' 了。'; }
       else { msg.textContent = '没发出去，稍等一下再试。'; }
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
@@ -3163,7 +3177,7 @@
   $('gateRedeem').addEventListener('click', doRedeem);
   $('gateVerifyGo').addEventListener('click', doVerify);
   $('gateResend').addEventListener('click', doResend);
-  $('gateVerifyBack').addEventListener('click', () => { setMode('login'); showAuth(); });
+  $('gateVerifyBack').addEventListener('click', () => { verifyMode = 'signup'; pendingSess = null; setMode('login'); showAuth(); });
   $('gateToApply').addEventListener('click', showApply);
   $('gateApplyGo').addEventListener('click', doApply);
   $('gateApplyBack').addEventListener('click', showInvite);
@@ -3185,6 +3199,14 @@
         recoverySess = { access_token: hp.get('access_token'), refresh_token: hp.get('refresh_token') || '' };
         history.replaceState(null, '', location.pathname + location.search);
         showReset();
+        return;
+      }
+      if(hp.get('type') === 'magiclink' && hp.get('access_token')){
+        const sess = { access_token: hp.get('access_token'), refresh_token: hp.get('refresh_token') || '' };
+        history.replaceState(null, '', location.pathname + location.search);
+        const u3 = await fetchUser(sess);
+        if(u3 && (u3.email || '').toLowerCase() === ADMIN_EMAIL){ sess.user = u3; setSess(sess, true); if(u3.user_metadata && u3.user_metadata.invited) unlock(); else showInvite(); }
+        else showAuth();
         return;
       }
       if(hp.get('type') === 'signup' && hp.get('access_token')){
