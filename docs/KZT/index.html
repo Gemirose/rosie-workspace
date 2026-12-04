@@ -6,75 +6,99 @@
 <title>KZT 控制台</title>
 <link rel="icon" href="../avatar-bighead.webp">
 <style>
+  :root{
+    --ink:#1E2B38; --sub:#71879A; --line:rgba(170,195,220,.55);
+    --accent:#456E90; --accent2:#5B8AB2; --danger:#B03A3A; --dangerBg:#FDF1F1;
+    --card:rgba(255,255,255,.92); --head:rgba(234,243,251,.85);
+    --shadow:0 6px 22px rgba(69,110,144,.09);
+  }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  body{margin:0; font-family:-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color:#1E2B38; font-size:14px; background-color:#EDF2F7;
+  body{margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--ink); font-size:14px; min-height:100vh;
+    background-color:#EDF2F7;
     background-image:radial-gradient(at 85% 0%, hsla(210,80%,80%,.35) 0px, transparent 55%), radial-gradient(at 0% 40%, hsla(0,0%,100%,.6) 0px, transparent 50%), radial-gradient(at 90% 100%, hsla(189,90%,75%,.25) 0px, transparent 55%);
-    background-attachment:fixed; min-height:100vh;}
-  .top{position:sticky; top:0; z-index:10; background:rgba(255,255,255,.78); backdrop-filter:blur(14px) saturate(1.4); -webkit-backdrop-filter:blur(14px) saturate(1.4); border-bottom:1px solid rgba(160,185,210,.45); padding:11px 18px; display:flex; align-items:center; gap:10px;}
-  .top .logo{width:28px; height:28px; border-radius:50%; object-fit:cover; box-shadow:0 1px 4px rgba(69,110,144,.35);}
-  .top b{font-size:16.5px; letter-spacing:.14em; font-weight:700; color:#22303C;}
-  .top .who{margin-left:auto; color:#71879A; font-size:12.5px; letter-spacing:.02em;}
+    background-attachment:fixed;}
+
+  /* ===== 视图切换：只认 body.unlocked 一个开关 ===== */
+  #appView{display:none;}
+  body.unlocked #appView{display:block;}
+  body.unlocked #loginView{display:none;}
+
+  /* ===== 登录 ===== */
+  #loginView{min-height:100vh; display:flex; align-items:flex-start; justify-content:center;}
+  .loginWrap{width:min(92vw,368px); margin-top:11vh; background:rgba(255,255,255,.88); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border:1px solid rgba(190,210,230,.8); border-radius:20px; padding:30px 26px 24px; text-align:center;
+    box-shadow:0 18px 50px rgba(69,110,144,.18), inset 0 1px 0 rgba(255,255,255,.9);}
+  .loginAva{width:66px; height:66px; border-radius:50%; object-fit:cover; box-shadow:0 4px 14px rgba(69,110,144,.3); margin-bottom:10px;}
+  .loginWrap h1{font-size:21px; margin:0 0 4px; letter-spacing:.18em; font-weight:700;}
+  .loginWrap p{color:var(--sub); margin:0 0 8px; font-size:13px;}
+  .loginWrap label{display:block; font-size:12.5px; color:var(--sub); margin:14px 0 5px; text-align:left; letter-spacing:.06em;}
+  .loginWrap input{width:100%; padding:10px 12px;}
+  .loginWrap .primary{width:100%; margin-top:20px; padding:11px; font-size:15px; letter-spacing:.2em;}
+  .msg{min-height:20px; font-size:13px; color:var(--danger); margin-top:12px;}
+  .msg.ok{color:#2E7D4F;}
+
+  /* ===== 通用控件 ===== */
   button{font:inherit; cursor:pointer; border:1px solid #B7CBDD; background:rgba(255,255,255,.85); color:#2C5A82; border-radius:9px; padding:6px 13px; transition:all .15s ease; box-shadow:0 1px 2px rgba(69,110,144,.08);}
   button:hover{border-color:#8FB0CC; transform:translateY(-1px); box-shadow:0 3px 8px rgba(69,110,144,.14);}
   button:active{transform:translateY(0);}
-  button.primary{background:linear-gradient(135deg,#5B8AB2,#456E90); border-color:#456E90; color:#fff; box-shadow:0 2px 8px rgba(69,110,144,.3);}
-  button.danger{background:#FDF1F1; border-color:#E3BCBC; color:#B03A3A; box-shadow:none;}
+  button.primary{background:linear-gradient(135deg,var(--accent2),var(--accent)); border-color:var(--accent); color:#fff; box-shadow:0 2px 8px rgba(69,110,144,.3);}
+  button.danger{background:var(--dangerBg); border-color:#E3BCBC; color:var(--danger); box-shadow:none;}
   button.danger:hover{border-color:#D89A9A;}
   button:disabled{opacity:.5; cursor:default; transform:none;}
-  input, select, textarea{font:inherit; padding:8px 11px; border:1px solid #B9CCDE; border-radius:10px; background:rgba(255,255,255,.9); color:#22303C; outline:none; transition:border-color .15s, box-shadow .15s;}
-  input:focus, select:focus, textarea:focus{border-color:#456E90; box-shadow:0 0 0 3px rgba(69,110,144,.16);}
-  #appView{display:none;}
-  #appView.on{display:block;}
-  #loginView.off{display:none;}
-  #loginView{min-height:100vh; display:flex; align-items:flex-start; justify-content:center;}
-  .loginWrap{width:min(92vw,368px); margin-top:11vh; background:rgba(255,255,255,.88); backdrop-filter:blur(12px); border:1px solid rgba(190,210,230,.8); border-radius:20px; padding:30px 26px 24px; box-shadow:0 18px 50px rgba(69,110,144,.18), inset 0 1px 0 rgba(255,255,255,.9); text-align:center;}
-  .loginAva{width:66px; height:66px; border-radius:50%; object-fit:cover; box-shadow:0 4px 14px rgba(69,110,144,.3); margin-bottom:10px;}
-  .loginWrap h1{font-size:21px; margin:0 0 4px; letter-spacing:.18em; font-weight:700;}
-  .loginWrap p{color:#71879A; margin:0 0 8px; font-size:13px;}
-  .loginWrap label{display:block; font-size:12.5px; color:#71879A; margin:14px 0 5px; text-align:left; letter-spacing:.06em;}
-  .loginWrap input{width:100%; padding:10px 12px;}
-  .loginWrap button{width:100%; margin-top:20px; padding:11px; font-size:15px; letter-spacing:.2em;}
-  .msg{min-height:20px; font-size:13px; color:#B03A3A; margin-top:12px;}
-  .msg.ok{color:#2E7D4F;}
-  .tabs{display:flex; gap:4px; flex-wrap:wrap; padding:14px 16px 0; max-width:980px; margin:0 auto;}
+  input, select{font:inherit; padding:8px 11px; border:1px solid #B9CCDE; border-radius:10px; background:rgba(255,255,255,.9); color:var(--ink); outline:none; transition:border-color .15s, box-shadow .15s;}
+  input:focus, select:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(69,110,144,.16);}
+
+  /* ===== 应用骨架 ===== */
+  .top{position:sticky; top:0; z-index:20; background:rgba(255,255,255,.78); backdrop-filter:blur(14px) saturate(1.4); -webkit-backdrop-filter:blur(14px) saturate(1.4);
+    border-bottom:1px solid var(--line); padding:11px 18px; display:flex; align-items:center; gap:10px;}
+  .top .logo{width:28px; height:28px; border-radius:50%; object-fit:cover; box-shadow:0 1px 4px rgba(69,110,144,.35);}
+  .top b{font-size:16.5px; letter-spacing:.14em; font-weight:700;}
+  .top .who{margin-left:auto; color:var(--sub); font-size:12.5px;}
+  .shell{max-width:1020px; margin:0 auto; padding:0 16px 48px;}
+  .tabs{display:flex; gap:4px; flex-wrap:wrap; padding:14px 0 4px;}
   .tabs button{border-radius:99px; padding:7px 16px; border-color:transparent; background:rgba(255,255,255,.55); box-shadow:none; color:#54687C;}
-  .tabs button.on{background:linear-gradient(135deg,#5B8AB2,#456E90); color:#fff; border-color:#456E90; box-shadow:0 3px 10px rgba(69,110,144,.3);}
-  main{padding:16px 16px 48px; max-width:980px; margin:0 auto;}
+  .tabs button.on{background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff; border-color:var(--accent); box-shadow:0 3px 10px rgba(69,110,144,.3);}
+  main{padding-top:12px;}
   section{display:none;}
   section.on{display:block; animation:fadeIn .18s ease;}
   @keyframes fadeIn{from{opacity:0; transform:translateY(3px);} to{opacity:1; transform:none;}}
   .bar{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;}
-  .bar b{letter-spacing:.05em;}
   .bar .sp{flex:1;}
-  table{width:100%; border-collapse:separate; border-spacing:0; background:rgba(255,255,255,.92); border:1px solid rgba(190,210,230,.75); border-radius:14px; overflow:hidden; box-shadow:0 6px 22px rgba(69,110,144,.09);}
+  .barTitle{font-weight:700; letter-spacing:.05em; margin:22px 0 10px;}
+  .barTitle:first-child{margin-top:0;}
+  table{width:100%; border-collapse:separate; border-spacing:0; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--shadow);}
   th, td{padding:10px 12px; border-bottom:1px solid #E8EFF5; text-align:left; vertical-align:top; font-size:13px; line-height:1.55;}
-  th{background:rgba(234,243,251,.85); color:#5B7A96; font-weight:600; white-space:nowrap; font-size:11.5px; letter-spacing:.12em; text-transform:uppercase;}
-  tbody tr, table tr{transition:background .12s;}
+  th{background:var(--head); color:#5B7A96; font-weight:600; white-space:nowrap; font-size:11.5px; letter-spacing:.12em;}
   tr:last-child td{border-bottom:none;}
   td.txt{max-width:340px; word-break:break-word; white-space:pre-wrap;}
   td.ops{white-space:nowrap;}
   td.ops button{padding:4px 11px; font-size:12.5px;}
-  .pill{display:inline-block; padding:1px 9px; border-radius:99px; font-size:11.5px; background:#E7F0F8; color:#456E90; border:1px solid #C9DCEE;}
+  .pill{display:inline-block; padding:1px 9px; border-radius:99px; font-size:11.5px; background:#E7F0F8; color:var(--accent); border:1px solid #C9DCEE;}
   .pill.used{background:#FBF0CD; color:#6B5510; border-color:#EAD88F;}
   .pill.off{background:#F0F0F0; color:#93A1AE; border-color:#E2E2E2;}
   .empty{color:#8496A6; padding:20px 6px; font-size:13.5px;}
   .note{color:#8496A6; font-size:12.5px; margin:8px 0;}
   img.thumb{width:54px; height:72px; object-fit:cover; border-radius:8px; display:block; box-shadow:0 2px 6px rgba(0,0,0,.15);}
+  #toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); background:#22303C; color:#fff; padding:10px 18px; border-radius:99px; font-size:13.5px; opacity:0; pointer-events:none; transition:all .25s ease; z-index:50; box-shadow:0 8px 24px rgba(0,0,0,.25); max-width:88vw; text-align:center;}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
   @media (prefers-color-scheme: dark){
-    body{background-color:#101922; color:#DCE7F0; background-image:radial-gradient(at 85% 0%, hsla(210,70%,45%,.25) 0px, transparent 55%), radial-gradient(at 0% 40%, hsla(0,0%,100%,.07) 0px, transparent 50%), radial-gradient(at 90% 100%, hsla(189,80%,45%,.16) 0px, transparent 55%);}
-    .top{background:rgba(18,28,40,.8); border-color:rgba(70,100,135,.5);}
+    :root{--ink:#DCE7F0; --sub:#8CA3B8; --line:rgba(70,100,135,.5); --card:rgba(24,38,54,.92); --head:rgba(34,52,74,.9); --dangerBg:#3A2629; --shadow:0 6px 22px rgba(0,0,0,.35);}
+    body{background-color:#101922; background-image:radial-gradient(at 85% 0%, hsla(210,70%,45%,.25) 0px, transparent 55%), radial-gradient(at 0% 40%, hsla(0,0%,100%,.07) 0px, transparent 50%), radial-gradient(at 90% 100%, hsla(189,80%,45%,.16) 0px, transparent 55%);}
+    .top{background:rgba(18,28,40,.8);}
     .top b{color:#E6EFF7;}
     .loginWrap{background:rgba(24,38,54,.9); border-color:#2C415A; box-shadow:0 18px 50px rgba(0,0,0,.45);}
-    table{background:rgba(24,38,54,.92); border-color:#2C415A;}
-    th{background:rgba(34,52,74,.9); color:#9DBBD6;}
     th, td{border-color:#2A3F58;}
-    input, select, textarea{background:#22344A; border-color:#3A5878; color:#DCE7F0;}
+    th{color:#9DBBD6;}
+    input, select{background:#22344A; border-color:#3A5878; color:#DCE7F0;}
     button{background:#22344A; color:#A9C8E4; border-color:#3A5878;}
     button.primary{background:linear-gradient(135deg,#527FA3,#3D5F7E); color:#fff;}
-    button.danger{background:#3A2629; border-color:#6E4040; color:#E5A3A3;}
+    button.danger{border-color:#6E4040; color:#E5A3A3;}
     .tabs button{background:rgba(34,52,74,.6); color:#9DBBD6;}
     .tabs button.on{background:linear-gradient(135deg,#527FA3,#3D5F7E); color:#fff;}
     .pill{background:#22344A; color:#A9C8E4; border-color:#3A5878;}
+    .pill.used{background:#3D3418; color:#E8CE7A; border-color:#6B5B23;}
+    #toast{background:#E8EFF5; color:#22303C;}
   }
 </style>
 </head>
@@ -93,106 +117,115 @@
   </div>
 </div>
 
-<div id="appView" hidden>
+<div id="appView">
   <div class="top"><img class="logo" src="../avatar-bighead.webp" alt=""><b>KZT 控制台</b><span class="who" id="who"></span><button id="logoutBtn">退出</button></div>
-  <div class="tabs" id="tabs">
-    <button data-tab="gb" class="on">留言板</button>
-    <button data-tab="chat">聊天室</button>
-    <button data-tab="inv">邀请码</button>
-    <button data-tab="ireq">邀请申请</button>
-    <button data-tab="cacc">CHAT 权限</button>
-    <button data-tab="art">artist 管理</button>
-    <button data-tab="lvl">等级</button>
+  <div class="shell">
+    <div class="tabs" id="tabs">
+      <button data-tab="gb" class="on">留言板</button>
+      <button data-tab="chat">聊天室</button>
+      <button data-tab="inv">邀请码</button>
+      <button data-tab="ireq">邀请申请</button>
+      <button data-tab="cacc">CHAT 权限</button>
+      <button data-tab="art">artist 管理</button>
+      <button data-tab="lvl">等级</button>
+    </div>
+    <main>
+      <section id="sec-gb" class="on">
+        <div class="bar"><input id="gbQ" type="search" placeholder="搜名字或内容"><button id="gbReload">刷新</button><span class="sp"></span><span class="note" id="gbCount"></span></div>
+        <div id="gbList"></div>
+      </section>
+      <section id="sec-chat">
+        <div class="bar"><span>房间</span><select id="chatRoom"></select><button id="chatReload">刷新</button><span class="note">管理员视角：全部消息和真实名字。</span></div>
+        <div id="chatList"></div>
+      </section>
+      <section id="sec-inv">
+        <div class="bar"><button class="primary" id="invGen">生成一个新邀请码</button><button id="invReload">刷新</button></div>
+        <div id="invList"></div>
+      </section>
+      <section id="sec-ireq">
+        <div class="bar"><button id="ireqReload">刷新</button><span class="note">通过 = 自动绑定一个未用邀请码，他下次打开博客直接进。</span></div>
+        <div id="ireqList"></div>
+      </section>
+      <section id="sec-cacc">
+        <div class="barTitle">待处理申请</div>
+        <div id="creqList"></div>
+        <div class="barTitle">生成房间兑换码</div>
+        <div class="bar"><select id="ccRoom"></select><button class="primary" id="ccGen">生成</button></div>
+        <div id="ccList"></div>
+        <div class="barTitle">已有权限（点撤销收回）</div>
+        <div id="caccList"></div>
+      </section>
+      <section id="sec-art">
+        <div class="barTitle">待处理 artist 申请</div>
+        <div id="areqList"></div>
+        <div class="barTitle">已批准 artist</div>
+        <div id="artList"></div>
+      </section>
+      <section id="sec-lvl">
+        <div class="bar"><button id="lvlReload">刷新</button><span class="note">排行榜（等级从高到低）。</span></div>
+        <div id="lvlList"></div>
+        <div class="barTitle">我自己的测试等级</div>
+        <div class="bar"><input id="lvlInput" type="number" min="1" max="1000" placeholder="1–1000" style="width:110px;"><button id="lvlSet">设为测试等级</button><button id="lvlRestore">恢复真实等级</button></div>
+      </section>
+    </main>
   </div>
-  <main>
-    <section id="sec-gb" class="on">
-      <div class="bar"><input id="gbQ" type="search" placeholder="搜名字或内容"><button id="gbReload">刷新</button><span class="sp"></span><span class="note" id="gbCount"></span></div>
-      <div id="gbList"></div>
-    </section>
-    <section id="sec-chat">
-      <div class="bar"><span>房间</span><select id="chatRoom"></select><button id="chatReload">刷新</button><span class="note">管理员视角：能看到全部消息和真实名字。</span></div>
-      <div id="chatList"></div>
-      <div class="note" id="chatNote"></div>
-    </section>
-    <section id="sec-inv">
-      <div class="bar"><button class="primary" id="invGen">生成一个新邀请码</button><button id="invReload">刷新</button><span class="note" id="invMsg"></span></div>
-      <div id="invList"></div>
-    </section>
-    <section id="sec-ireq">
-      <div class="bar"><button id="ireqReload">刷新</button><span class="note">通过 = 自动给他绑定一个未用邀请码，他下次打开博客直接进。</span></div>
-      <div id="ireqList"></div>
-    </section>
-    <section id="sec-cacc">
-      <div class="bar"><b>待处理申请</b><button id="creqReload">刷新</button></div>
-      <div id="creqList"></div>
-      <div class="bar" style="margin-top:20px;"><b>生成房间兑换码</b><select id="ccRoom"></select><button class="primary" id="ccGen">生成</button><span class="note" id="ccMsg"></span></div>
-      <div id="ccList"></div>
-      <div class="bar" style="margin-top:20px;"><b>已有权限（点撤销收回）</b></div>
-      <div id="caccList"></div>
-    </section>
-    <section id="sec-art">
-      <div class="bar"><b>待处理 artist 申请</b><button id="areqReload">刷新</button><span class="note">批准后还要让 rosie 建房间页，才算齐。</span></div>
-      <div id="areqList"></div>
-      <div class="bar" style="margin-top:20px;"><b>已批准 artist</b></div>
-      <div id="artList"></div>
-    </section>
-    <section id="sec-lvl">
-      <div class="bar"><button id="lvlReload">刷新</button><span class="note">排行榜（等级从高到低）。</span></div>
-      <div id="lvlList"></div>
-      <div class="bar" style="margin-top:20px;"><b>我自己的测试等级</b><input id="lvlInput" type="number" min="1" max="1000" placeholder="1–1000" style="width:110px;"><button id="lvlSet">设为测试等级</button><button id="lvlRestore">恢复真实等级</button><span class="note" id="lvlMsg"></span></div>
-    </section>
-  </main>
 </div>
+<div id="toast"></div>
 
 <script>
+'use strict';
+/* ================= 基础 ================= */
 const SB_URL = 'https://bbytsiespxrsinhexmtg.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJieXRzaWVzcHhyc2luaGV4bXRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUxNjAsImV4cCI6MjExMTc3MTE2MH0.hu9PZN3NylPgbNrOwsUpreXHW6MfYFsNu85nICUxwHY';
 const ADMIN_EMAIL = '1403887244@qq.com';
 const ROOMS = [['rosie','rosie'],['nirin','NIRIN'],['xinn','xinn'],['niuniu','牛牛'],['tan','Tan'],['br','Briar']];
-let TOK = sessionStorage.getItem('kzt_tok') || '';
-let ME = sessionStorage.getItem('kzt_me') || '';
+const state = { tok: sessionStorage.getItem('kzt_tok') || '', me: sessionStorage.getItem('kzt_me') || '', arts: [] };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function head(extra){ return Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + TOK, 'Content-Type': 'application/json' }, extra || {}); }
+const fmtT = iso => { if(!iso) return ''; const d = new Date(iso); return (d.getMonth()+1) + '.' + d.getDate() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+const randCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for(let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; };
+let toastTimer = null;
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600); }
+function head(extra){ return Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + state.tok, 'Content-Type': 'application/json' }, extra || {}); }
 async function api(path, opts){
   const r = await fetch(SB_URL + path, Object.assign({ headers: head() }, opts || {}));
-  if(r.status === 401 || r.status === 403){ throw new Error('权限不够或登录过期'); }
+  if(r.status === 401 || r.status === 403) throw new Error('权限不够或登录过期，请重新登录');
   return r;
 }
-async function apiJson(path, opts){ const r = await api(path, opts); if(!r.ok) throw new Error('请求失败 ' + r.status); const t = await r.text(); return t ? JSON.parse(t) : null; }
-function fmtT(iso){ if(!iso) return ''; const d = new Date(iso); return (d.getMonth()+1) + '.' + d.getDate() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
-function randCode(){ const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for(let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+async function apiJson(path, opts){ const r = await api(path, opts); if(!r.ok) throw new Error('请求失败（' + r.status + '）'); const t = await r.text(); return t ? JSON.parse(t) : null; }
+async function rpc(fn, params){ const r = await api('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(params || {}) }); if(!r.ok) throw new Error('调用失败'); const t = await r.text(); return t ? JSON.parse(t) : null; }
+function table(box, html, emptyText){ box.innerHTML = html || ('<div class="empty">' + esc(emptyText || '没有数据。') + '</div>'); }
 
-/* ---------- 登录 ---------- */
+/* ================= 登录 ================= */
 async function doLogin(){
   const email = $('liEmail').value.trim(), pass = $('liPass').value;
   const msg = $('liMsg'); msg.className = 'msg'; msg.textContent = '登录中…';
   try{
     const r = await fetch(SB_URL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: pass }) });
-    const j = await r.json();
+    const j = await r.json().catch(() => ({}));
     if(!r.ok || !j.access_token) throw new Error(j.error_description || '邮箱或密码不对');
-    if((j.user && j.user.email || '').toLowerCase() !== ADMIN_EMAIL){ msg.textContent = '这个账号不是管理员，控制台只认管理员账号。'; return; }
-    TOK = j.access_token; ME = j.user.email;
-    sessionStorage.setItem('kzt_tok', TOK); sessionStorage.setItem('kzt_me', ME);
+    if(((j.user && j.user.email) || '').toLowerCase() !== ADMIN_EMAIL){ msg.textContent = '这个账号不是管理员，控制台只认管理员账号。'; return; }
+    state.tok = j.access_token; state.me = j.user.email;
+    sessionStorage.setItem('kzt_tok', state.tok); sessionStorage.setItem('kzt_me', state.me);
     enterApp();
   }catch(e){ msg.textContent = e.message || '登录失败，再试一次。'; }
 }
 function enterApp(){
-  $('loginView').classList.add('off'); $('loginView').hidden = true; const av = $('appView'); av.hidden = false; av.classList.add('on');
-  $('who').textContent = ME;
-  loadGb(); loadChatRooms(); loadInv(); loadIreq(); loadCacc(); loadArt(); loadLvl();
+  document.body.classList.add('unlocked');
+  $('who').textContent = state.me;
+  loadGb(); loadChat(); loadInv(); loadIreq(); loadCacc(); loadArt(); loadLvl();
 }
-function doLogout(){ TOK = ''; ME = ''; sessionStorage.removeItem('kzt_tok'); sessionStorage.removeItem('kzt_me'); location.reload(); }
+function doLogout(){ sessionStorage.removeItem('kzt_tok'); sessionStorage.removeItem('kzt_me'); location.reload(); }
 $('liBtn').addEventListener('click', doLogin);
 $('liPass').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
 $('logoutBtn').addEventListener('click', doLogout);
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-tab]'); if(!b) return;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('main section').forEach(x => x.classList.toggle('on', x.id === 'sec-' + b.getAttribute('data-tab')));
+  document.querySelectorAll('main section').forEach(x => x.classList.toggle('on', x.id === 'sec-' + b.dataset.tab));
 });
 
-/* ---------- 留言板 ---------- */
+/* ================= 留言板 ================= */
 async function loadGb(){
   const box = $('gbList'); box.innerHTML = '<div class="empty">加载中…</div>';
   try{
@@ -200,50 +233,27 @@ async function loadGb(){
     const q = $('gbQ').value.trim().toLowerCase();
     const list = q ? rows.filter(r => (r.name || '').toLowerCase().includes(q) || (r.text || '').toLowerCase().includes(q)) : rows;
     $('gbCount').textContent = '共 ' + rows.length + ' 条' + (q ? '，筛出 ' + list.length + ' 条' : '');
-    if(!list.length){ box.innerHTML = '<div class="empty">没有留言。</div>'; return; }
-    box.innerHTML = '<table><tr><th>ID</th><th>名字</th><th>内容</th><th>地区</th><th>时间</th><th></th></tr>' + list.map(r =>
-      '<tr><td>' + r.id + '</td><td>' + esc(r.name) + (r.badge ? ' <span class="pill">' + String(r.badge).padStart(2,'0') + '号</span>' : '') + (r.level ? ' <span class="pill">V' + r.level + '</span>' : '') + '</td><td class="txt">' + esc(r.text) + '</td><td>' + esc(r.loc || '') + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-gbdel="' + r.id + '">删除</button></td></tr>').join('') + '</table>';
-  }catch(e){ box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+    table(box, list.length ? '<table><tr><th>ID</th><th>名字</th><th>内容</th><th>地区</th><th>时间</th><th></th></tr>' + list.map(r =>
+      '<tr><td>' + r.id + '</td><td>' + esc(r.name) + (r.badge ? ' <span class="pill">' + String(r.badge).padStart(2,'0') + '号</span>' : '') + (r.level ? ' <span class="pill">V' + r.level + '</span>' : '') + '</td><td class="txt">' + esc(r.text) + '</td><td>' + esc(r.loc || '') + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-act="gb-del" data-id="' + r.id + '">删除</button></td></tr>').join('') + '</table>' : '', '没有留言。');
+  }catch(e){ table(box, '', e.message); }
 }
 $('gbReload').addEventListener('click', loadGb);
 $('gbQ').addEventListener('input', loadGb);
-$('gbList').addEventListener('click', async e => {
-  const b = e.target.closest('button[data-gbdel]'); if(!b) return;
-  if(!confirm('确定删除这条留言？删了就没了。')) return;
-  b.disabled = true;
-  try{ const r = await api('/rest/v1/guestbook?id=eq.' + b.getAttribute('data-gbdel'), { method: 'DELETE' }); if(!r.ok) throw new Error('删除失败'); loadGb(); }
-  catch(err){ alert(err.message); b.disabled = false; }
-});
 
-/* ---------- 聊天室 ---------- */
-function loadChatRooms(){
-  const sel = $('chatRoom'); sel.innerHTML = ROOMS.map(r => '<option value="' + r[0] + '">' + r[1] + ' 的房间</option>').join('');
-  const cc = $('ccRoom'); cc.innerHTML = ROOMS.map(r => '<option value="' + r[0] + '">' + r[1] + '</option>').join('');
-  loadChat();
-}
+/* ================= 聊天室 ================= */
 async function loadChat(){
   const room = $('chatRoom').value; const box = $('chatList');
   box.innerHTML = '<div class="empty">加载中…</div>';
   try{
     const rows = await apiJson('/rest/v1/bubble?room=eq.' + room + '&select=id,name,email,text,img,is_artist,recalled,fan_deleted,created_at&order=id.desc&limit=200');
-    if(!rows.length){ box.innerHTML = '<div class="empty">这个房间还没有消息。</div>'; return; }
-    box.innerHTML = '<table><tr><th>ID</th><th>发送者</th><th>内容</th><th>时间</th><th></th></tr>' + rows.map(r =>
-      '<tr><td>' + r.id + '</td><td>' + esc(r.name) + (r.is_artist ? ' <span class="pill">artist</span>' : '') + '<br><span style="color:#8496A6;font-size:11.5px;">' + esc(r.email || '') + '</span></td><td class="txt">' + (r.recalled ? '<span class="pill off">已撤回</span> ' : '') + (r.fan_deleted ? '<span class="pill off">粉丝已删除</span> ' : '') + esc(r.text) + (r.img ? '<br><a href="' + esc(r.img) + '" target="_blank" rel="noopener"><img class="thumb" src="' + esc(r.img) + '" alt=""></a>' : '') + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-chatdel="' + r.id + '">删除</button></td></tr>').join('') + '</table>';
-  }catch(e){ box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+    table(box, rows.length ? '<table><tr><th>ID</th><th>发送者</th><th>内容</th><th>时间</th><th></th></tr>' + rows.map(r =>
+      '<tr><td>' + r.id + '</td><td>' + esc(r.name) + (r.is_artist ? ' <span class="pill">artist</span>' : '') + '<br><span style="color:#8496A6;font-size:11.5px;">' + esc(r.email || '') + '</span></td><td class="txt">' + (r.recalled ? '<span class="pill off">已撤回</span> ' : '') + (r.fan_deleted ? '<span class="pill off">粉丝已删除</span> ' : '') + esc(r.text) + (r.img ? '<br><a href="' + esc(r.img) + '" target="_blank" rel="noopener"><img class="thumb" src="' + esc(r.img) + '" alt=""></a>' : '') + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-act="chat-del" data-id="' + r.id + '">删除</button></td></tr>').join('') + '</table>' : '', '这个房间还没有消息。');
+  }catch(e){ table(box, '', e.message); }
 }
 $('chatReload').addEventListener('click', loadChat);
 $('chatRoom').addEventListener('change', loadChat);
-$('chatList').addEventListener('click', async e => {
-  const b = e.target.closest('button[data-chatdel]'); if(!b) return;
-  if(!confirm('确定删除这条聊天消息？删了就没了。')) return;
-  b.disabled = true;
-  try{
-    const r = await api('/rest/v1/bubble?id=eq.' + b.getAttribute('data-chatdel'), { method: 'DELETE' });
-    if(!r.ok) throw new Error('删除失败');
-    $('chatNote').textContent = ''; loadChat();
-  }catch(err){ $('chatNote').textContent = '这条没删掉：聊天记录的管理员删除权限还要跑一次开通用的小 SQL，跟 rosie 说一声就行。'; b.disabled = false; }
-});
-/* ---------- 邀请码 ---------- */
+
+/* ================= 邀请码 ================= */
 async function genInviteCode(){
   const rows = await apiJson('/rest/v1/invites?select=batch');
   const counts = {};
@@ -260,40 +270,100 @@ async function genInviteCode(){
 async function loadInv(){
   const box = $('invList'); box.innerHTML = '<div class="empty">加载中…</div>';
   try{
-    const rows = await apiJson('/rest/v1/invites?select=code,batch,used_by,used_at,created_at&order=batch.asc,used_at.asc');
-    box.innerHTML = '<table><tr><th>批次</th><th>邀请码</th><th>状态</th><th>使用者</th><th>使用时间</th></tr>' + rows.map(r =>
-      '<tr><td>' + (r.batch || 1) + '</td><td><b>' + esc(r.code) + '</b></td><td>' + (r.used_by ? '<span class="pill used">已用</span>' : '<span class="pill">未用</span>') + '</td><td>' + esc(r.used_by || '') + '</td><td>' + fmtT(r.used_at) + '</td></tr>').join('') + '</table>';
-  }catch(e){ box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+    const rows = await apiJson('/rest/v1/invites?select=code,batch,used_by,used_at&order=batch.asc,used_at.asc');
+    table(box, rows.length ? '<table><tr><th>批次</th><th>邀请码</th><th>状态</th><th>使用者</th><th>使用时间</th></tr>' + rows.map(r =>
+      '<tr><td>' + (r.batch || 1) + '</td><td><b>' + esc(r.code) + '</b></td><td>' + (r.used_by ? '<span class="pill used">已用</span>' : '<span class="pill">未用</span>') + '</td><td>' + esc(r.used_by || '') + '</td><td>' + fmtT(r.used_at) + '</td></tr>').join('') + '</table>' : '', '还没有邀请码。');
+  }catch(e){ table(box, '', e.message); }
 }
 $('invReload').addEventListener('click', loadInv);
-$('invGen').addEventListener('click', async () => {
-  $('invMsg').textContent = '生成中…';
-  const code = await genInviteCode();
-  $('invMsg').textContent = code ? ('已生成：' + code) : '没生成成功，再试一次。';
-  loadInv();
-});
+$('invGen').addEventListener('click', async () => { const code = await genInviteCode(); toast(code ? ('已生成邀请码：' + code) : '没生成成功，再试一次。'); loadInv(); });
 
-/* ---------- 邀请申请 ---------- */
+/* ================= 邀请申请 ================= */
 async function loadIreq(){
   const box = $('ireqList'); box.innerHTML = '<div class="empty">加载中…</div>';
   try{
     const rows = await apiJson('/rest/v1/invite_requests?select=id,email,name,status,code,created_at&order=created_at.desc&limit=100');
-    if(!rows.length){ box.innerHTML = '<div class="empty">还没有邀请申请。</div>'; return; }
-    box.innerHTML = '<table><tr><th>申请人</th><th>邮箱</th><th>状态</th><th>时间</th><th></th></tr>' + rows.map(r =>
-      '<tr><td>' + esc(r.name || '') + '</td><td>' + esc(r.email) + '</td><td>' + (r.status === 'pending' ? '<span class="pill used">待处理</span>' : esc(r.status)) + (r.code ? ' · 码 ' + esc(r.code) : '') + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops">' + (r.status === 'pending' ? '<button class="primary" data-ireq-ok="' + r.id + '" data-email="' + esc(r.email) + '">通过</button> <button class="danger" data-ireq-no="' + r.id + '">拒绝</button>' : '') + '</td></tr>').join('') + '</table>';
-  }catch(e){ box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+    table(box, rows.length ? '<table><tr><th>申请人</th><th>邮箱</th><th>状态</th><th>时间</th><th></th></tr>' + rows.map(r =>
+      '<tr><td>' + esc(r.name || '') + '</td><td>' + esc(r.email) + '</td><td>' + (r.status === 'pending' ? '<span class="pill used">待处理</span>' : esc(r.status)) + (r.code ? ' · 码 ' + esc(r.code) : '') + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops">' + (r.status === 'pending' ? '<button class="primary" data-act="ireq-ok" data-id="' + r.id + '" data-email="' + esc(r.email) + '">通过</button> <button class="danger" data-act="ireq-no" data-id="' + r.id + '">拒绝</button>' : '') + '</td></tr>').join('') + '</table>' : '', '还没有邀请申请。');
+  }catch(e){ table(box, '', e.message); }
 }
 $('ireqReload').addEventListener('click', loadIreq);
-$('ireqList').addEventListener('click', async e => {
-  const okB = e.target.closest('button[data-ireq-ok]'), noB = e.target.closest('button[data-ireq-no]');
-  const btn = okB || noB; if(!btn) return;
-  btn.disabled = true;
+
+/* ================= CHAT 权限 ================= */
+async function loadCacc(){
   try{
-    if(noB){
-      const r = await api('/rest/v1/invite_requests?id=eq.' + noB.getAttribute('data-ireq-no'), { method: 'PATCH', body: JSON.stringify({ status: 'rejected', decided_at: new Date().toISOString() }) });
-      if(!r.ok) throw new Error('处理失败');
-    } else {
-      const id = okB.getAttribute('data-ireq-ok'), email = okB.getAttribute('data-email');
+    const reqs = await apiJson('/rest/v1/chat_requests?status=eq.pending&select=id,email,name,room,created_at&order=created_at.asc');
+    table($('creqList'), reqs.length ? '<table><tr><th>申请人</th><th>邮箱</th><th>房间</th><th>时间</th><th></th></tr>' + reqs.map(r =>
+      '<tr><td>' + esc(r.name || '') + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.room) + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="primary" data-act="creq-ok" data-id="' + r.id + '" data-email="' + esc(r.email) + '" data-room="' + esc(r.room) + '">通过</button> <button class="danger" data-act="creq-no" data-id="' + r.id + '">拒绝</button></td></tr>').join('') + '</table>' : '', '没有待处理的 CHAT 申请。');
+    const codes = await apiJson('/rest/v1/chat_codes?used_by=is.null&select=code,room,created_at&order=created_at.desc&limit=100');
+    table($('ccList'), codes.length ? '<table><tr><th>兑换码</th><th>房间</th><th>生成时间</th></tr>' + codes.map(r => '<tr><td><b>' + esc(r.code) + '</b></td><td>' + esc(r.room) + '</td><td>' + fmtT(r.created_at) + '</td></tr>').join('') + '</table>' : '', '没有未用的兑换码。');
+    const acc = await apiJson('/rest/v1/chat_access?select=email,room,created_at&order=created_at.desc&limit=300');
+    table($('caccList'), acc.length ? '<table><tr><th>邮箱</th><th>房间</th><th>开通时间</th><th></th></tr>' + acc.map(r =>
+      '<tr><td>' + esc(r.email) + '</td><td>' + esc(r.room) + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-act="acc-del" data-email="' + esc(r.email) + '" data-room="' + esc(r.room) + '">撤销</button></td></tr>').join('') + '</table>' : '', '还没有人有 CHAT 权限。');
+  }catch(e){ table($('creqList'), '', e.message); }
+}
+$('creqReload') && $('creqReload').addEventListener('click', loadCacc);
+$('ccGen').addEventListener('click', async () => {
+  const room = $('ccRoom').value, code = randCode();
+  const r = await api('/rest/v1/chat_codes', { method: 'POST', headers: head({ Prefer: 'return=representation' }), body: JSON.stringify({ code: code, room: room }) });
+  toast(r.ok ? ('已生成 ' + room + ' 的兑换码：' + code) : '没生成成功，再试一次。');
+  loadCacc();
+});
+
+/* ================= artist 管理 ================= */
+async function loadArt(){
+  try{
+    const reqs = await apiJson('/rest/v1/artist_requests?status=eq.pending&select=id,email,name,created_at&order=created_at.asc');
+    table($('areqList'), reqs.length ? '<table><tr><th>申请人</th><th>邮箱</th><th>时间</th><th></th></tr>' + reqs.map(r =>
+      '<tr><td>' + esc(r.name || '') + '</td><td>' + esc(r.email) + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="primary" data-act="areq-ok" data-id="' + r.id + '">批准</button> <button class="danger" data-act="areq-no" data-id="' + r.id + '">拒绝</button></td></tr>').join('') + '</table>' : '', '没有待处理的 artist 申请。');
+    const arts = await apiJson('/rest/v1/artists?status=eq.approved&select=id,email,name,slug,features&order=slug.asc');
+    state.arts = arts || [];
+    table($('artList'), state.arts.length ? '<table><tr><th>名字</th><th>房间</th><th>邮箱</th><th>发照片</th></tr>' + state.arts.map(r => {
+      const on = r.features && r.features.photos === true;
+      return '<tr><td>' + esc(r.name) + '</td><td>/' + esc(r.slug) + '</td><td>' + esc(r.email) + '</td><td class="ops"><button data-act="photo" data-id="' + r.id + '" data-on="' + (on ? '1' : '0') + '">' + (on ? '开着 · 点我关' : '关着 · 点我开') + '</button></td></tr>';
+    }).join('') + '</table>' : '', '还没有批准的 artist。');
+  }catch(e){ table($('areqList'), '', e.message); }
+}
+
+/* ================= 等级 ================= */
+async function loadLvl(){
+  const box = $('lvlList'); box.innerHTML = '<div class="empty">加载中…</div>';
+  try{
+    const rows = await apiJson('/rest/v1/levels?select=*&order=level.desc&limit=100');
+    table(box, rows && rows.length ? '<table><tr><th>名字</th><th>等级</th><th>真实等级</th><th>连续签到</th></tr>' + rows.map(r =>
+      '<tr><td>' + esc(r.name || r.email || '') + '</td><td>V' + r.level + '</td><td>' + (r.real_level != null ? 'V' + r.real_level : '—') + '</td><td>' + (r.streak != null ? r.streak + ' 天' : '—') + '</td></tr>').join('') + '</table>' : '', '还没有等级数据。');
+  }catch(e){ table(box, '', e.message); }
+}
+$('lvlReload').addEventListener('click', loadLvl);
+$('lvlSet').addEventListener('click', async () => {
+  const n = parseInt($('lvlInput').value, 10);
+  if(!n || n < 1 || n > 1000){ toast('请输入 1 到 1000。'); return; }
+  try{ const rows = await rpc('admin_set_level', { p_level: n }); const ns = Array.isArray(rows) ? rows[0] : rows; toast(ns ? ('已设为测试等级 V' + ns.level + '，真实等级 V' + (ns.real_level != null ? ns.real_level : ns.level) + ' 已保存。') : '已设置。'); loadLvl(); }
+  catch(e){ toast('设置失败。'); }
+});
+$('lvlRestore').addEventListener('click', async () => {
+  try{ const rows = await rpc('admin_restore_level'); const ns = Array.isArray(rows) ? rows[0] : rows; toast(ns ? ('已恢复到真实等级 V' + ns.level + '。') : '已恢复。'); loadLvl(); }
+  catch(e){ toast('恢复失败。'); }
+});
+
+/* ================= 统一动作分发 ================= */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if(!b || b.disabled) return;
+  const act = b.dataset.act, id = b.dataset.id;
+  b.disabled = true;
+  try{
+    if(act === 'gb-del'){
+      if(!confirm('确定删除这条留言？删了就没了。')) return;
+      const r = await api('/rest/v1/guestbook?id=eq.' + id, { method: 'DELETE' });
+      if(!r.ok) throw new Error('删除失败');
+      toast('已删除。'); loadGb();
+    } else if(act === 'chat-del'){
+      if(!confirm('确定删除这条聊天消息？删了就没了。')) return;
+      const r = await api('/rest/v1/bubble?id=eq.' + id, { method: 'DELETE' });
+      if(!r.ok) throw new Error('删除失败');
+      toast('已删除。'); loadChat();
+    } else if(act === 'ireq-ok'){
+      const email = b.dataset.email;
       let code = null;
       const free = await apiJson('/rest/v1/invites?used_by=is.null&select=code&limit=1');
       if(free && free.length) code = free[0].code; else code = await genInviteCode();
@@ -302,91 +372,34 @@ $('ireqList').addEventListener('click', async e => {
       if(!up.ok) throw new Error('绑码失败');
       const r = await api('/rest/v1/invite_requests?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ status: 'approved', code: code, decided_at: new Date().toISOString() }) });
       if(!r.ok) throw new Error('处理失败');
-    }
-    loadIreq(); loadInv();
-  }catch(err){ alert(err.message); btn.disabled = false; }
-});
-
-/* ---------- CHAT 权限 ---------- */
-async function loadCacc(){
-  const cb = $('creqList'), lb = $('ccList'), ab = $('caccList');
-  cb.innerHTML = lb.innerHTML = ab.innerHTML = '<div class="empty">加载中…</div>';
-  try{
-    const reqs = await apiJson('/rest/v1/chat_requests?status=eq.pending&select=id,email,name,room,created_at&order=created_at.asc');
-    cb.innerHTML = reqs.length ? '<table><tr><th>申请人</th><th>邮箱</th><th>房间</th><th>时间</th><th></th></tr>' + reqs.map(r =>
-      '<tr><td>' + esc(r.name || '') + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.room) + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="primary" data-creq-ok="' + r.id + '" data-email="' + esc(r.email) + '" data-room="' + esc(r.room) + '">通过</button> <button class="danger" data-creq-no="' + r.id + '">拒绝</button></td></tr>').join('') + '</table>' : '<div class="empty">没有待处理的 CHAT 申请。</div>';
-    const codes = await apiJson('/rest/v1/chat_codes?used_by=is.null&select=code,room,created_at&order=created_at.desc&limit=100');
-    lb.innerHTML = codes.length ? '<table><tr><th>兑换码</th><th>房间</th><th>生成时间</th></tr>' + codes.map(r => '<tr><td><b>' + esc(r.code) + '</b></td><td>' + esc(r.room) + '</td><td>' + fmtT(r.created_at) + '</td></tr>').join('') + '</table>' : '<div class="empty">没有未用的兑换码。</div>';
-    const acc = await apiJson('/rest/v1/chat_access?select=email,room,created_at&order=created_at.desc&limit=300');
-    ab.innerHTML = acc.length ? '<table><tr><th>邮箱</th><th>房间</th><th>开通时间</th><th></th></tr>' + acc.map(r =>
-      '<tr><td>' + esc(r.email) + '</td><td>' + esc(r.room) + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-acc-del="' + esc(r.email) + '" data-room="' + esc(r.room) + '">撤销</button></td></tr>').join('') + '</table>' : '<div class="empty">还没有人有 CHAT 权限。</div>';
-  }catch(e){ cb.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
-}
-$('creqReload').addEventListener('click', loadCacc);
-$('ccGen').addEventListener('click', async () => {
-  const room = $('ccRoom').value, code = randCode();
-  const r = await api('/rest/v1/chat_codes', { method: 'POST', headers: head({ Prefer: 'return=representation' }), body: JSON.stringify({ code: code, room: room }) });
-  $('ccMsg').textContent = r.ok ? ('已生成 ' + room + ' 的兑换码：' + code) : '没生成成功，再试一次。';
-  loadCacc();
-});
-document.addEventListener('click', async e => {
-  const okB = e.target.closest('button[data-creq-ok]'), noB = e.target.closest('button[data-creq-no]'), delB = e.target.closest('button[data-acc-del]');
-  const btn = okB || noB || delB; if(!btn) return;
-  btn.disabled = true;
-  try{
-    if(okB){
-      const ins = await api('/rest/v1/chat_access', { method: 'POST', headers: head({ Prefer: 'return=representation' }), body: JSON.stringify({ email: okB.getAttribute('data-email'), room: okB.getAttribute('data-room') }) });
+      toast('已通过，邀请码 ' + code + ' 已绑定给 ' + email + '。'); loadIreq(); loadInv();
+    } else if(act === 'ireq-no'){
+      const r = await api('/rest/v1/invite_requests?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ status: 'rejected', decided_at: new Date().toISOString() }) });
+      if(!r.ok) throw new Error('处理失败');
+      toast('已拒绝。'); loadIreq();
+    } else if(act === 'creq-ok'){
+      const ins = await api('/rest/v1/chat_access', { method: 'POST', headers: head({ Prefer: 'return=representation' }), body: JSON.stringify({ email: b.dataset.email, room: b.dataset.room }) });
       if(!ins.ok) throw new Error('授权失败');
-      const up = await api('/rest/v1/chat_requests?id=eq.' + okB.getAttribute('data-creq-ok'), { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) });
+      const up = await api('/rest/v1/chat_requests?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) });
       if(!up.ok) throw new Error('处理失败');
-    } else if(noB){
-      const up = await api('/rest/v1/chat_requests?id=eq.' + noB.getAttribute('data-creq-no'), { method: 'PATCH', body: JSON.stringify({ status: 'rejected' }) });
+      toast('已授权。'); loadCacc();
+    } else if(act === 'creq-no'){
+      const up = await api('/rest/v1/chat_requests?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ status: 'rejected' }) });
       if(!up.ok) throw new Error('处理失败');
-    } else if(delB){
-      if(!confirm('确定撤销这个账号进 ' + delB.getAttribute('data-room') + ' 房间的权限？')) { btn.disabled = false; return; }
-      const r = await api('/rest/v1/chat_access?email=eq.' + encodeURIComponent(delB.getAttribute('data-acc-del')) + '&room=eq.' + encodeURIComponent(delB.getAttribute('data-room')), { method: 'DELETE' });
-      if(!r.ok) throw new Error('撤销失败，这个权限可能还要跑一次开通 SQL，跟 rosie 说一声。');
-    }
-    loadCacc();
-  }catch(err){ alert(err.message); btn.disabled = false; }
-});
-
-/* ---------- artist 管理 ---------- */
-async function loadArt(){
-  const rb = $('areqList'), ab = $('artList');
-  rb.innerHTML = ab.innerHTML = '<div class="empty">加载中…</div>';
-  try{
-    const reqs = await apiJson('/rest/v1/artist_requests?status=eq.pending&select=id,email,name,created_at&order=created_at.asc');
-    rb.innerHTML = reqs.length ? '<table><tr><th>申请人</th><th>邮箱</th><th>时间</th><th></th></tr>' + reqs.map(r =>
-      '<tr><td>' + esc(r.name || '') + '</td><td>' + esc(r.email) + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="primary" data-areq-ok="' + r.id + '">批准</button> <button class="danger" data-areq-no="' + r.id + '">拒绝</button></td></tr>').join('') + '</table>' : '<div class="empty">没有待处理的 artist 申请。</div>';
-    const arts = await apiJson('/rest/v1/artists?status=eq.approved&select=id,email,name,slug,features&order=slug.asc');
-    ab.innerHTML = arts.length ? '<table><tr><th>名字</th><th>房间</th><th>邮箱</th><th>发照片</th></tr>' + arts.map(r => {
-      const on = r.features && r.features.photos === true;
-      return '<tr><td>' + esc(r.name) + '</td><td>/' + esc(r.slug) + '</td><td>' + esc(r.email) + '</td><td class="ops"><button data-photo="' + r.id + '" data-on="' + (on ? '1' : '0') + '">' + (on ? '开着 · 点我关' : '关着 · 点我开') + '</button></td></tr>';
-    }).join('') + '</table>' : '<div class="empty">还没有批准的 artist。</div>';
-    window.__arts = arts;
-  }catch(e){ rb.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
-}
-$('areqReload').addEventListener('click', loadArt);
-document.addEventListener('click', async e => {
-  const okB = e.target.closest('button[data-areq-ok]'), noB = e.target.closest('button[data-areq-no]'), phB = e.target.closest('button[data-photo]');
-  const btn = okB || noB || phB; if(!btn) return;
-  btn.disabled = true;
-  try{
-    if(phB){
-      const row = (window.__arts || []).find(a => String(a.id) === phB.getAttribute('data-photo'));
-      const feats = Object.assign({}, row ? row.features : {});
-      feats.photos = phB.getAttribute('data-on') !== '1';
-      const r = await api('/rest/v1/artists?id=eq.' + phB.getAttribute('data-photo'), { method: 'PATCH', body: JSON.stringify({ features: feats }) });
-      if(!r.ok) throw new Error('改失败');
-    } else {
-      const id = (okB || noB).getAttribute(okB ? 'data-areq-ok' : 'data-areq-no');
+      toast('已拒绝。'); loadCacc();
+    } else if(act === 'acc-del'){
+      if(!confirm('确定撤销这个账号进 ' + b.dataset.room + ' 房间的权限？')) return;
+      const r = await api('/rest/v1/chat_access?email=eq.' + encodeURIComponent(b.dataset.email) + '&room=eq.' + encodeURIComponent(b.dataset.room), { method: 'DELETE' });
+      if(!r.ok) throw new Error('撤销失败');
+      toast('已撤销。'); loadCacc();
+    } else if(act === 'areq-ok' || act === 'areq-no'){
       const rows = await apiJson('/rest/v1/artist_requests?id=eq.' + id + '&select=email,name');
       if(!rows || !rows.length) throw new Error('这条申请找不到了');
       const email = rows[0].email, nm = rows[0].name || '';
-      if(noB){
+      if(act === 'areq-no'){
         const r = await api('/rest/v1/artist_requests?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ status: 'rejected' }) });
         if(!r.ok) throw new Error('处理失败');
+        toast('已拒绝 ' + email + ' 的 artist 申请。');
       } else {
         let slug;
         if(/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(nm)) slug = nm.toLowerCase();
@@ -398,49 +411,33 @@ document.addEventListener('click', async e => {
         }
         const r = await api('/rest/v1/artist_requests?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) });
         if(!r.ok) throw new Error('处理失败');
-        alert('已批准。房间地址 /' + slug + ' —— 还要让 rosie 把房间页建出来，跟她说一声。');
+        toast('已批准。房间 /' + slug + ' 还要让 rosie 建页，跟她说一声。');
       }
+      loadArt();
+    } else if(act === 'photo'){
+      const row = state.arts.find(a => String(a.id) === id);
+      const feats = Object.assign({}, row ? row.features : {});
+      feats.photos = b.dataset.on !== '1';
+      const r = await api('/rest/v1/artists?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ features: feats }) });
+      if(!r.ok) throw new Error('改失败');
+      toast('已更新。'); loadArt();
     }
-    loadArt();
-  }catch(err){ alert(err.message); btn.disabled = false; }
+  }catch(err){ toast(err.message || '操作失败'); }
+  finally{ b.disabled = false; }
 });
 
-/* ---------- 等级 ---------- */
-async function lvRpc(fn, params){
-  const r = await api('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(params || {}) });
-  if(!r.ok) throw new Error('调用失败');
-  const t = await r.text(); return t ? JSON.parse(t) : null;
-}
-async function loadLvl(){
-  const box = $('lvlList'); box.innerHTML = '<div class="empty">加载中…</div>';
-  try{
-    const rows = await apiJson('/rest/v1/levels?select=*&order=level.desc&limit=100');
-    if(!rows || !rows.length){ box.innerHTML = '<div class="empty">还没有等级数据。</div>'; return; }
-    box.innerHTML = '<table><tr><th>名字</th><th>等级</th><th>真实等级</th><th>连续签到</th></tr>' + rows.map(r =>
-      '<tr><td>' + esc(r.name || r.email || '') + '</td><td>V' + r.level + '</td><td>' + (r.real_level != null ? 'V' + r.real_level : '—') + '</td><td>' + (r.streak != null ? r.streak + ' 天' : '—') + '</td></tr>').join('') + '</table>';
-  }catch(e){ box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
-}
-$('lvlReload').addEventListener('click', loadLvl);
-$('lvlSet').addEventListener('click', async () => {
-  const n = parseInt($('lvlInput').value, 10);
-  if(!n || n < 1 || n > 1000){ $('lvlMsg').textContent = '请输入 1 到 1000。'; return; }
-  try{ const rows = await lvRpc('admin_set_level', { p_level: n }); const ns = Array.isArray(rows) ? rows[0] : rows; $('lvlMsg').textContent = ns ? ('已设为测试等级 V' + ns.level + '，真实等级 V' + (ns.real_level != null ? ns.real_level : ns.level) + ' 已保存。') : '已设置。'; loadLvl(); }
-  catch(e){ $('lvlMsg').textContent = '设置失败。'; }
-});
-$('lvlRestore').addEventListener('click', async () => {
-  try{ const rows = await lvRpc('admin_restore_level'); const ns = Array.isArray(rows) ? rows[0] : rows; $('lvlMsg').textContent = ns ? ('已恢复到真实等级 V' + ns.level + '。') : '已恢复。'; loadLvl(); }
-  catch(e){ $('lvlMsg').textContent = '恢复失败。'; }
-});
-
-/* ---------- 启动 ---------- */
-(async function init(){
-  if(!TOK) return;
-  try{
-    const r = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + TOK } });
-    const u = await r.json();
-    if(!r.ok || (u.email || '').toLowerCase() !== ADMIN_EMAIL){ doLogout(); return; }
-    ME = u.email; enterApp();
-  }catch(e){ /* 网络问题就留在登录页 */ }
+/* ================= 启动 ================= */
+(function init(){
+  $('chatRoom').innerHTML = ROOMS.map(r => '<option value="' + r[0] + '">' + r[1] + ' 的房间</option>').join('');
+  $('ccRoom').innerHTML = ROOMS.map(r => '<option value="' + r[0] + '">' + r[1] + '</option>').join('');
+  if(!state.tok) return;
+  fetch(SB_URL + '/auth/v1/user', { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + state.tok } })
+    .then(r => r.json().then(u => ({ ok: r.ok, u: u })))
+    .then(({ ok, u }) => {
+      if(!ok || (u.email || '').toLowerCase() !== ADMIN_EMAIL){ sessionStorage.removeItem('kzt_tok'); sessionStorage.removeItem('kzt_me'); return; }
+      state.me = u.email; enterApp();
+    })
+    .catch(() => {});
 })();
 </script>
 </body>
