@@ -162,6 +162,11 @@ async function loadMyAccess(){
     const res = await fetch(SB_URL + '/rest/v1/chat_access?select=room&email=eq.' + encodeURIComponent(em), { headers: cgHead() });
     myAccess = res.ok ? new Set((await res.json()).map(r => r.room)) : new Set();
   }catch(e){ if(!myAccess) myAccess = new Set(); }
+  // 艺人本人进自己的房间不需要申请：把自己名下已通过的房间也算作有权限
+  try{
+    const ra = await fetch(SB_URL + '/rest/v1/artists?email=eq.' + encodeURIComponent(em) + '&status=eq.approved&select=slug', { headers: cgHead() });
+    if(ra.ok){ (await ra.json()).forEach(r => { if(r && r.slug) myAccess.add(r.slug); }); }
+  }catch(e){}
 }
 function hasAccess(slug){ return myAccess === 'ALL' || !!(myAccess && myAccess.has(slug)); }
 let cgRoom = null;
