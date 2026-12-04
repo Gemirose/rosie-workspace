@@ -148,6 +148,7 @@
         <div id="ireqList"></div>
       </section>
       <section id="sec-cacc">
+        <div class="bar"><button id="creqReload">刷新</button></div>
         <div class="barTitle">待处理申请</div>
         <div id="creqList"></div>
         <div class="barTitle">生成房间兑换码</div>
@@ -303,7 +304,7 @@ async function loadCacc(){
       '<tr><td>' + esc(r.email) + '</td><td>' + esc(r.room) + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-act="acc-del" data-email="' + esc(r.email) + '" data-room="' + esc(r.room) + '">撤销</button></td></tr>').join('') + '</table>' : '', '还没有人有 CHAT 权限。');
   }catch(e){ table($('creqList'), '', e.message); }
 }
-$('creqReload') && $('creqReload').addEventListener('click', loadCacc);
+$('creqReload').addEventListener('click', loadCacc);
 $('ccGen').addEventListener('click', async () => {
   const room = $('ccRoom').value, code = randCode();
   const r = await api('/rest/v1/chat_codes', { method: 'POST', headers: head({ Prefer: 'return=representation' }), body: JSON.stringify({ code: code, room: room }) });
