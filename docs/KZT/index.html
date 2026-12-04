@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>KZT 控制台</title>
+<link rel="icon" href="../avatar-bighead.webp">
+<style>
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; font-family:-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background:#F2F6FA; color:#22303C; font-size:14px;}
+  .top{position:sticky; top:0; z-index:10; background:rgba(234,243,251,.92); backdrop-filter:blur(10px); border-bottom:1px solid #CFE0EE; padding:12px 16px; display:flex; align-items:center; gap:10px;}
+  .top b{font-size:17px; letter-spacing:.04em;}
+  .top .who{margin-left:auto; color:#5A7085; font-size:12.5px;}
+  button{font:inherit; cursor:pointer; border:1px solid #9DBBD6; background:#fff; color:#2C5A82; border-radius:8px; padding:6px 12px;}
+  button.primary{background:#456E90; border-color:#456E90; color:#fff;}
+  button.danger{border-color:#D8A7A7; color:#A33B3B;}
+  button:disabled{opacity:.5; cursor:default;}
+  input, select, textarea{font:inherit; padding:8px 10px; border:1px solid #B9CCDE; border-radius:8px; background:#fff; color:#22303C;}
+  .loginWrap{max-width:360px; margin:12vh auto 0; background:#fff; border:1px solid #D7E5F1; border-radius:14px; padding:24px 22px; box-shadow:0 8px 30px rgba(69,110,144,.12);}
+  .loginWrap h1{font-size:19px; margin:0 0 4px;}
+  .loginWrap p{color:#5A7085; margin:0 0 16px; font-size:13px;}
+  .loginWrap label{display:block; font-size:12.5px; color:#5A7085; margin:12px 0 5px;}
+  .loginWrap input{width:100%;}
+  .loginWrap button{width:100%; margin-top:18px; padding:10px;}
+  .msg{min-height:20px; font-size:13px; color:#A33B3B; margin-top:10px;}
+  .msg.ok{color:#2E7D4F;}
+  .tabs{display:flex; gap:6px; flex-wrap:wrap; padding:12px 16px 0;}
+  .tabs button.on{background:#456E90; color:#fff; border-color:#456E90;}
+  main{padding:14px 16px 40px; max-width:980px; margin:0 auto;}
+  section{display:none;}
+  section.on{display:block;}
+  .bar{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;}
+  .bar .sp{flex:1;}
+  table{width:100%; border-collapse:collapse; background:#fff; border:1px solid #D7E5F1; border-radius:10px; overflow:hidden;}
+  th, td{padding:8px 10px; border-bottom:1px solid #E6EEF5; text-align:left; vertical-align:top; font-size:13px;}
+  th{background:#EAF3FB; color:#456E90; font-weight:600; white-space:nowrap;}
+  tr:last-child td{border-bottom:none;}
+  td.txt{max-width:340px; word-break:break-word; white-space:pre-wrap;}
+  td.ops{white-space:nowrap;}
+  .pill{display:inline-block; padding:1px 8px; border-radius:99px; font-size:11.5px; background:#EAF3FB; color:#456E90;}
+  .pill.used{background:#F3E3AC; color:#6B5510;}
+  .pill.off{background:#EEE; color:#888;}
+  .empty{color:#8496A6; padding:18px 4px;}
+  .note{color:#8496A6; font-size:12.5px; margin:8px 0;}
+  img.thumb{width:54px; height:72px; object-fit:cover; border-radius:6px; display:block;}
+  @media (prefers-color-scheme: dark){
+    body{background:#141D26; color:#DCE7F0;}
+    .top{background:rgba(22,34,48,.92); border-color:#2C415A;}
+    .loginWrap, table{background:#1B2836; border-color:#2C415A;}
+    th{background:#22344A; color:#A9C8E4;}
+    th, td{border-color:#2C415A;}
+    input, select, textarea{background:#22344A; }background:#22344A; border-color:#3A5878; color:#DCE7F0;}
+    button{background:#22344A; color:#A9C8E4; border-color:#3A5878;}
+    button.primary{background:#456E90; color:#fff;}
+  }
+</style>
+</head>
+<body>
+<div id="loginView">
+  <div class="loginWrap">
+    <h1>KZT 控制台</h1>
+    <p>仅限管理员账号登录。</p>
+    <label>邮箱</label>
+    <input id="liEmail" type="email" autocomplete="username" placeholder="管理员邮箱">
+    <label>密码</label>
+    <input id="liPass" type="password" autocomplete="current-password" placeholder="密码">
+    <button class="primary" id="liBtn">登录</button>
+    <div class="msg" id="liMsg"></div>
+  </div>
+</div>
+
+<div id="appView" hidden>
+  <div class="top"><b>KZT 控制台</b><span class="who" id="who"></span><button id="logoutBtn">退出</button></div>
+  <div class="tabs" id="tabs">
+    <button data-tab="gb" class="on">留言板</button>
+    <button data-tab="chat">聊天室</button>
+    <button data-tab="inv">邀请码</button>
+    <button data-tab="ireq">邀请申请</button>
+    <button data-tab="cacc">CHAT 权限</button>
+    <button data-tab="art">artist 管理</button>
+    <button data-tab="lvl">等级</button>
+  </div>
+  <main>
+    <section id="sec-gb" class="on">
+      <div class="bar"><input id="gbQ" type="search" placeholder="搜名字或内容"><button id="gbReload">刷新</button><span class="sp"></span><span class="note" id="gbCount"></span></div>
+      <div id="gbList"></div>
+    </section>
+    <section id="sec-chat">
+      <div class="bar"><span>房间</span><select id="chatRoom"></select><button id="chatReload">刷新</button><span class="note">管理员视角：能看到全部消息和真实名字。</span></div>
+      <div id="chatList"></div>
+      <div class="note" id="chatNote"></div>
+    </section>
+    <section id="sec-inv">
+      <div class="bar"><button class="primary" id="invGen">生成一个新邀请码</button><button id="invReload">刷新</button><span class="note" id="invMsg"></span></div>
+      <div id="invList"></div>
+    </section>
+    <section id="sec-ireq">
+      <div class="bar"><button id="ireqReload">刷新</button><span class="note">通过 = 自动给他绑定一个未用邀请码，他下次打开博客直接进。</span></div>
+      <div id="ireqList"></div>
+    </section>
+    <section id="sec-cacc">
+      <div class="bar"><b>待处理申请</b><button id="creqReload">刷新</button></div>
+      <div id="creqList"></div>
+      <div class="bar" style="margin-top:20px;"><b>生成房间兑换码</b><select id="ccRoom"></select><button class="primary" id="ccGen">生成</button><span class="note" id="ccMsg"></span></div>
+      <div id="ccList"></div>
+      <div class="bar" style="margin-top:20px;"><b>已有权限（点撤销收回）</b></div>
+      <div id="caccList"></div>
+    </section>
+    <section id="sec-art">
+      <div class="bar"><b>待处理 artist 申请</b><button id="areqReload">刷新</button><span class="note">批准后还要让 rosie 建房间页，才算齐。</span></div>
+      <div id="areqList"></div>
+      <div class="bar" style="margin-top:20px;"><b>已批准 artist</b></div>
+      <div id="artList"></div>
+    </section>
+    <section id="sec-lvl">
+      <div class="bar"><button id="lvlReload">刷新</button><span class="note">排行榜（等级从高到低）。</span></div>
+      <div id="lvlList"></div>
+      <div class="bar" style="margin-top:20px;"><b>我自己的测试等级</b><input id="lvlInput" type="number" min="1" max="1000" placeholder="1–1000" style="width:110px;"><button id="lvlSet">设为测试等级</button><button id="lvlRestore">恢复真实等级</button><span class="note" id="lvlMsg"></span></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const SB_URL = 'https://bbytsiespxrsinhexmtg.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJieXRzaWVzcHhyc2luaGV4bXRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUxNjAsImV4cCI6MjExMTc3MTE2MH0.hu9PZN3NylPgbNrOwsUpreXHW6MfYFsNu85nICUxwHY';
+const ADMIN_EMAIL = '1403887244@qq.com';
+const ROOMS = [['rosie','rosie'],['nirin','NIRIN'],['xinn','xinn'],['niuniu','牛牛'],['tan','Tan'],['br','Briar']];
+let TOK = sessionStorage.getItem('kzt_tok') || '';
+let ME = sessionStorage.getItem('kzt_me') || '';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function head(extra){ return Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + TOK, 'Content-Type': 'application/json' }, extra || {}); }
+async function api(path, opts){
+  const r = await fetch(SB_URL + path, Object.assign({ headers: head() }, opts || {}));
+  if(r.status === 401 || r.status === 403){ throw new Error('权限不够或登录过期'); }
+  return r;
+}
+async function apiJson(path, opts){ const r = await api(path, opts); if(!r.ok) throw new Error('请求失败 ' + r.status); const t = await r.text(); return t ? JSON.parse(t) : null; }
+function fmtT(iso){ if(!iso) return ''; const d = new Date(iso); return (d.getMonth()+1) + '.' + d.getDate() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function randCode(){ const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for(let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+
+/* ---------- 登录 ---------- */
+async function doLogin(){
+  const email = $('liEmail').value.trim(), pass = $('liPass').value;
+  const msg = $('liMsg'); msg.className = 'msg'; msg.textContent = '登录中…';
+  try{
+    const r = await fetch(SB_URL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: pass }) });
+    const j = await r.json();
+    if(!r.ok || !j.access_token) throw new Error(j.error_description || '邮箱或密码不对');
+    if((j.user && j.user.email || '').toLowerCase() !== ADMIN_EMAIL){ msg.textContent = '这个账号不是管理员，控制台只认管理员账号。'; return; }
+    TOK = j.access_token; ME = j.user.email;
+    sessionStorage.setItem('kzt_tok', TOK); sessionStorage.setItem('kzt_me', ME);
+    enterApp();
+  }catch(e){ msg.textContent = e.message || '登录失败，再试一次。'; }
+}
+function enterApp(){
+  $('loginView').hidden = true; $('appView').hidden = false;
+  $('who').textContent = ME;
+  loadGb(); loadChatRooms(); loadInv(); loadIreq(); loadCacc(); loadArt(); loadLvl();
+}
+function doLogout(){ TOK = ''; ME = ''; sessionStorage.removeItem('kzt_tok'); sessionStorage.removeItem('kzt_me'); location.reload(); }
+$('liBtn').addEventListener('click', doLogin);
+$('liPass').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
+$('logoutBtn').addEventListener('click', doLogout);
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]'); if(!b) return;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('main section').forEach(x => x.classList.toggle('on', x.id === 'sec-' + b.getAttribute('data-tab')));
+});
+
+/* ---------- 留言板 ---------- */
+async function loadGb(){
+  const box = $('gbList'); box.innerHTML = '<div class="empty">加载中…</div>';
+  try{
+    const rows = await apiJson('/rest/v1/guestbook?select=id,name,text,loc,badge,level,created_at&order=id.desc&limit=300');
+    const q = $('gbQ').value.trim().toLowerCase();
+    const list = q ? rows.filter(r => (r.name || '').toLowerCase().includes(q) || (r.text || '').toLowerCase().includes(q)) : rows;
+    $('gbCount').textContent = '共 ' + rows.length + ' 条' + (q ? '，筛出 ' + list.length + ' 条' : '');
+    if(!list.length){ box.innerHTML = '<div class="empty">没有留言。</div>'; return; }
+    box.innerHTML = '<table><tr><th>ID</th><th>名字</th><th>内容</th><th>地区</th><th>时间</th><th></th></tr>' + list.map(r =>
+      '<tr><td>' + r.id + '</td><td>' + esc(r.name) + (r.badge ? ' <span class="pill">' + String(r.badge).padStart(2,'0') + '号</span>' : '') + (r.level ? ' <span class="pill">V' + r.level + '</span>' : '') + '</td><td class="txt">' + esc(r.text) + '</td><td>' + esc(r.loc || '') + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-gbdel="' + r.id + '">删除</button></td></tr>').join('') + '</table>';
+  }catch(e){ box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+$('gbReload').addEventListener('click', loadGb);
+$('gbQ').addEventListener('input', loadGb);
+$('gbList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-gbdel]'); if(!b) return;
+  if(!confirm('确定删除这条留言？删了就没了。')) return;
+  b.disabled = true;
+  try{ const r = await api('/rest/v1/guestbook?id=eq.' + b.getAttribute('data-gbdel'), { method: 'DELETE' }); if(!r.ok) throw new Error('删除失败'); loadGb(); }
+  catch(err){ alert(err.message); b.disabled = false; }
+});
+
+/* ---------- 聊天室 ---------- */
+function loadChatRooms(){
+  const sel = $('chatRoom'); sel.innerHTML = ROOMS.map(r => '<option value="' + r[0] + '">' + r[1] + ' 的房间</option>').join('');
+  const cc = $('ccRoom'); cc.innerHTML = ROOMS.map(r => '<option value="' + r[0] + '">' + r[1] + '</option>').join('');
+  loadChat();
+}
+async function loadChat(){
+  const room = $('chatRoom').value; const box = $('chatList');
+  box.innerHTML = '<div class="empty">加载中…</div>';
+  try{
+    const rows = await apiJson('/rest/v1/bubble?room=eq.' + room + '&select=id,name,email,text,img,is_artist,recalled,fan_deleted,created_at&order=id.desc&limit=200');
+    if(!rows.length){ box.innerHTML = '<div class="empty">这个房间还没有消息。</div>'; return; }
+    box.innerHTML = '<table><tr><th>ID</th><th>发送者</th><th>内容</th><th>时间</th><th></th></tr>' + rows.map(r =>
+      '<tr><td>' + r.id + '</td><td>' + esc(r.name) + (r.is_artist ? ' <span class="pill">artist</span>' : '') + '<br><span style="color:#8496A6;font-size:11.5px;">' + esc(r.email || '') + '</span></td><td class="txt">' + (r.recalled ? '<span class="pill off">已撤回</span> ' : '') + (r.fan_deleted ? '<span class="pill off">粉丝已删除</span> ' : '') + esc(r.text) + (r.img ? '<br><a href="' + esc(r.img) + '" target="_blank" rel="noopener"><img class="thumb" src="' + esc(r.img) + '" alt=""></a>' : '') + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-chatdel="' + r.id + '">删除</button></td></tr>').join('') + '</table>';
+  }catch(e){ box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+$('chatReload').addEventListener('click', loadChat);
+$('chatRoom').addEventListener('change', loadChat);
+$('chatList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-chatdel]'); if(!b) return;
+  if(!confirm('确定删除这条聊天消息？删了就没了。')) return;
+  b.disabled = true;
+  try{
+    const r = await api('/rest/v1/bubble?id=eq.' + b.getAttribute('data-chatdel'), { method: 'DELETE' });
+    if(!r.ok) throw new Error('删除失败');
+    $('chatNote').textContent = ''; loadChat();
+  }catch(err){ $('chatNote').textContent = '这条没删掉：聊天记录的管理员删除权限还要跑一次开通用的小 SQL，跟 rosie 说一声就行。'; b.disabled = false; }
+});
+/* ---------- 邀请码 ---------- */
+async function genInviteCode(){
+  const rows = await apiJson('/rest/v1/invites?select=batch');
+  const counts = {};
+  (rows || []).forEach(r => { const b = r.batch || 1; counts[b] = (counts[b] || 0) + 1; });
+  let batch = Math.max.apply(null, Object.keys(counts).map(Number).concat([1]));
+  if(counts[batch] >= 5) batch += 1;
+  for(let i = 0; i < 5; i++){
+    const code = randCode();
+    const r = await api('/rest/v1/invites', { method: 'POST', headers: head({ Prefer: 'return=representation' }), body: JSON.stringify({ code: code, batch: batch }) });
+    if(r.ok){ const ins = await r.json(); if(ins.length) return code; }
+  }
+  return null;
+}
+async function loadInv(){
+  const box = $('invList'); box.innerHTML = '<div class="empty">加载中…</div>';
+  try{
+    const rows = await apiJson('/rest/v1/invites?select=code,batch,used_by,used_at,created_at&order=batch.asc,used_at.asc');
+    box.innerHTML = '<table><tr><th>批次</th><th>邀请码</th><th>状态</th><th>使用者</th><th>使用时间</th></tr>' + rows.map(r =>
+      '<tr><td>' + (r.batch || 1) + '</td><td><b>' + esc(r.code) + '</b></td><td>' + (r.used_by ? '<span class="pill used">已用</span>' : '<span class="pill">未用</span>') + '</td><td>' + esc(r.used_by || '') + '</td><td>' + fmtT(r.used_at) + '</td></tr>').join('') + '</table>';
+  }catch(e){ box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+$('invReload').addEventListener('click', loadInv);
+$('invGen').addEventListener('click', async () => {
+  $('invMsg').textContent = '生成中…';
+  const code = await genInviteCode();
+  $('invMsg').textContent = code ? ('已生成：' + code) : '没生成成功，再试一次。';
+  loadInv();
+});
+
+/* ---------- 邀请申请 ---------- */
+async function loadIreq(){
+  const box = $('ireqList'); box.innerHTML = '<div class="empty">加载中…</div>';
+  try{
+    const rows = await apiJson('/rest/v1/invite_requests?select=id,email,name,status,code,created_at&order=created_at.desc&limit=100');
+    if(!rows.length){ box.innerHTML = '<div class="empty">还没有邀请申请。</div>'; return; }
+    box.innerHTML = '<table><tr><th>申请人</th><th>邮箱</th><th>状态</th><th>时间</th><th></th></tr>' + rows.map(r =>
+      '<tr><td>' + esc(r.name || '') + '</td><td>' + esc(r.email) + '</td><td>' + (r.status === 'pending' ? '<span class="pill used">待处理</span>' : esc(r.status)) + (r.code ? ' · 码 ' + esc(r.code) : '') + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops">' + (r.status === 'pending' ? '<button class="primary" data-ireq-ok="' + r.id + '" data-email="' + esc(r.email) + '">通过</button> <button class="danger" data-ireq-no="' + r.id + '">拒绝</button>' : '') + '</td></tr>').join('') + '</table>';
+  }catch(e){ box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+$('ireqReload').addEventListener('click', loadIreq);
+$('ireqList').addEventListener('click', async e => {
+  const okB = e.target.closest('button[data-ireq-ok]'), noB = e.target.closest('button[data-ireq-no]');
+  const btn = okB || noB; if(!btn) return;
+  btn.disabled = true;
+  try{
+    if(noB){
+      const r = await api('/rest/v1/invite_requests?id=eq.' + noB.getAttribute('data-ireq-no'), { method: 'PATCH', body: JSON.stringify({ status: 'rejected', decided_at: new Date().toISOString() }) });
+      if(!r.ok) throw new Error('处理失败');
+    } else {
+      const id = okB.getAttribute('data-ireq-ok'), email = okB.getAttribute('data-email');
+      let code = null;
+      const free = await apiJson('/rest/v1/invites?used_by=is.null&select=code&limit=1');
+      if(free && free.length) code = free[0].code; else code = await genInviteCode();
+      if(!code) throw new Error('没有可用的邀请码');
+      const up = await api('/rest/v1/invites?code=eq.' + encodeURIComponent(code), { method: 'PATCH', body: JSON.stringify({ used_by: email, used_at: new Date().toISOString() }) });
+      if(!up.ok) throw new Error('绑码失败');
+      const r = await api('/rest/v1/invite_requests?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ status: 'approved', code: code, decided_at: new Date().toISOString() }) });
+      if(!r.ok) throw new Error('处理失败');
+    }
+    loadIreq(); loadInv();
+  }catch(err){ alert(err.message); btn.disabled = false; }
+});
+
+/* ---------- CHAT 权限 ---------- */
+async function loadCacc(){
+  const cb = $('creqList'), lb = $('ccList'), ab = $('caccList');
+  cb.innerHTML = lb.innerHTML = ab.innerHTML = '<div class="empty">加载中…</div>';
+  try{
+    const reqs = await apiJson('/rest/v1/chat_requests?status=eq.pending&select=id,email,name,room,created_at&order=created_at.asc');
+    cb.innerHTML = reqs.length ? '<table><tr><th>申请人</th><th>邮箱</th><th>房间</th><th>时间</th><th></th></tr>' + reqs.map(r =>
+      '<tr><td>' + esc(r.name || '') + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.room) + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="primary" data-creq-ok="' + r.id + '" data-email="' + esc(r.email) + '" data-room="' + esc(r.room) + '">通过</button> <button class="danger" data-creq-no="' + r.id + '">拒绝</button></td></tr>').join('') + '</table>' : '<div class="empty">没有待处理的 CHAT 申请。</div>';
+    const codes = await apiJson('/rest/v1/chat_codes?used_by=is.null&select=code,room,created_at&order=created_at.desc&limit=100');
+    lb.innerHTML = codes.length ? '<table><tr><th>兑换码</th><th>房间</th><th>生成时间</th></tr>' + codes.map(r => '<tr><td><b>' + esc(r.code) + '</b></td><td>' + esc(r.room) + '</td><td>' + fmtT(r.created_at) + '</td></tr>').join('') + '</table>' : '<div class="empty">没有未用的兑换码。</div>';
+    const acc = await apiJson('/rest/v1/chat_access?select=email,room,created_at&order=created_at.desc&limit=300');
+    ab.innerHTML = acc.length ? '<table><tr><th>邮箱</th><th>房间</th><th>开通时间</th><th></th></tr>' + acc.map(r =>
+      '<tr><td>' + esc(r.email) + '</td><td>' + esc(r.room) + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-acc-del="' + esc(r.email) + '" data-room="' + esc(r.room) + '">撤销</button></td></tr>').join('') + '</table>' : '<div class="empty">还没有人有 CHAT 权限。</div>';
+  }catch(e){ cb.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+$('creqReload').addEventListener('click', loadCacc);
+$('ccGen').addEventListener('click', async () => {
+  const room = $('ccRoom').value, code = randCode();
+  const r = await api('/rest/v1/chat_codes', { method: 'POST', headers: head({ Prefer: 'return=representation' }), body: JSON.stringify({ code: code, room: room }) });
+  $('ccMsg').textContent = r.ok ? ('已生成 ' + room + ' 的兑换码：' + code) : '没生成成功，再试一次。';
+  loadCacc();
+});
+document.addEventListener('click', async e => {
+  const okB = e.target.closest('button[data-creq-ok]'), noB = e.target.closest('button[data-creq-no]'), delB = e.target.closest('button[data-acc-del]');
+  const btn = okB || noB || delB; if(!btn) return;
+  btn.disabled = true;
+  try{
+    if(okB){
+      const ins = await api('/rest/v1/chat_access', { method: 'POST', headers: head({ Prefer: 'return=representation' }), body: JSON.stringify({ email: okB.getAttribute('data-email'), room: okB.getAttribute('data-room') }) });
+      if(!ins.ok) throw new Error('授权失败');
+      const up = await api('/rest/v1/chat_requests?id=eq.' + okB.getAttribute('data-creq-ok'), { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) });
+      if(!up.ok) throw new Error('处理失败');
+    } else if(noB){
+      const up = await api('/rest/v1/chat_requests?id=eq.' + noB.getAttribute('data-creq-no'), { method: 'PATCH', body: JSON.stringify({ status: 'rejected' }) });
+      if(!up.ok) throw new Error('处理失败');
+    } else if(delB){
+      if(!confirm('确定撤销这个账号进 ' + delB.getAttribute('data-room') + ' 房间的权限？')) { btn.disabled = false; return; }
+      const r = await api('/rest/v1/chat_access?email=eq.' + encodeURIComponent(delB.getAttribute('data-acc-del')) + '&room=eq.' + encodeURIComponent(delB.getAttribute('data-room')), { method: 'DELETE' });
+      if(!r.ok) throw new Error('撤销失败，这个权限可能还要跑一次开通 SQL，跟 rosie 说一声。');
+    }
+    loadCacc();
+  }catch(err){ alert(err.message); btn.disabled = false; }
+});
+
+/* ---------- artist 管理 ---------- */
+async function loadArt(){
+  const rb = $('areqList'), ab = $('artList');
+  rb.innerHTML = ab.innerHTML = '<div class="empty">加载中…</div>';
+  try{
+    const reqs = await apiJson('/rest/v1/artist_requests?status=eq.pending&select=id,email,name,created_at&order=created_at.asc');
+    rb.innerHTML = reqs.length ? '<table><tr><th>申请人</th><th>邮箱</th><th>时间</th><th></th></tr>' + reqs.map(r =>
+      '<tr><td>' + esc(r.name || '') + '</td><td>' + esc(r.email) + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="primary" data-areq-ok="' + r.id + '">批准</button> <button class="danger" data-areq-no="' + r.id + '">拒绝</button></td></tr>').join('') + '</table>' : '<div class="empty">没有待处理的 artist 申请。</div>';
+    const arts = await apiJson('/rest/v1/artists?status=eq.approved&select=id,email,name,slug,features&order=slug.asc');
+    ab.innerHTML = arts.length ? '<table><tr><th>名字</th><th>房间</th><th>邮箱</th><th>发照片</th></tr>' + arts.map(r => {
+      const on = r.features && r.features.photos === true;
+      return '<tr><td>' + esc(r.name) + '</td><td>/' + esc(r.slug) + '</td><td>' + esc(r.email) + '</td><td class="ops"><button data-photo="' + r.id + '" data-on="' + (on ? '1' : '0') + '">' + (on ? '开着 · 点我关' : '关着 · 点我开') + '</button></td></tr>';
+    }).join('') + '</table>' : '<div class="empty">还没有批准的 artist。</div>';
+    window.__arts = arts;
+  }catch(e){ rb.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+$('areqReload').addEventListener('click', loadArt);
+document.addEventListener('click', async e => {
+  const okB = e.target.closest('button[data-areq-ok]'), noB = e.target.closest('button[data-areq-no]'), phB = e.target.closest('button[data-photo]');
+  const btn = okB || noB || phB; if(!btn) return;
+  btn.disabled = true;
+  try{
+    if(phB){
+      const row = (window.__arts || []).find(a => String(a.id) === phB.getAttribute('data-photo'));
+      const feats = Object.assign({}, row ? row.features : {});
+      feats.photos = phB.getAttribute('data-on') !== '1';
+      const r = await api('/rest/v1/artists?id=eq.' + phB.getAttribute('data-photo'), { method: 'PATCH', body: JSON.stringify({ features: feats }) });
+      if(!r.ok) throw new Error('改失败');
+    } else {
+      const id = (okB || noB).getAttribute(okB ? 'data-areq-ok' : 'data-areq-no');
+      const rows = await apiJson('/rest/v1/artist_requests?id=eq.' + id + '&select=email,name');
+      if(!rows || !rows.length) throw new Error('这条申请找不到了');
+      const email = rows[0].email, nm = rows[0].name || '';
+      if(noB){
+        const r = await api('/rest/v1/artist_requests?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ status: 'rejected' }) });
+        if(!r.ok) throw new Error('处理失败');
+      } else {
+        let slug;
+        if(/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(nm)) slug = nm.toLowerCase();
+        else { const pre = (email.split('@')[0] || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); slug = (pre && pre !== 'rosie' && pre !== 'nirin') ? pre : ('artist' + id); }
+        const ins = await api('/rest/v1/artists', { method: 'POST', headers: head({ Prefer: 'return=representation' }), body: JSON.stringify({ email: email, name: nm, slug: slug }) });
+        if(!ins.ok){
+          const ut = await api('/rest/v1/artists?email=eq.' + encodeURIComponent(email), { method: 'PATCH', body: JSON.stringify({ status: 'approved', name: nm, slug: slug }) });
+          if(!ut.ok) throw new Error('建 artist 失败');
+        }
+        const r = await api('/rest/v1/artist_requests?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) });
+        if(!r.ok) throw new Error('处理失败');
+        alert('已批准。房间地址 /' + slug + ' —— 还要让 rosie 把房间页建出来，跟她说一声。');
+      }
+    }
+    loadArt();
+  }catch(err){ alert(err.message); btn.disabled = false; }
+});
+
+/* ---------- 等级 ---------- */
+async function lvRpc(fn, params){
+  const r = await api('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(params || {}) });
+  if(!r.ok) throw new Error('调用失败');
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+async function loadLvl(){
+  const box = $('lvlList'); box.innerHTML = '<div class="empty">加载中…</div>';
+  try{
+    const rows = await apiJson('/rest/v1/levels?select=*&order=level.desc&limit=100');
+    if(!rows || !rows.length){ box.innerHTML = '<div class="empty">还没有等级数据。</div>'; return; }
+    box.innerHTML = '<table><tr><th>名字</th><th>等级</th><th>真实等级</th><th>连续签到</th></tr>' + rows.map(r =>
+      '<tr><td>' + esc(r.name || r.email || '') + '</td><td>V' + r.level + '</td><td>' + (r.real_level != null ? 'V' + r.real_level : '—') + '</td><td>' + (r.streak != null ? r.streak + ' 天' : '—') + '</td></tr>').join('') + '</table>';
+  }catch(e){ box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+$('lvlReload').addEventListener('click', loadLvl);
+$('lvlSet').addEventListener('click', async () => {
+  const n = parseInt($('lvlInput').value, 10);
+  if(!n || n < 1 || n > 1000){ $('lvlMsg').textContent = '请输入 1 到 1000。'; return; }
+  try{ const rows = await lvRpc('admin_set_level', { p_level: n }); const ns = Array.isArray(rows) ? rows[0] : rows; $('lvlMsg').textContent = ns ? ('已设为测试等级 V' + ns.level + '，真实等级 V' + (ns.real_level != null ? ns.real_level : ns.level) + ' 已保存。') : '已设置。'; loadLvl(); }
+  catch(e){ $('lvlMsg').textContent = '设置失败。'; }
+});
+$('lvlRestore').addEventListener('click', async () => {
+  try{ const rows = await lvRpc('admin_restore_level'); const ns = Array.isArray(rows) ? rows[0] : rows; $('lvlMsg').textContent = ns ? ('已恢复到真实等级 V' + ns.level + '。') : '已恢复。'; loadLvl(); }
+  catch(e){ $('lvlMsg').textContent = '恢复失败。'; }
+});
+
+/* ---------- 启动 ---------- */
+(async function init(){
+  if(!TOK) return;
+  try{
+    const r = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + TOK } });
+    const u = await r.json();
+    if(!r.ok || (u.email || '').toLowerCase() !== ADMIN_EMAIL){ doLogout(); return; }
+    ME = u.email; enterApp();
+  }catch(e){ /* 网络问题就留在登录页 */ }
+})();
+</script>
+</body>
+</html>
