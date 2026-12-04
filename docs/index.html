@@ -53,7 +53,7 @@
   @media (max-width:640px){.wrap{padding:0 24px 40px;}}
   @media (max-width:360px){.wrap{padding:0 16px 32px;}}
   /* 刊头 */
-  .masthead{position:fixed; top:0; left:0; right:0; z-index:70; padding-top:env(safe-area-inset-top, 0px);
+  .masthead{position:fixed; top:0; left:0; right:0; z-index:70; padding-top:max(env(safe-area-inset-top, 0px), var(--sat, 0px));
     background:rgba(203,228,246,.55);
     -webkit-backdrop-filter:blur(16px) saturate(1.55); backdrop-filter:blur(16px) saturate(1.55);
     border-bottom:1px solid rgba(127,168,201,.35);
@@ -73,8 +73,8 @@
     .navBtns{order:2;}
   }
   @media (max-width:360px){.mastIn{padding:8px 16px;}}
-  .wrap{padding-top:calc(80px + env(safe-area-inset-top, 0px));}
-  @media (max-width:640px){.wrap{padding-top:calc(88px + env(safe-area-inset-top, 0px));}}
+  .wrap{padding-top:calc(80px + max(env(safe-area-inset-top, 0px), var(--sat, 0px)));}
+  @media (max-width:640px){.wrap{padding-top:calc(88px + max(env(safe-area-inset-top, 0px), var(--sat, 0px)));}}
   section[id]{scroll-margin-top:96px;}
   .wordmark{font-family:var(--serif); font-size:24px; font-weight:600; letter-spacing:.14em; color:var(--text); line-height:1.2;}
   .mastSub{font-size:12px; color:var(--muted); margin-top:4px;}
@@ -412,7 +412,7 @@
   body{overflow:hidden;}
   .masthead{box-sizing:border-box;}
   .mastIn{height:auto;}
-  .wrap{position:fixed; left:0; right:0; bottom:0; top:calc(var(--navh) + env(safe-area-inset-top, 0px)); overflow-y:auto; overflow-x:hidden; overscroll-behavior:none; padding:14px 40px 48px;}
+  .wrap{position:fixed; left:0; right:0; bottom:0; top:calc(var(--navh) + max(env(safe-area-inset-top, 0px), var(--sat, 0px))); overflow-y:auto; overflow-x:hidden; overscroll-behavior:none; padding:14px 40px 48px;}
   @media (max-width:1024px){.wrap{padding:14px 32px 48px;}}
   @media (max-width:640px){.wrap{padding:12px 24px 40px;}}
   @media (max-width:360px){.wrap{padding:12px 16px 32px;}}
@@ -599,16 +599,16 @@
   .roomCardSub{font-size:12.5px; color:var(--muted);}
   .roomCardGo{color:var(--accent); font-size:13.5px; font-weight:600; flex:none;}
   /* ===== 顶部导航重构版（最终规则，覆盖前面所有导航补丁） ===== */
-  body{background:linear-gradient(to bottom, rgba(160,201,235,.85) 0, rgba(160,201,235,.85) env(safe-area-inset-top, 0px), var(--bg) env(safe-area-inset-top, 0px)); background-color:var(--bg);}
-  html[data-theme="dark"] body{background:linear-gradient(to bottom, rgba(22,34,48,.92) 0, rgba(22,34,48,.92) env(safe-area-inset-top, 0px), var(--bg) env(safe-area-inset-top, 0px)); background-color:var(--bg);}
+  body{background:linear-gradient(to bottom, rgba(160,201,235,.85) 0, rgba(160,201,235,.85) max(env(safe-area-inset-top, 0px), var(--sat, 0px)), var(--bg) max(env(safe-area-inset-top, 0px), var(--sat, 0px))); background-color:var(--bg);}
+  html[data-theme="dark"] body{background:linear-gradient(to bottom, rgba(22,34,48,.92) 0, rgba(22,34,48,.92) max(env(safe-area-inset-top, 0px), var(--sat, 0px)), var(--bg) max(env(safe-area-inset-top, 0px), var(--sat, 0px))); background-color:var(--bg);}
   .masthead{position:fixed; top:0; left:0; right:0; z-index:70; box-sizing:border-box;
-    padding-top:env(safe-area-inset-top, 0px);
+    padding-top:max(env(safe-area-inset-top, 0px), var(--sat, 0px));
     background:rgba(203,228,246,.55);
     -webkit-backdrop-filter:blur(16px) saturate(1.55); backdrop-filter:blur(16px) saturate(1.55);
     border-bottom:1px solid rgba(127,168,201,.35);
     border-bottom-left-radius:24px; border-bottom-right-radius:24px;
     box-shadow:0 8px 28px rgba(82,127,163,.12);}
-  .masthead::before{content:""; position:absolute; left:0; right:0; bottom:100%; height:env(safe-area-inset-top, 0px);
+  .masthead::before{content:""; position:absolute; left:0; right:0; bottom:100%; height:max(env(safe-area-inset-top, 0px), var(--sat, 0px));
     background:rgba(203,228,246,.55);
     -webkit-backdrop-filter:blur(16px) saturate(1.55); backdrop-filter:blur(16px) saturate(1.55);}
   html[data-theme="dark"] .masthead{background:rgba(22,34,48,.6); border-bottom-color:rgba(169,200,228,.16); box-shadow:0 8px 28px rgba(0,0,0,.28);}
@@ -1582,6 +1582,21 @@
   syncThemeColor();
 
   // 导航栏高度由内容决定（上下等距内边距，天然居中）；内容区起点用实测高度对齐
+  // 安全区兜底：某些内置浏览器里 env(safe-area-inset-top) 量出来是 0，顶栏会被状态栏盖住一半；量到 0 且是 iPhone 时按机型补一个值。
+  (function(){
+    try{
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none;';
+      document.body.appendChild(probe);
+      var envTop = probe.getBoundingClientRect().height;
+      probe.remove();
+      if(envTop < 1 && /iPhone|iPod/.test(navigator.userAgent || '')){
+        var sh = Math.max(screen.width || 0, screen.height || 0);
+        var sat = sh >= 812 ? ((sh === 852 || sh === 874 || sh === 932 || sh === 956) ? 59 : 47) : 20;
+        document.documentElement.style.setProperty('--sat', sat + 'px');
+      }
+    }catch(e){}
+  })();
   function fitNav(){
     const m = document.querySelector('.masthead'), w = document.querySelector('.wrap');
     if(m && w) w.style.top = m.offsetHeight + 'px';
@@ -1606,7 +1621,7 @@
     return '<span class="lvlChip ' + lvlTier(l) + (big ? ' big' : '') + '">V' + l + '</span>';
   }
   function guestRow(text, who, dstr, loc, badge, id, level){
-    const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' bluesilver' : badge === 2 ? ' pink' : badge === 3 ? ' wine' : badge === 4 ? ' mint' : badge === 5 ? ' pink' : badge === 7 ? ' purple' : badge === 8 ? ' bluesilver' : === 9 ? ' creamyellow' : ' silver') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
+    const chip = badge ? '<span class="badgeChip' + (badge === 1 ? ' bluesilver' : badge === 2 ? ' pink' : badge === 3 ? ' wine' : badge === 4 ? ' mint' : badge === 5 ? ' pink' : badge === 7 ? ' purple' : badge === 8 ? ' bluesilver' : badge === 9 ? ' creamyellow' : ' silver') + '">特邀测试官 ' + String(badge).padStart(2, '0') + '号</span>' : '';
     const del = (id && isAdmin()) ? '<button type="button" class="gDel" data-del="' + id + '">删除</button>' : '';
     return '<div class="g"><span class="msg">' + esc(text) + '</span><span class="who">' + del + chip + lvlChipHTML(level || (window.__lvByName || {})[who] || 0) + esc(who) + (loc ? ' · ' + esc(loc) : '') + (dstr ? ' · ' + dstr : '') + '</span></div>';
   }
@@ -1913,7 +1928,7 @@
   function fillNote(el, item){
     const b = parseInt(item.badge, 10);
     const who = (item.name && item.name !== '路过的朋友') ? item.name : '访客';
-    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : b === 5 ? ' pink' : b === 7 ? ' purple' : b === 8 ? ' bluesilver' : === 9 ? ' creamyellow' : ' silver') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + lvlChipHTML(parseInt(item.level, 10) || (window.__lvByName || {})[item.name] || 0) + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
+    el.innerHTML = (b > 0 ? '<span class="badgeChip' + (b === 1 ? ' bluesilver' : b === 2 ? ' pink' : b === 3 ? ' wine' : b === 4 ? ' mint' : b === 5 ? ' pink' : b === 7 ? ' purple' : b === 8 ? ' bluesilver' : b === 9 ? ' creamyellow' : ' silver') + '">特邀测试官 ' + String(b).padStart(2, '0') + '号</span>' : '') + lvlChipHTML(parseInt(item.level, 10) || (window.__lvByName || {})[item.name] || 0) + '<span class="noteName">' + esc(who) + '</span>：' + esc(item.text);
   }
   function startNote(i){
     const L = laneState[i];
@@ -3054,7 +3069,7 @@
     $('setMail').textContent = '账号：' + ((s.user && s.user.email) || '');
     const sbEl = $('setBadge');
     const bn = (typeof myBadge === 'function') ? myBadge() : 0;
-    if(bn){ sbEl.hidden = false; sbEl.innerHTML = '我的铭牌：<span class="badgeChip' + (bn === 1 ? ' bluesilver' : bn === 2 ? ' pink' : bn === 3 ? ' wine' : bn === 4 ? ' mint' : bn === 5 ? ' pink' : bn === 7 ? ' purple' : bn === 8 ? ' bluesilver' : === 9 ? ' creamyellow' : ' silver') + '">特邀测试官 ' + String(bn).padStart(2, '0') + '号</span>'; }
+    if(bn){ sbEl.hidden = false; sbEl.innerHTML = '我的铭牌：<span class="badgeChip' + (bn === 1 ? ' bluesilver' : bn === 2 ? ' pink' : bn === 3 ? ' wine' : bn === 4 ? ' mint' : bn === 5 ? ' pink' : bn === 7 ? ' purple' : bn === 8 ? ' bluesilver' : bn === 9 ? ' creamyellow' : ' silver') + '">特邀测试官 ' + String(bn).padStart(2, '0') + '号</span>'; }
     else { sbEl.hidden = true; }
     $('setName').value = myName();
     renderSetLevel();
