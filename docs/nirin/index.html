@@ -918,7 +918,7 @@
     const cur = new Date();
     if(!days.has(dayKey(cur))) cur.setDate(cur.getDate() - 1);
     while(days.has(dayKey(cur))){ streak++; cur.setDate(cur.getDate() - 1); }
-    if(streak > 0){ el.textContent = '连续聊天 ' + streak + ' 天'; el.hidden = false; }
+    if(streak > 0){ el.textContent = '已订阅 ' + streak + ' 天'; el.hidden = false; }
     else el.hidden = true;
   }
   function quoteMsg(id){
