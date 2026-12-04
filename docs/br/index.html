@@ -682,7 +682,7 @@
 <div id="roomApp" style="display:none;">
   <header class="roomTop">
     <a class="roomBackBtn" href="../#orchat" aria-label="返回">←</a>
-    <span class="roomTopAva roomTopAvaTxt" style="background:hsl(346,45%,70%);">B</span>
+    <img class="roomTopAva" src="../br.webp" alt="">
     <div class="roomTopMeta">
       <div class="roomTopName">Briar <span class="artistChip">artist</span></div>
       <div class="roomTopSub">ORCHAT · 聊天室</div>
@@ -813,7 +813,7 @@
   // 在每个粉丝眼里都会变成粉丝自己的名字。
   const chatRoom = 'br';
   const roomArtistName = 'Briar';
-  const roomArtistAva = '';
+  const roomArtistAva = '../br.webp';
   let roomArtistEmail = chatRoom === 'rosie' ? 'artist@rosie.local' : '';
   let myEmail = '', isRoomArtist = false, isAdminViewer = false;
   let lastChatKey = '', sending = false, lastChatSend = 0, pendingQuote = null;
