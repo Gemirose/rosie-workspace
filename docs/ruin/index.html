@@ -104,13 +104,23 @@
   #fatal.show{display:flex}
   #fatal .card{border-color:rgba(220,90,75,.4)}
   #fatal-text{font:12px/1.6 ui-monospace,Menlo,monospace;color:#f0b8ae;white-space:pre-wrap;text-align:left;margin-top:10px}
-  /* ── 默认横屏：竖屏打开时整个画面旋转 90°，用户自然把手机横过来 ── */
+  /* ── 默认横屏：竖屏打开时整个画面旋转 90°，用户自然把手机横过来。
+        .rot 由页头小脚本按与游戏输入层完全相同的条件开关，保证画面与操作永远同步 ── */
   #app{position:fixed;inset:0;overflow:hidden;background:#0d1620}
-  @media (orientation:portrait) and (pointer:coarse){
-    #app{width:100vh;height:100vw;left:50%;top:50%;right:auto;bottom:auto;
-      transform:translate(-50%,-50%) rotate(90deg)}
-  }
+  html.rot #app{width:100vh;width:100dvh;height:100vw;height:100dvw;left:50%;top:50%;right:auto;bottom:auto;
+    transform:translate(-50%,-50%) rotate(90deg)}
+  html.rot .hud-top{padding:8px 10px 0}
+  html.rot .hud-bottom{padding:0 12px 12px}
 </style>
+<script>
+  /* 默认横屏开关：条件与游戏输入层的坐标换算完全一致，两边永远同步 */
+  (function () {
+    var mq = matchMedia('(orientation: portrait) and (pointer: coarse)');
+    function apply() { document.documentElement.classList.toggle('rot', mq.matches); }
+    if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply);
+    apply();
+  })();
+</script>
 <script type="importmap">
 {
   "imports": {
@@ -186,6 +196,6 @@
   </div>
  </div>
 
-  <script type="module" src="./game.js"></script>
+  <script type="module" src="./game.js?v=2"></script>
 </body>
 </html>
