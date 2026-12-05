@@ -104,6 +104,15 @@
   #fatal.show{display:flex}
   #fatal .card{border-color:rgba(220,90,75,.4)}
   #fatal-text{font:12px/1.6 ui-monospace,Menlo,monospace;color:#f0b8ae;white-space:pre-wrap;text-align:left;margin-top:10px}
+  /* ── 竖屏提示（iOS 网页无法强制锁横屏，只能提示） ── */
+  #rotate-hint{position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;
+    background:rgba(6,12,18,.55);backdrop-filter:blur(3px);pointer-events:none}
+  #rotate-hint .rh{background:var(--glass);border:1px solid var(--glass-line);border-radius:16px;padding:14px 22px;
+    font-size:15px;letter-spacing:.06em;color:var(--ink)}
+  #rotate-hint .rh b{color:var(--gold)}
+  @media (orientation:portrait) and (pointer:coarse){
+    body:not(.locked) #rotate-hint{display:flex}
+  }
 </style>
 <script type="importmap">
 {
@@ -122,6 +131,7 @@
   </div>
 
   <div id="crosshair"></div>
+  <div id="rotate-hint"><div class="rh">把手机 <b>横过来</b> 玩，视野更宽 📱↻</div></div>
   <div id="toast"></div>
 
   <div class="hud-top">
