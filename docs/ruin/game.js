@@ -1,5 +1,5 @@
 // src/main.ts
-import * as THREE11 from "three";
+import * as THREE13 from "three";
 import * as RAPIER3 from "@dimforge/rapier3d-compat";
 
 // src/config.ts
@@ -882,16 +882,6 @@ function brickTexture(size = 256) {
   x.putImageData(img, 0, 0);
   return tex(c);
 }
-function windowsTexture() {
-  const S = 128, [c, x] = mk(S, S), r = rng(41);
-  x.fillStyle = "#21404c";
-  x.fillRect(0, 0, S, S);
-  for (let j = 0; j < 8; j++) for (let i = 0; i < 6; i++) {
-    x.fillStyle = r() < 0.07 ? "#e6bf7a" : "#10303c";
-    x.fillRect(6 + i * 20, 5 + j * 15, 12, 9);
-  }
-  return tex(c);
-}
 function radialTexture() {
   const [c, x] = mk(64, 64), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, "rgba(255,255,255,1)");
@@ -1572,9 +1562,296 @@ var Flashes = class {
   }
 };
 
-// src/building.ts
+// src/player.ts
+var Player = class {
+  x = 0;
+  y = 0;
+  z = 0;
+  // y = 脚下高度
+  yaw = 0;
+  pitch = 0;
+  vy = 0;
+  grounded = true;
+  riding = false;
+  walkPhase = 0;
+  speed = 0;
+  vx = 0;
+  vz = 0;
+  walls = [];
+  conv = { x: 0, z: 0 };
+  teleport(x, y, z) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    this.vx = this.vz = this.vy = 0;
+    this.riding = false;
+    this.grounded = true;
+  }
+  look(dx, dy) {
+    this.yaw -= dx;
+    this.pitch = Math.max(-CONFIG.input.pitchLimit, Math.min(CONFIG.input.pitchLimit, this.pitch - dy));
+  }
+  update(dt, mx, my, sprint, env) {
+    const P = CONFIG.player, M = CONFIG.world;
+    const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+    const want = sprint && !this.riding ? P.sprint : P.walk;
+    const len = Math.hypot(mx, my), k = len > 1 ? 1 / len : 1;
+    const tx = (mx * cy - my * sy) * k * want, tz = (-mx * sy - my * cy) * k * want;
+    const a = Math.min(1, P.accel * dt);
+    this.vx += (tx - this.vx) * a;
+    this.vz += (tz - this.vz) * a;
+    this.conv.x = 0;
+    this.conv.z = 0;
+    if (this.grounded) env.conveyor(this.x, this.z, this.y, this.conv);
+    const ox = this.x, oz = this.z, oy = this.y;
+    this.x += (this.vx + this.conv.x) * dt;
+    this.z += (this.vz + this.conv.z) * dt;
+    const r = P.radius;
+    this.walls.length = 0;
+    env.walls(this.x, this.z, this.y, this.walls);
+    for (let it = 0; it < 3; it++) for (const b of this.walls) {
+      const cx = Math.max(b.minX, Math.min(this.x, b.maxX)), cz = Math.max(b.minZ, Math.min(this.z, b.maxZ));
+      const dx = this.x - cx, dz = this.z - cz, d2 = dx * dx + dz * dz;
+      if (d2 >= r * r) continue;
+      if (d2 > 1e-8) {
+        const d = Math.sqrt(d2), push = (r - d) / d;
+        this.x += dx * push;
+        this.z += dz * push;
+      } else {
+        const l = this.x - b.minX, rr = b.maxX - this.x, t = this.z - b.minZ, bt = b.maxZ - this.z, m = Math.min(l, rr, t, bt);
+        if (m === l) this.x = b.minX - r;
+        else if (m === rr) this.x = b.maxX + r;
+        else if (m === t) this.z = b.minZ - r;
+        else this.z = b.maxZ + r;
+      }
+    }
+    const hd = Math.hypot(this.x - ox, this.z - oz);
+    let g = env.groundY(this.x, this.z, this.y);
+    if (!env.passable(this.x, this.z) || this.grounded && g - this.y > P.step * 0.6 + M.maxSlope * hd) {
+      this.x = ox;
+      this.z = oz;
+      this.vx = this.vz = 0;
+      g = env.groundY(this.x, this.z, this.y);
+    }
+    const ride = env.ride(this.x, this.z, this.y);
+    if (ride !== null) {
+      this.y = ride;
+      this.vy = 0;
+      this.grounded = true;
+      this.riding = true;
+    } else {
+      this.riding = false;
+      if (this.grounded && this.y - g <= 0.35 && this.y - g >= -P.step) {
+        this.y = g;
+        this.vy = 0;
+      } else {
+        this.grounded = false;
+        this.vy -= 9.81 * dt;
+        this.y += this.vy * dt;
+        if (this.y <= g) {
+          this.y = g;
+          this.vy = 0;
+          this.grounded = true;
+        }
+      }
+    }
+    if (this.y < -60) {
+      this.y = oy;
+      this.vy = 0;
+    }
+    this.speed = Math.hypot(this.vx, this.vz);
+    this.walkPhase += this.speed * dt * 2.1;
+  }
+  eyeY() {
+    return this.y + CONFIG.player.eye + Math.sin(this.walkPhase * 2) * 0.035 * Math.min(1, this.speed / 3);
+  }
+};
+
+// src/world/island.ts
+var W = CONFIG.world;
+function hash2(ix, iz, seed) {
+  let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(seed, 2147483647);
+  h = Math.imul(h ^ h >>> 13, 1274126177);
+  return ((h ^ h >>> 16) >>> 0) / 4294967296;
+}
+var sm = (t) => t * t * (3 - 2 * t);
+function vnoise(x, z, seed = W.seed) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx2 = sm(x - ix), fz = sm(z - iz);
+  const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed), c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed);
+  return (a + (b - a) * fx2) * (1 - fz) + (c + (d - c) * fx2) * fz;
+}
+function fbm(x, z, oct = 4, seed = W.seed) {
+  let s = 0, a = 0.5, f = 1, n = 0;
+  for (let i = 0; i < oct; i++) {
+    s += vnoise(x * f, z * f, seed + i * 31) * a;
+    n += a;
+    a *= 0.5;
+    f *= 2.03;
+  }
+  return s / n;
+}
+var smoothstep = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+var mix = (a, b, t) => a + (b - a) * t;
+function plateauMask(x, z) {
+  const P = W.plateau;
+  const dx = Math.max(P.x0 - x, 0, x - P.x1), dz = Math.max(P.z0 - z, 0, z - P.z1);
+  return 1 - smoothstep(0, P.blend, Math.hypot(dx, dz));
+}
+var SEA_FLOOR = -30;
+function heightAt(x, z) {
+  const I = W.island;
+  const warp = (fbm(x * 35e-4, z * 35e-4, 3, W.seed + 7) - 0.5) * 0.16;
+  const t = Math.hypot((x - I.cx) / I.rx, (z - I.cz) / I.rz) + warp;
+  const shore = smoothstep(0.7, 0.96, t);
+  const hill = Math.pow(fbm(x * 65e-4, z * 65e-4, 4, W.seed + 3), 2.2) * 34;
+  const westNorth = smoothstep(0.1, 0.9, (-(x - I.cx) * 0.6 - (z - I.cz) * 0.4) / 420 + 0.5);
+  const inland = 2.6 + hill * (0.35 + 0.65 * westNorth);
+  let h = mix(inland, SEA_FLOOR, shore);
+  h += (fbm(x * 0.03, z * 0.03, 2, W.seed + 11) - 0.5) * 0.8 * (1 - shore);
+  const m = plateauMask(x, z);
+  return mix(h, 0, m);
+}
+function surfaceAt(x, z, h, slope) {
+  if (plateauMask(x, z) > 0.98) return 3;
+  if (slope > 0.75) return 2;
+  if (h < 1.6) return 0;
+  if (h > 24 && slope > 0.45) return 2;
+  return 1;
+}
+function isWalkable(x, z) {
+  return heightAt(x, z) > W.seaLevel - W.wadeDepth && Math.abs(x) < W.bounds && Math.abs(z) < W.bounds;
+}
+
+// src/world/world.ts
+import * as THREE12 from "three";
+
+// src/escalator.ts
+var Escalator = class {
+  // 0..1：踏步循环相位（一个踏步间距为 1/steps）
+  constructor(s) {
+    this.s = s;
+    this.slope = s.rise / s.run;
+    this.len = Math.hypot(s.run, s.rise);
+    this.cosT = s.run / this.len;
+  }
+  s;
+  slope;
+  cosT;
+  len;
+  phase = 0;
+  /** 世界点 → 沿运行方向 t∈[0,run]、横向偏移 u */
+  local(x, z, out) {
+    const px = x - this.s.x0, pz = z - this.s.z0;
+    out.t = px * this.s.dx + pz * this.s.dz;
+    out.u = -px * this.s.dz + pz * this.s.dx;
+  }
+  tmp = { t: 0, u: 0 };
+  contains(x, z) {
+    this.local(x, z, this.tmp);
+    return this.tmp.t >= 0 && this.tmp.t <= this.s.run && Math.abs(this.tmp.u) <= this.s.width / 2;
+  }
+  /** 斜面高度；不在覆盖区返回 -Infinity */
+  surfaceY(x, z) {
+    this.local(x, z, this.tmp);
+    if (this.tmp.t < 0 || this.tmp.t > this.s.run || Math.abs(this.tmp.u) > this.s.width / 2) return -Infinity;
+    return this.s.y0 + this.tmp.t * this.slope;
+  }
+  /** 传送带给站立者的水平速度（写入 out） */
+  conveyor(x, z, out) {
+    if (!this.contains(x, z)) return;
+    const v = this.s.speed * this.cosT * (this.s.up ? 1 : -1);
+    out.x += this.s.dx * v;
+    out.z += this.s.dz * v;
+  }
+  update(dt) {
+    const stepLen = this.len / CONFIG.escalator.steps;
+    this.phase = (this.phase + this.s.speed * dt / stepLen) % 1;
+  }
+  /** 两侧扶手（挡板）矩形：沿运行方向的长条，用轴对齐包围盒近似（扶梯沿 x 或 z 轴摆放时精确） */
+  rails() {
+    const { x0, z0, dx, dz, run, width } = this.s, h = width / 2 + 0.12, o = 0.12;
+    const out = [];
+    for (const side of [-1, 1]) {
+      const cx = x0 + dx * run / 2 - dz * side * h, cz = z0 + dz * run / 2 + dx * side * h;
+      const hx = Math.abs(dx) * run / 2 + Math.abs(dz) * o, hz = Math.abs(dz) * run / 2 + Math.abs(dx) * o;
+      out.push({ minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz });
+    }
+    return out;
+  }
+};
+
+// src/escalator-view.ts
 import * as THREE5 from "three";
-import * as RAPIER2 from "@dimforge/rapier3d-compat";
+var EscalatorView = class {
+  constructor(esc, mats2) {
+    this.esc = esc;
+    const S = esc.s, N = CONFIG.escalator.steps, tread = S.run / N, riser = S.rise / N;
+    const sin = S.rise / esc.len, cos = esc.cosT;
+    const f = new THREE5.Vector3(S.dx * cos, sin, S.dz * cos), up = new THREE5.Vector3(-S.dx * sin, cos, -S.dz * sin), side = new THREE5.Vector3().crossVectors(up, f);
+    this.q.setFromRotationMatrix(new THREE5.Matrix4().makeBasis(side, up, f));
+    const dark = new THREE5.MeshStandardMaterial({ color: "#202a2e", roughness: 0.55, metalness: 0.4 });
+    const glass = new THREE5.MeshStandardMaterial({ color: "#7fb8c4", roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.32, depthWrite: false });
+    this.owned.push(dark, glass);
+    const geoStep = new THREE5.BoxGeometry(S.width - 0.1, riser * 1.5, tread * 1.06);
+    this.owned.push(geoStep);
+    this.steps = new THREE5.InstancedMesh(geoStep, mats2.metal, N);
+    this.steps.instanceMatrix.setUsage(THREE5.DynamicDrawUsage);
+    this.steps.frustumCulled = false;
+    this.steps.castShadow = true;
+    this.group.add(this.steps);
+    const anchor = (t, u, h) => {
+      const base = new THREE5.Vector3(S.x0 + S.dx * t, S.y0 + t * (S.rise / S.run), S.z0 + S.dz * t);
+      return base.addScaledVector(side, u).addScaledVector(up, h);
+    };
+    const place = (geo, mat, t, u, h) => {
+      this.owned.push(geo);
+      const m = new THREE5.Mesh(geo, mat);
+      m.position.copy(anchor(t, u, h));
+      m.quaternion.copy(this.q);
+      m.castShadow = true;
+      this.group.add(m);
+      return m;
+    };
+    const mid = S.run / 2 * (esc.len / S.run);
+    void mid;
+    for (const sd of [-1, 1]) {
+      const u = sd * (S.width / 2 + 0.06);
+      place(new THREE5.BoxGeometry(0.06, 0.95, esc.len), glass, S.run / 2, u, 0.5);
+      place(new THREE5.BoxGeometry(0.1, 0.08, esc.len), dark, S.run / 2, u, 1);
+      place(new THREE5.BoxGeometry(0.14, 0.32, esc.len), dark, S.run / 2, u, -0.1);
+    }
+    for (const t of [0.15, S.run - 0.15]) place(new THREE5.BoxGeometry(S.width, 0.04, 0.3), mats2.metal, t, 0, 0.02);
+    this.update();
+  }
+  esc;
+  group = new THREE5.Group();
+  steps;
+  owned = [];
+  m4 = new THREE5.Matrix4();
+  p = new THREE5.Vector3();
+  one = new THREE5.Vector3(1, 1, 1);
+  q = new THREE5.Quaternion();
+  update() {
+    const S = this.esc.s, N = CONFIG.escalator.steps, tread = S.run / N, riser = S.rise / N, ph = this.esc.phase, dirSign = S.up ? 1 : -1;
+    for (let i = 0; i < N; i++) {
+      let t = ((i + dirSign * ph) % N + N) % N * tread + tread / 2;
+      t = Math.min(S.run, Math.max(0, t));
+      this.p.set(S.x0 + S.dx * t, S.y0 + t * (S.rise / S.run) - riser * 0.45, S.z0 + S.dz * t);
+      this.steps.setMatrixAt(i, this.m4.compose(this.p, this.q, this.one));
+    }
+    this.steps.instanceMatrix.needsUpdate = true;
+  }
+  dispose() {
+    this.steps.dispose();
+    this.owned.forEach((o) => o.dispose());
+  }
+};
+
+// src/building.ts
+import * as THREE7 from "three";
 
 // src/rigid-bridge.ts
 import * as RAPIER from "@dimforge/rapier3d-compat";
@@ -1602,17 +1879,17 @@ var DEFAULT_BRIDGE = {
   scatter: 2.5
 };
 var RigidBridge = class {
-  constructor(world, solver, cfg = DEFAULT_BRIDGE, rng3 = Math.random) {
-    this.world = world;
+  constructor(world2, solver, cfg = DEFAULT_BRIDGE, rng4 = Math.random) {
+    this.world = world2;
     this.solver = solver;
     this.cfg = cfg;
-    this.rng = rng3;
+    this.rng = rng4;
     const g = solver.g;
-    this.fixed = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    this.fixed = world2.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     for (let i = 0; i < g.n; i++) {
       if (!hasCollider(g.kind[i])) continue;
       const d = RAPIER.ColliderDesc.cuboid(g.half[3 * i], g.half[3 * i + 1], g.half[3 * i + 2]).setTranslation(g.pos[3 * i], g.pos[3 * i + 1], g.pos[3 * i + 2]).setFriction(0.8);
-      const c = world.createCollider(d, this.fixed);
+      const c = world2.createCollider(d, this.fixed);
       this.nodeCol.set(i, c);
       this.handleNode.set(c.handle, i);
     }
@@ -1886,9 +2163,369 @@ var RigidBridge = class {
   }
 };
 
+// src/elevator.ts
+var Elevator = class {
+  floors;
+  floorY;
+  pitY;
+  y;
+  v = 0;
+  door = 0;
+  // 0 全关 … 1 全开
+  doorState = "closed";
+  status = "ok";
+  dir = 0;
+  car;
+  hall;
+  // 轿内选层 / 层站呼梯（单按钮集选）
+  crashSpeed = 0;
+  ev = {};
+  dwellT = 0;
+  cfg = CONFIG.elevator;
+  constructor(floorY, startFloor = 0) {
+    this.floors = floorY.length;
+    this.floorY = floorY;
+    this.pitY = floorY[0] - this.cfg.pit;
+    this.y = floorY[startFloor];
+    this.car = new Array(this.floors).fill(false);
+    this.hall = new Array(this.floors).fill(false);
+  }
+  /** 平层的楼层（容差内且速度≈0），否则 -1 */
+  levelFloor() {
+    if (Math.abs(this.v) > 0.05) return -1;
+    for (let f = 0; f < this.floors; f++) if (Math.abs(this.y - this.floorY[f]) <= this.cfg.levelTol) return f;
+    return -1;
+  }
+  /** 显示用楼层：最近的层 */
+  displayFloor() {
+    let best = 0, bd = 1e9;
+    for (let f = 0; f < this.floors; f++) {
+      const d = Math.abs(this.y - this.floorY[f]);
+      if (d < bd) {
+        bd = d;
+        best = f;
+      }
+    }
+    return best;
+  }
+  get operational() {
+    return this.status === "ok";
+  }
+  pending(f) {
+    return this.car[f] || this.hall[f];
+  }
+  anyPending() {
+    return this.car.some(Boolean) || this.hall.some(Boolean);
+  }
+  /* ───────────── 按键 ───────────── */
+  pressCar(f) {
+    this.request(f, true);
+  }
+  pressHall(f) {
+    this.request(f, false);
+  }
+  request(f, car) {
+    if (!this.operational || f < 0 || f >= this.floors) return;
+    const lvl = this.levelFloor();
+    if (f === lvl) {
+      if (this.doorState === "closed" || this.doorState === "closing") this.doorState = "opening";
+      else if (this.doorState === "open") this.dwellT = this.cfg.dwell;
+      return;
+    }
+    (car ? this.car : this.hall)[f] = true;
+  }
+  pressOpen() {
+    if (this.operational && this.levelFloor() >= 0) {
+      if (this.doorState === "open") this.dwellT = this.cfg.dwell;
+      else if (this.doorState !== "opening") this.doorState = "opening";
+    }
+  }
+  pressClose() {
+    if (this.operational && this.doorState === "open") this.dwellT = Math.min(this.dwellT, 0.25);
+  }
+  setStatus(s) {
+    if (this.status !== s) {
+      this.status = s;
+      this.ev.onStatus?.(s);
+    }
+  }
+  /* ───────────── 每个模拟步 ───────────── */
+  update(dt, health, doorBlocked) {
+    const C3 = this.cfg;
+    if (this.status === "detached" || this.status === "wrecked") return;
+    if (this.status === "falling") {
+      this.v -= 9.81 * dt;
+      this.y += this.v * dt;
+      if (this.y <= this.pitY) {
+        this.y = this.pitY;
+        this.crashSpeed = -this.v;
+        this.v = 0;
+        this.setStatus("wrecked");
+        this.ev.onCrash?.(this.crashSpeed);
+      }
+      return;
+    }
+    if (this.status === "jammed") return;
+    if (!health.machineOk) {
+      this.setStatus("falling");
+      return;
+    }
+    if (!health.shaftOk(this.displayFloor())) {
+      this.v = 0;
+      this.setStatus("jammed");
+      return;
+    }
+    switch (this.doorState) {
+      case "opening":
+        this.door = Math.min(1, this.door + dt / C3.doorTime);
+        if (this.door >= 1) {
+          this.doorState = "open";
+          this.dwellT = C3.dwell;
+        }
+        return;
+      case "open":
+        if (doorBlocked) this.dwellT = Math.max(this.dwellT, 1.2);
+        this.dwellT -= dt;
+        if (this.dwellT <= 0) this.doorState = "closing";
+        return;
+      case "closing":
+        if (doorBlocked) {
+          this.doorState = "opening";
+          return;
+        }
+        this.door = Math.max(0, this.door - dt / C3.doorTime);
+        if (this.door <= 0) this.doorState = "closed";
+        return;
+      case "closed":
+        break;
+    }
+    const lvl = this.levelFloor();
+    if (lvl >= 0 && this.pending(lvl)) {
+      this.car[lvl] = false;
+      this.hall[lvl] = false;
+      this.doorState = "opening";
+      return;
+    }
+    const target = this.chooseTarget();
+    if (target < 0) {
+      this.v = 0;
+      if (lvl < 0) this.snapToNearest();
+      return;
+    }
+    const ty = this.floorY[target], dist = ty - this.y, ad = Math.abs(dist);
+    const vDes = Math.sign(dist) * Math.min(C3.speed, Math.sqrt(2 * C3.accel * Math.max(0, ad - 2e-3)));
+    const dv = vDes - this.v, maxDv = C3.accel * dt;
+    this.v += Math.max(-maxDv, Math.min(maxDv, dv));
+    this.y += this.v * dt;
+    if (ad < 0.01 && Math.abs(this.v) < 0.12) {
+      this.y = ty;
+      this.v = 0;
+      this.car[target] = false;
+      this.hall[target] = false;
+      this.doorState = "opening";
+      this.ev.onArrive?.(target);
+    }
+  }
+  /** SCAN：继续当前方向服务前方请求；前方没有则反向；都没有则停靠 */
+  chooseTarget() {
+    const stopDist = this.v * this.v / (2 * this.cfg.accel);
+    const ahead = (dir) => {
+      let best = -1, bd = 1e9;
+      for (let f = 0; f < this.floors; f++) {
+        if (!this.pending(f)) continue;
+        const d = (this.floorY[f] - this.y) * dir;
+        if (d < -0.05) continue;
+        if (Math.abs(this.v) > 0.3 && d < stopDist - 0.05) continue;
+        if (d < bd) {
+          bd = d;
+          best = f;
+        }
+      }
+      return best;
+    };
+    if (this.dir === 0) {
+      let best = -1, bd = 1e9;
+      for (let f = 0; f < this.floors; f++) if (this.pending(f)) {
+        const d = Math.abs(this.floorY[f] - this.y);
+        if (d < bd) {
+          bd = d;
+          best = f;
+        }
+      }
+      if (best >= 0) this.dir = this.floorY[best] >= this.y ? 1 : -1;
+      return best;
+    }
+    let t = ahead(this.dir);
+    if (t < 0) {
+      this.dir = this.dir === 1 ? -1 : 1;
+      t = ahead(this.dir);
+    }
+    if (t < 0) this.dir = 0;
+    return t;
+  }
+  snapToNearest() {
+    const f = this.displayFloor();
+    if (Math.abs(this.y - this.floorY[f]) < 0.2) this.y += (this.floorY[f] - this.y) * 0.2;
+  }
+};
+
+// src/elevator-view.ts
+import * as THREE6 from "three";
+var ElevatorView = class {
+  constructor(L, mats2) {
+    this.L = L;
+    const E = CONFIG.elevator, n = L.floors;
+    this.floorAlive = new Array(n).fill(true);
+    const box = (w, h, d) => {
+      const g = new THREE6.BoxGeometry(w, h, d);
+      this.owned.push(g);
+      return g;
+    };
+    const mesh = (g, m, x, y, z) => {
+      const o = new THREE6.Mesh(g, m);
+      o.position.set(x, y, z);
+      o.castShadow = false;
+      this.cabin.add(o);
+      return o;
+    };
+    const hw = E.cabinHW, hd = E.cabinHD, H = E.cabinH, dark = new THREE6.MeshStandardMaterial({ color: "#1b2326", roughness: 0.6 });
+    this.owned.push(dark);
+    mesh(box(hw * 2, 0.06, hd * 2), dark, 0, -0.03, 0);
+    mesh(box(hw * 2, 0.05, hd * 2), mats2.metal, 0, H, 0);
+    mesh(box(hw * 1.4, 0.02, hd * 1.5), mats2.light, 0, H - 0.03, 0);
+    mesh(box(hw * 2, H, 0.05), mats2.metal, 0, H / 2, -hd);
+    mesh(box(0.05, H, hd * 2), mats2.metal, -hw, H / 2, 0);
+    mesh(box(0.05, H, hd * 2), mats2.metal, hw, H / 2, 0);
+    for (const s of [-1, 1]) {
+      const l = mesh(box(0.55, 2.1, 0.04), mats2.metal, s * 0.275, 1.05, hd);
+      this.leaf.push(l);
+    }
+    mesh(box(hw * 2, H - 2.1, 0.05), mats2.metal, 0, 2.1 + (H - 2.1) / 2, hd);
+    const dm = new THREE6.MeshBasicMaterial({ map: this.disp.tex });
+    this.owned.push(dm);
+    const dsp = new THREE6.Mesh(new THREE6.PlaneGeometry(0.34, 0.17), dm);
+    this.owned.push(dsp.geometry);
+    dsp.position.set(hw - 0.03, 1.95, 0.35);
+    dsp.rotation.y = -Math.PI / 2;
+    this.cabin.add(dsp);
+    this.group.add(this.cabin);
+    this.landing = new THREE6.InstancedMesh(box(0.55, 2.1, 0.05), mats2.metal, n * 2);
+    this.landing.instanceMatrix.setUsage(THREE6.DynamicDrawUsage);
+    this.landing.frustumCulled = false;
+    this.panels = new THREE6.InstancedMesh(box(0.13, 0.26, 0.04), new THREE6.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 1 }), n);
+    this.owned.push(this.panels.material);
+    this.panels.frustumCulled = false;
+    for (let f = 0; f < n; f++) {
+      this.panels.setMatrixAt(f, this.m4.makeTranslation(L.panel.x, L.floorY[f] + 1.2, L.panel.z));
+      this.panels.setColorAt(f, this.col.set("#40525a"));
+    }
+    this.group.add(this.landing, this.panels);
+    const top = L.floorY[n - 1] + E.cabinH + 1.2, bot = L.floorY[0] - E.pit;
+    const railM = new THREE6.MeshStandardMaterial({ color: "#59666b", roughness: 0.5, metalness: 0.7 });
+    this.owned.push(railM);
+    for (const sx of [-1, 1]) {
+      const r = new THREE6.Mesh(box(0.06, top - bot, 0.08), railM);
+      r.position.set(L.cx + sx * (L.hw - 0.06), (top + bot) / 2, L.cz);
+      this.rails.add(r);
+    }
+    this.cw = new THREE6.Mesh(box(0.7, 1.7, 0.22), dark);
+    this.cw.position.set(L.cx, 0, L.cz - L.hd + 0.3);
+    this.rails.add(this.cw);
+    this.group.add(this.rails);
+    this.update(null, null);
+  }
+  L;
+  group = new THREE6.Group();
+  floorAlive;
+  cabin = new THREE6.Group();
+  leaf = [];
+  landing;
+  panels;
+  rails = new THREE6.Group();
+  cw;
+  disp = makeFloorDisplay();
+  lastDisp = "";
+  lastLanding = "";
+  lastHall = "";
+  owned = [];
+  m4 = new THREE6.Matrix4();
+  p = new THREE6.Vector3();
+  q = new THREE6.Quaternion();
+  one = new THREE6.Vector3(1, 1, 1);
+  col = new THREE6.Color();
+  setFloorAlive(alive) {
+    this.floorAlive = alive;
+    this.lastLanding = "";
+    this.lastHall = "";
+  }
+  hideCabin() {
+    this.cabin.visible = false;
+  }
+  update(el, pose) {
+    if (!el) return;
+    const L = this.L, E = CONFIG.elevator, n = L.floors, intact = el.status === "ok" || el.status === "jammed";
+    if (pose) {
+      this.cabin.position.copy(pose.pos);
+      this.cabin.quaternion.copy(pose.quat);
+    } else {
+      this.cabin.position.set(L.cx, el.y, L.cz);
+      this.cabin.quaternion.identity();
+    }
+    for (let i = 0; i < 2; i++) this.leaf[i].position.x = (i === 0 ? -1 : 1) * (0.275 + el.door * 0.55);
+    this.rails.visible = intact;
+    this.cw.position.y = L.floorY[n - 1] + E.cabinH + 0.9 - el.y + L.floorY[0];
+    const key = `${el.displayFloor()}|${el.dir}|${el.status}`;
+    if (key !== this.lastDisp) {
+      this.lastDisp = key;
+      this.disp.draw(el.displayFloor(), el.dir, el.status !== "ok");
+    }
+    let lvl = -1;
+    if (intact) {
+      for (let f = 0; f < n; f++) if (Math.abs(el.y - L.floorY[f]) < 0.05) {
+        lvl = f;
+        break;
+      }
+    }
+    const lk = `${lvl}|${el.door.toFixed(3)}|${this.floorAlive.join("")}`;
+    if (lk !== this.lastLanding) {
+      this.lastLanding = lk;
+      for (let f = 0; f < n; f++) for (let i = 0; i < 2; i++) {
+        const d = f === lvl ? el.door : 0, s = i === 0 ? -1 : 1;
+        if (!this.floorAlive[f]) {
+          this.landing.setMatrixAt(f * 2 + i, this.m4.makeScale(0, 0, 0));
+          continue;
+        }
+        this.p.set(L.cx + s * (0.275 + d * 0.55), L.floorY[f] + 1.05, L.frontZ);
+        this.landing.setMatrixAt(f * 2 + i, this.m4.compose(this.p, this.q.identity(), this.one));
+      }
+      this.landing.instanceMatrix.needsUpdate = true;
+    }
+    const hk = el.hall.map(Number).join("") + el.status + this.floorAlive.join("");
+    if (hk !== this.lastHall) {
+      this.lastHall = hk;
+      for (let f = 0; f < n; f++) {
+        if (!this.floorAlive[f]) {
+          this.panels.setMatrixAt(f, this.m4.makeScale(0, 0, 0));
+          continue;
+        }
+        this.panels.setMatrixAt(f, this.m4.makeTranslation(L.panel.x, L.floorY[f] + 1.2, L.panel.z));
+        this.panels.setColorAt(f, this.col.set(el.status !== "ok" && el.status !== "detached" ? "#ff4a2a" : el.hall[f] ? "#ffb347" : "#40525a"));
+      }
+      this.panels.instanceMatrix.needsUpdate = true;
+      if (this.panels.instanceColor) this.panels.instanceColor.needsUpdate = true;
+    }
+  }
+  dispose() {
+    this.landing.dispose();
+    this.panels.dispose();
+    this.owned.forEach((o) => o.dispose());
+    this.disp.tex.dispose();
+  }
+};
+
 // src/building.ts
 function boxGeo(w, h, d, texM = 1) {
-  const g = new THREE5.BoxGeometry(w, h, d);
+  const g = new THREE7.BoxGeometry(w, h, d);
   const uv = g.getAttribute("uv");
   const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
   for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) {
@@ -1898,7 +2535,7 @@ function boxGeo(w, h, d, texM = 1) {
   uv.needsUpdate = true;
   return g;
 }
-var XR = ["#2fd0d8", "#e8c96a", "#ff6a3d"].map((c) => new THREE5.Color(c));
+var XR = ["#2fd0d8", "#e8c96a", "#ff6a3d"].map((c) => new THREE7.Color(c));
 function utilColor(u, out) {
   const t = Math.max(0, Math.min(1, (u - 0.3) / 0.8));
   if (t < 0.5) out.copy(XR[0]).lerp(XR[1], t * 2);
@@ -1912,43 +2549,32 @@ function disposeTree(o) {
     if (mat) mat.dispose();
   });
 }
-var ZERO_M = new THREE5.Matrix4().makeScale(0, 0, 0);
-var ONE = new THREE5.Vector3(1, 1, 1);
-var IDQ = new THREE5.Quaternion();
+var ZERO_M = new THREE7.Matrix4().makeScale(0, 0, 0);
+var ONE = new THREE7.Vector3(1, 1, 1);
+var IDQ = new THREE7.Quaternion();
 var Building = class {
-  constructor(scene, fx2, tier2, hooks2, mats2) {
-    this.scene = scene;
-    this.fx = fx2;
-    this.hooks = hooks2;
-    this.mats = mats2;
-    this.layout = buildLayout();
-    const L = this.layout;
+  constructor(env, lot) {
+    this.env = env;
+    this.lot = lot;
+    const L = this.layout = buildLayout(lot.archetype, { x: lot.x, z: lot.z });
     this.graph = new BuildingGraph(L.specs, L.stories);
-    const cfg = makeConfig(CONFIG.solver.designSF, {
-      rStable: CONFIG.solver.rStable,
-      uWarn: CONFIG.solver.uWarn,
-      uCreep: CONFIG.solver.uCreep,
-      crushHold: CONFIG.solver.crushHold
-    });
-    this.dmgLoss = cfg.damageCapLoss;
-    calibrate(this.graph, cfg);
+    this.cfgSolver = makeConfig(CONFIG.solver.designSF, { rStable: CONFIG.solver.rStable, uWarn: CONFIG.solver.uWarn, uCreep: CONFIG.solver.uCreep, crushHold: CONFIG.solver.crushHold });
+    this.dmgLoss = this.cfgSolver.damageCapLoss;
+    calibrate(this.graph, this.cfgSolver);
     for (const i of L.preDamaged) this.graph.hp[i] *= CONFIG.building.preDamagedHp;
-    this.solver = new StructureSolver(this.graph, cfg);
-    this.world = new RAPIER2.World({ x: 0, y: CONFIG.sim.gravity, z: 0 });
-    this.world.timestep = CONFIG.sim.dt;
-    const ip = this.world.integrationParameters;
-    if ("numSolverIterations" in ip) ip.numSolverIterations = CONFIG.sim.solverIterations;
-    this.world.createCollider(RAPIER2.ColliderDesc.cuboid(320, 1, 330).setTranslation(0, -1, -115).setFriction(0.9));
-    this.bridge = new RigidBridge(this.world, this.solver, { ...DEFAULT_BRIDGE, ...CONFIG.bridge, maxActiveBodies: tier2.activeBodies });
-    this.bridge.onDebris = (n2) => this.dissolveNode(n2);
-    this.dustScale = tier2.dust / CONFIG.tiers.mid.dust;
-    for (const f of L.facade) for (const c of [f.colA, f.colB]) {
+    this.dustScale = env.tier.dust / CONFIG.tiers.mid.dust;
+    for (const f2 of L.facade) for (const c of [f2.colA, f2.colB]) {
       const a = this.facadeByColumn.get(c);
-      if (a) a.push(f);
-      else this.facadeByColumn.set(c, [f]);
+      if (a) a.push(f2);
+      else this.facadeByColumn.set(c, [f2]);
     }
-    for (let i = 0; i < this.graph.n; i++) if (this.graph.kind[i] === 0 /* Column */) this.columns.push(i);
+    for (const [s, l] of L.slabLights) {
+      const a = this.lightsBySlab.get(s);
+      if (a) a.push(l);
+      else this.lightsBySlab.set(s, [l]);
+    }
     const g = this.graph, n = g.n;
+    for (let i = 0; i < n; i++) if (g.kind[i] === 0 /* Column */ || g.kind[i] === 2 /* Core */) this.columns.push(i);
     this.nodeGroup = new Int16Array(n).fill(-1);
     this.nodeSlot = new Int32Array(n);
     this.hidden = new Uint8Array(n);
@@ -1960,16 +2586,14 @@ var Building = class {
       this.tint[i] = 0.9 + i * 2654435761 % 1e3 / 1e3 * 0.18;
     }
     for (const nodes of byKey.values()) {
-      const i0 = nodes[0], kind = g.kind[i0];
+      const i0 = nodes[0], kind = g.kind[i0], mat = L.matOf[i0];
       const geo = boxGeo(g.half[3 * i0] * 2, g.half[3 * i0 + 1] * 2, g.half[3 * i0 + 2] * 2);
-      const pair = this.mats.pair(L.matOf[i0], L.style);
-      const normal = pair.normal;
-      const xray2 = kind === 0 /* Column */ || kind === 2 /* Core */ ? this.mats.xrayCol : pair.xray;
-      const mesh = new THREE5.InstancedMesh(geo, normal, nodes.length);
-      mesh.instanceMatrix.setUsage(THREE5.DynamicDrawUsage);
+      const pair = env.mats.pair(mat, L.style);
+      const mesh = new THREE7.InstancedMesh(geo, pair.normal, nodes.length);
+      mesh.instanceMatrix.setUsage(THREE7.DynamicDrawUsage);
       mesh.frustumCulled = false;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      mesh.castShadow = mat !== MAT.LIGHT && mat !== MAT.GLASS;
+      mesh.receiveShadow = mat !== MAT.LIGHT;
       const gi = this.groups.length;
       nodes.forEach((i, slot) => {
         this.nodeGroup[i] = gi;
@@ -1977,27 +2601,68 @@ var Building = class {
         mesh.setMatrixAt(slot, this.m4.makeTranslation(g.pos[3 * i], g.pos[3 * i + 1], g.pos[3 * i + 2]));
         mesh.setColorAt(slot, this.col.setRGB(this.tint[i], this.tint[i], this.tint[i]));
       });
-      this.groups.push({ kind, mesh, nodes, normal, xray: xray2 });
-      this.disposables.push(geo);
+      this.groups.push({ kind, mat, mesh, nodes, normal: pair.normal, xray: pair.xray, dynColor: pair.dynColor });
+      this.owned.push(geo);
       this.root.add(mesh);
     }
     this.dirty = new Uint8Array(this.groups.length);
-    scene.add(this.root);
+    const E = L.elevator;
+    this.elevator = new Elevator(E.floorY, 0);
+    this.elevator.ev.onCrash = (sp) => this.env.hooks.onCabinCrash(sp, E.cx, this.elevator.y, E.cz);
+    this.view = new ElevatorView(E, env.mats);
+    this.floorAlive = new Array(E.floors).fill(true);
+    this.root.add(this.view.group);
+    const gg = this.graph;
+    this.health = {
+      get machineOk() {
+        return gg.state[E.machineNode] <= 1 /* Overloaded */;
+      },
+      shaftOk: (f2) => {
+        const a = E.anchor[f2];
+        return gg.state[a] <= 1 /* Overloaded */ && gg.state[a + 1] <= 1 /* Overloaded */ && gg.state[a + 2] <= 1 /* Overloaded */;
+      }
+    };
+    const m = CONFIG.tools.safeMargin, f = L.footprint, x0 = f.minX - m, x1 = f.maxX + m, z0 = f.minZ - m, z1 = f.maxZ + m, dash = dashTexture();
+    this.owned.push(dash);
+    const rib = (cx, cz, len, rot) => {
+      const t = dash.clone();
+      t.needsUpdate = true;
+      t.repeat.set(len / 1.6, 1);
+      const mat = new THREE7.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.85, depthWrite: false });
+      this.owned.push(mat, t);
+      const geo = new THREE7.PlaneGeometry(len, 0.22);
+      this.owned.push(geo);
+      const r = new THREE7.Mesh(geo, mat);
+      r.rotation.set(-Math.PI / 2, 0, rot);
+      r.position.set(cx, 0.16, cz);
+      this.ribbon.add(r);
+    };
+    rib((x0 + x1) / 2, z0, x1 - x0, 0);
+    rib((x0 + x1) / 2, z1, x1 - x0, 0);
+    rib(x0, (z0 + z1) / 2, z1 - z0, Math.PI / 2);
+    rib(x1, (z0 + z1) / 2, z1 - z0, Math.PI / 2);
+    this.ribbon.visible = false;
+    this.root.add(this.ribbon);
+    env.scene.add(this.root);
     this.updateColors(true);
+    this.refreshAlive();
+    this.view.update(this.elevator, null);
   }
-  scene;
-  fx;
-  hooks;
-  mats;
+  env;
+  lot;
   layout;
   graph;
-  solver;
-  world;
-  bridge;
-  root = new THREE5.Group();
+  elevator;
+  root = new THREE7.Group();
+  mode = "dormant";
+  solver = null;
+  bridge = null;
   simTime = 0;
   lastEventTime = -99;
+  failed = false;
   times = { solver: 0, physics: 0 };
+  cfgSolver;
+  view;
   groups = [];
   nodeGroup;
   nodeSlot;
@@ -2005,23 +2670,33 @@ var Building = class {
   tint;
   dirty;
   columns = [];
+  // Column + Core：透视着色/超载颤抖用
   facadeByColumn = /* @__PURE__ */ new Map();
+  lightsBySlab = /* @__PURE__ */ new Map();
   charges = [];
   chargesArmed = false;
   labelCache = /* @__PURE__ */ new Map();
-  textures = [];
-  disposables = [];
-  blockerCache = [];
-  goneCause = "debris";
+  ribbon = new THREE7.Group();
+  owned = [];
   dustScale = 1;
   dmgLoss;
-  // 每帧临时对象（避免 GC）
-  m4 = new THREE5.Matrix4();
-  q = new THREE5.Quaternion();
-  v3 = new THREE5.Vector3();
-  v3b = new THREE5.Vector3();
-  col = new THREE5.Color();
-  // 渲染态
+  floorAlive;
+  aliveT = 0;
+  health;
+  riding = false;
+  cabinChunk = -1;
+  cabinY0 = 0;
+  cabinGone = false;
+  cabinAnchor = -1;
+  goneCause = "debris";
+  poseP = new THREE7.Vector3();
+  poseQ = new THREE7.Quaternion();
+  pose = { pos: this.poseP, quat: this.poseQ };
+  m4 = new THREE7.Matrix4();
+  q = new THREE7.Quaternion();
+  v3 = new THREE7.Vector3();
+  v3b = new THREE7.Vector3();
+  col = new THREE7.Color();
   xray = false;
   hover = -1;
   colorT = 0;
@@ -2033,13 +2708,47 @@ var Building = class {
   awake = 0;
   shaking = /* @__PURE__ */ new Set();
   shakeTmp = /* @__PURE__ */ new Set();
-  /* ───────────────────────── 画质 ───────────────────────── */
-  setTier(t) {
-    this.bridge.cfg.maxActiveBodies = t.activeBodies;
-    this.dustScale = t.dust / CONFIG.tiers.mid.dust;
+  /* ───────────────────────── 模式切换 ───────────────────────── */
+  /** 休眠 → 激活：挂上求解器与刚体桥接（静态碰撞体此时才创建），显示安全线 */
+  activate() {
+    if (this.mode !== "dormant") return;
+    const solver = this.solver = new StructureSolver(this.graph, this.cfgSolver);
+    const bridge = this.bridge = new RigidBridge(this.env.physics.world, solver, { ...DEFAULT_BRIDGE, ...CONFIG.bridge, maxActiveBodies: this.env.tier.activeBodies });
+    bridge.onDebris = (n) => this.dissolveNode(n);
+    bridge.onChunk = (c, p) => this.onChunk(c, p);
+    this.env.physics.attach(bridge);
+    this.mode = "active";
+    this.ribbon.visible = true;
+    this.failed = false;
   }
-  /* ───────────────────────── 拾取（射线 vs 仍在结构上的节点 AABB） ───────────────────────── */
+  /** 激活 → 废墟：固化最终位姿，拆掉求解器与物理，视觉保留 */
+  finish() {
+    if (this.mode !== "active" || !this.bridge) return;
+    this.bridge.forEachChunkAll((c, pos, rot) => this.writeChunk(c, pos, rot));
+    for (let gi = 0; gi < this.groups.length; gi++) this.groups[gi].mesh.instanceMatrix.needsUpdate = true;
+    this.env.physics.detach(this.bridge);
+    this.bridge.dispose();
+    this.bridge = null;
+    this.solver = null;
+    for (const c of this.charges) {
+      this.root.remove(c.obj);
+      disposeTree(c.obj);
+    }
+    this.charges = [];
+    this.chargesArmed = false;
+    this.ribbon.visible = false;
+    this.hover = -1;
+    if (this.xray) this.setXray(false);
+    this.mode = "ruin";
+  }
+  setTier(t) {
+    this.env.tier = t;
+    this.dustScale = t.dust / CONFIG.tiers.mid.dust;
+    if (this.bridge) this.bridge.cfg.maxActiveBodies = t.activeBodies;
+  }
+  /* ───────────────────────── 拾取 ───────────────────────── */
   pick(o, d, maxDist) {
+    if (this.mode !== "active") return null;
     const g = this.graph;
     let best = -1, bt = maxDist, bAxis = 0, bSign = 1;
     const oa = [o.x, o.y, o.z], da = [d.x, d.y, d.z];
@@ -2080,7 +2789,7 @@ var Building = class {
       bSign = sign;
     }
     if (best < 0) return null;
-    const normal = new THREE5.Vector3();
+    const normal = new THREE7.Vector3();
     normal.setComponent(bAxis, bSign);
     return { node: best, point: o.clone().addScaledVector(d, bt), normal, dist: bt };
   }
@@ -2088,23 +2797,22 @@ var Building = class {
     this.hover = node;
   }
   /* ───────────────────────── 工具 ───────────────────────── */
-  /** 破拆锤：对命中的静态节点施加单点冲击 */
   hammer(p) {
+    if (!this.solver) return;
     this.solver.applyDamage(p.node, CONFIG.tools.hammerDamage);
-    const { x, y, z } = p.point;
-    this.fx.dust.emit(x, y, z, Math.round(7 * this.dustScale), { speed: 1.4, size: 1, life: 2.6, spread: 0.2 });
-    this.fx.bits.emit(x, y, z, Math.round(5 * this.dustScale), 4, 0.1);
-    this.hooks.onImpact(x, y, z, 0.5);
+    const { x, y, z } = p.point, glass = this.layout.matOf[p.node] === MAT.GLASS;
+    this.env.fx.dust.emit(x, y, z, Math.round(7 * this.dustScale), { speed: 1.4, size: 1, life: 2.6, spread: 0.2 });
+    this.env.fx.bits.emit(x, y, z, Math.round(5 * this.dustScale), 4, 0.1, glass);
+    this.env.hooks.onImpact(x, y, z, 0.5);
   }
-  /** 布雷：在命中点贴一枚带延时的装药。返回 ok / full / armed */
   placeCharge(p, delay) {
     if (this.chargesArmed) return "armed";
     if (this.charges.length >= CONFIG.tools.maxCharges) return "full";
-    const obj = new THREE5.Group();
-    const body = new THREE5.Mesh(boxGeo(0.34, 0.2, 0.12, 0.3), new THREE5.MeshStandardMaterial({ color: "#2a373e", roughness: 0.6 }));
-    const led = new THREE5.Mesh(new THREE5.SphereGeometry(0.035, 8, 6), new THREE5.MeshBasicMaterial({ color: "#f4c968" }));
+    const obj = new THREE7.Group();
+    const body = new THREE7.Mesh(boxGeo(0.34, 0.2, 0.12, 0.3), new THREE7.MeshStandardMaterial({ color: "#2a373e", roughness: 0.6 }));
+    const led = new THREE7.Mesh(new THREE7.SphereGeometry(0.035, 8, 6), new THREE7.MeshBasicMaterial({ color: "#f4c968" }));
     led.position.set(0.11, 0.06, 0.075);
-    const stripe = new THREE5.Mesh(boxGeo(0.34, 0.03, 0.125, 0.3), new THREE5.MeshBasicMaterial({ color: "#d9a640" }));
+    const stripe = new THREE7.Mesh(boxGeo(0.34, 0.03, 0.125, 0.3), new THREE7.MeshBasicMaterial({ color: "#d9a640" }));
     stripe.position.y = -0.05;
     const key = delay.toFixed(1);
     let lt = this.labelCache.get(key);
@@ -2112,12 +2820,12 @@ var Building = class {
       lt = labelTexture(delay === 0 ? "0" : key + "s");
       this.labelCache.set(key, lt);
     }
-    const label = new THREE5.Sprite(new THREE5.SpriteMaterial({ map: lt, transparent: true, depthWrite: false, fog: false }));
+    const label = new THREE7.Sprite(new THREE7.SpriteMaterial({ map: lt, transparent: true, depthWrite: false, fog: false }));
     label.scale.set(0.5, 0.25, 1);
     label.position.set(0, 0.28, 0.1);
     obj.add(body, led, stripe, label);
     obj.position.copy(p.point).addScaledVector(p.normal, 0.07);
-    obj.quaternion.setFromUnitVectors(new THREE5.Vector3(0, 0, 1), p.normal);
+    obj.quaternion.setFromUnitVectors(new THREE7.Vector3(0, 0, 1), p.normal);
     this.root.add(obj);
     this.charges.push({ pos: obj.position.clone(), delay, fireAt: 0, fired: false, obj, led });
     return "ok";
@@ -2131,7 +2839,6 @@ var Building = class {
   get pendingCharges() {
     return this.charges.filter((c) => !c.fired).length;
   }
-  /** 引爆：按各自延时排期（差速起爆）。返回排期的雷数；-1 表示已在序列中 */
   detonate() {
     if (this.chargesArmed) return -1;
     const live = this.charges.filter((c) => !c.fired);
@@ -2141,19 +2848,19 @@ var Building = class {
     return live.length;
   }
   tickCharges() {
-    if (!this.chargesArmed) return;
-    const T = CONFIG.tools;
+    if (!this.chargesArmed || !this.solver) return;
+    const T2 = CONFIG.tools, fx2 = this.env.fx;
     for (const c of this.charges) {
       if (c.fired || this.simTime < c.fireAt) continue;
       c.fired = true;
       c.obj.visible = false;
       const { x, y, z } = c.pos;
-      this.solver.applyBlast(x, y, z, T.chargeRadius, T.chargeEnergy);
+      this.solver.applyBlast(x, y, z, T2.chargeRadius, T2.chargeEnergy);
       const s = this.dustScale;
-      this.fx.flash.fire(x, y, z, 7);
-      this.fx.dust.emit(x, y, z, Math.round(46 * s), { speed: 5.5, up: 0.4, size: 2.8, growth: 1.8, life: 5.5, spread: 0.8 });
-      this.fx.bits.emit(x, y, z, Math.round(16 * s), 9, 0.2);
-      this.hooks.onBlast(x, y, z);
+      fx2.flash.fire(x, y, z, 7);
+      fx2.dust.emit(x, y, z, Math.round(46 * s), { speed: 5.5, up: 0.4, size: 2.8, growth: 1.8, life: 5.5, spread: 0.8 });
+      fx2.bits.emit(x, y, z, Math.round(16 * s), 9, 0.2);
+      this.env.hooks.onBlast(x, y, z);
       this.lastEventTime = this.simTime;
     }
     if (this.charges.every((c) => c.fired)) {
@@ -2165,22 +2872,30 @@ var Building = class {
       this.charges = [];
     }
   }
-  /* ───────────────────────── 模拟步（固定步长） ───────────────────────── */
-  /** 顺序：定时雷 → 求解器 → 事件分发（转刚体） → Rapier 步进（含接触力事件回灌） */
-  stepSim(dt) {
+  /* ───────────────────────── 模拟步 ───────────────────────── */
+  /** 激活态：定时雷 → 求解器 → 事件分发（转刚体）。Rapier 步进由 PhysicsWorld 统一做一次 */
+  preStep(dt) {
     this.simTime += dt;
+    if (this.mode !== "active" || !this.solver) {
+      this.times.solver = 0;
+      return this.times;
+    }
     this.tickCharges();
     const t0 = performance.now();
     this.solver.update(dt);
     for (const ev of this.solver.drain()) this.handleEvent(ev);
-    const t1 = performance.now();
-    this.bridge.step();
-    const t2 = performance.now();
-    this.times.solver = t1 - t0;
-    this.times.physics = t2 - t1;
+    this.times.solver = performance.now() - t0;
     return this.times;
   }
+  /** 电梯：休眠/激活都要跑（玩家可以乘电梯），废墟不跑。px,py,pz 用于门光幕 */
+  stepElevator(dt, px, py, pz) {
+    if (this.mode === "ruin") return;
+    const E = this.layout.elevator;
+    const blocked = Math.abs(px - E.cx) < 0.8 && Math.abs(pz - E.frontZ) < 1.2 && Math.abs(py - this.elevator.y) < 1.3;
+    this.elevator.update(dt, this.health, blocked);
+  }
   handleEvent(ev) {
+    if (!this.bridge) return;
     if (ev.t === "gone") {
       this.goneCause = ev.cause;
       this.bridge.onSolverEvent(ev);
@@ -2188,75 +2903,86 @@ var Building = class {
       this.afterGone(ev.node);
       this.lastEventTime = this.simTime;
     } else if (ev.t === "fail") {
+      this.failed = true;
       this.bridge.onSolverEvent(ev);
-      this.hooks.onFail(ev);
+      this.env.hooks.onFail(ev);
       this.lastEventTime = this.simTime;
     }
   }
-  /** 墙板两端的柱都没了 → 墙板也掉（视觉上不留悬空的砖墙） */
   afterGone(node) {
-    const list = this.facadeByColumn.get(node);
-    if (!list) return;
-    const g = this.graph;
-    for (const f of list) {
+    const g = this.graph, s = this.solver;
+    const fl = this.facadeByColumn.get(node);
+    if (fl) for (const f of fl) {
       if (g.state[f.node] > 1 /* Overloaded */) continue;
-      if (g.state[f.colA] >= 2 /* Detached */ && g.state[f.colB] >= 2 /* Detached */) this.solver.destroyNode(f.node, "damage");
+      if (g.state[f.colA] >= 2 /* Detached */ && g.state[f.colB] >= 2 /* Detached */) s.destroyNode(f.node, "damage");
+    }
+    const ls = this.lightsBySlab.get(node);
+    if (ls) {
+      for (const l of ls) if (g.state[l] <= 1 /* Overloaded */) s.destroyNode(l, "damage");
     }
   }
-  /** 节点永久消失（压溃/粉碎/溶解）：隐藏实例 + 原地喷尘 */
-  dissolveNode(i) {
-    if (this.hidden[i]) return;
-    this.hidden[i] = 1;
-    const gi = this.nodeGroup[i];
-    this.groups[gi].mesh.setMatrixAt(this.nodeSlot[i], ZERO_M);
-    this.dirty[gi] = 1;
-    const g = this.graph, kind = g.kind[i];
-    const big = this.goneCause === "crush" ? 1.5 : 1;
-    const base = kind === 4 /* Slab */ ? 20 : kind === 0 /* Column */ ? 16 : 7;
-    const x = g.pos[3 * i], y = g.pos[3 * i + 1], z = g.pos[3 * i + 2];
-    this.fx.dust.emit(x, y, z, Math.round(base * big * this.dustScale), { speed: kind === 4 /* Slab */ ? 3.6 : 2.6, size: kind === 4 /* Slab */ ? 3.2 : 2.2, life: 4.8, spread: 0.9 });
-    if (kind !== 5 /* Facade */) this.fx.bits.emit(x, y, z, Math.round(4 * this.dustScale), 5, 0.16);
+  /** 新刚体块诞生：若电梯轿厢所在层的井壁在这个块里 → 轿厢跟着这个块走 */
+  onChunk(c, parent) {
+    const el = this.elevator, E = this.layout.elevator;
+    if (el.status === "wrecked") return;
+    if (parent === null) {
+      if (el.status === "detached") return;
+      const st = Math.max(0, Math.min(E.floors - 1, Math.floor((el.y + 1) / this.layout.storyH)));
+      if (c.nodes.includes(E.anchor[st])) {
+        this.cabinChunk = c.id;
+        this.cabinY0 = el.y;
+        this.cabinAnchor = E.anchor[st];
+        el.setStatus("detached");
+        this.env.hooks.onCabinDetached();
+      }
+    } else if (this.cabinChunk === parent.id && c.nodes.includes(this.cabinAnchor)) this.cabinChunk = c.id;
   }
-  /* ───────────────────────── 每帧渲染同步 ───────────────────────── */
+  /* ───────────────────────── 渲染同步 ───────────────────────── */
+  writeChunk(c, pos, rot) {
+    const g = this.graph;
+    this.q.set(rot.x, rot.y, rot.z, rot.w);
+    for (const i of c.nodes) {
+      if (this.hidden[i]) continue;
+      this.v3.set(g.pos[3 * i] - c.com0.x, g.pos[3 * i + 1] - c.com0.y, g.pos[3 * i + 2] - c.com0.z).applyQuaternion(this.q).add(this.v3b.set(pos.x, pos.y, pos.z));
+      const gi = this.nodeGroup[i];
+      this.groups[gi].mesh.setMatrixAt(this.nodeSlot[i], this.m4.compose(this.v3, this.q, ONE));
+      this.dirty[gi] = 1;
+    }
+  }
   syncVisuals(dt) {
     this.time += dt;
     const g = this.graph;
     this.dirty.fill(0);
     let awake = 0;
-    this.bridge.forEachChunk((c, pos, rot, sleeping) => {
-      if (sleeping) {
-        if (this.sleepDone.has(c.id)) return;
-        this.sleepDone.add(c.id);
-      } else {
-        this.sleepDone.delete(c.id);
-        awake++;
-      }
-      this.q.set(rot.x, rot.y, rot.z, rot.w);
-      for (const i of c.nodes) {
-        if (this.hidden[i]) continue;
-        this.v3.set(g.pos[3 * i] - c.com0.x, g.pos[3 * i + 1] - c.com0.y, g.pos[3 * i + 2] - c.com0.z).applyQuaternion(this.q).add(this.v3b.set(pos.x, pos.y, pos.z));
-        const gi = this.nodeGroup[i];
-        this.groups[gi].mesh.setMatrixAt(this.nodeSlot[i], this.m4.compose(this.v3, this.q, ONE));
-        this.dirty[gi] = 1;
-      }
-      if (!sleeping) this.detectImpact(c, pos, rot);
-    });
+    if (this.bridge) {
+      this.bridge.forEachChunk((c, pos, rot, sleeping) => {
+        if (sleeping) {
+          if (this.sleepDone.has(c.id)) return;
+          this.sleepDone.add(c.id);
+        } else {
+          this.sleepDone.delete(c.id);
+          awake++;
+        }
+        this.writeChunk(c, pos, rot);
+        if (!sleeping) this.detectImpact(c, pos, rot);
+      });
+    }
     this.awake = awake;
     this.trickleT -= dt;
-    const emitTrickle = this.trickleT <= 0;
-    if (emitTrickle) this.trickleT = 0.14;
+    const emit = this.trickleT <= 0;
+    if (emit) this.trickleT = 0.14;
     const now = this.shakeTmp;
     now.clear();
-    for (const i of this.columns) {
+    if (this.mode === "active") for (const i of this.columns) {
       if (g.state[i] !== 1 /* Overloaded */ || g.block[i] >= 0 || this.hidden[i]) continue;
       now.add(i);
       const a = 6e-3 + 0.02 * g.overload[i], gi = this.nodeGroup[i];
       this.v3.set(g.pos[3 * i] + (Math.random() - 0.5) * a, g.pos[3 * i + 1], g.pos[3 * i + 2] + (Math.random() - 0.5) * a);
       this.groups[gi].mesh.setMatrixAt(this.nodeSlot[i], this.m4.compose(this.v3, IDQ, ONE));
       this.dirty[gi] = 1;
-      if (emitTrickle) {
+      if (emit) {
         const hy = g.half[3 * i + 1];
-        this.fx.dust.emit(g.pos[3 * i], g.pos[3 * i + 1] + (Math.random() < 0.5 ? hy : -hy), g.pos[3 * i + 2], Math.max(1, Math.round(2 * this.dustScale)), { speed: 0.7, size: 0.9, life: 2.4, spread: 0.5 });
+        this.env.fx.dust.emit(g.pos[3 * i], g.pos[3 * i + 1] + (Math.random() < 0.5 ? hy : -hy), g.pos[3 * i + 2], Math.max(1, Math.round(2 * this.dustScale)), { speed: 0.7, size: 0.9, life: 2.4, spread: 0.5 });
       }
     }
     for (const i of this.shaking) if (!now.has(i) && !this.hidden[i] && g.block[i] < 0 && g.state[i] <= 1 /* Overloaded */) {
@@ -2266,17 +2992,64 @@ var Building = class {
     }
     this.shakeTmp = this.shaking;
     this.shaking = now;
-    const rate = this.chargesArmed ? 14 : 2.4;
-    const blink = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(this.time * rate));
+    const blink = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(this.time * (this.chargesArmed ? 14 : 2.4)));
     for (const c of this.charges) c.led.material.color.set("#f4c968").multiplyScalar(blink);
     this.colorT -= dt;
     if (this.colorT <= 0) {
-      this.updateColors(false);
+      if (this.mode === "active" || this.xray) this.updateColors(false);
       this.colorT = this.xray ? 0.05 : 0.083;
     }
+    this.aliveT -= dt;
+    if (this.aliveT <= 0) {
+      this.aliveT = 0.25;
+      this.refreshAlive();
+    }
+    let pose = null;
+    if (this.elevator.status === "detached") {
+      const c = this.bridge?.getChunk(this.cabinChunk);
+      if (c) {
+        const E = this.layout.elevator, p = c.body.translation(), r = c.body.rotation();
+        this.poseQ.set(r.x, r.y, r.z, r.w);
+        this.poseP.set(E.cx - c.com0.x, this.cabinY0 - c.com0.y, E.cz - c.com0.z).applyQuaternion(this.poseQ).add(this.v3b.set(p.x, p.y, p.z));
+        pose = this.pose;
+      } else if (!this.cabinGone && this.mode === "active") {
+        this.cabinGone = true;
+        this.view.hideCabin();
+      }
+    }
+    if (!this.cabinGone) this.view.update(this.elevator, pose);
     for (let gi = 0; gi < this.groups.length; gi++) if (this.dirty[gi]) this.groups[gi].mesh.instanceMatrix.needsUpdate = true;
   }
-  /** 刚体块急剧减速 = 撞击：在块上随机一点喷尘、溅碎块、抖相机 */
+  refreshAlive() {
+    const E = this.layout.elevator, g = this.graph;
+    for (let f = 0; f < E.floors; f++) {
+      const a = E.anchor[f];
+      this.floorAlive[f] = g.state[a + 3] <= 1 /* Overloaded */ && g.state[a + 4] <= 1 /* Overloaded */ && g.state[a] <= 1 /* Overloaded */;
+    }
+    this.view.setFloorAlive(this.floorAlive);
+  }
+  dissolveNode(i) {
+    if (this.hidden[i]) return;
+    this.hidden[i] = 1;
+    const gi = this.nodeGroup[i];
+    this.groups[gi].mesh.setMatrixAt(this.nodeSlot[i], ZERO_M);
+    this.dirty[gi] = 1;
+    const g = this.graph, kind = g.kind[i], mat = this.layout.matOf[i], fx2 = this.env.fx, s = this.dustScale;
+    const x = g.pos[3 * i], y = g.pos[3 * i + 1], z = g.pos[3 * i + 2], big = this.goneCause === "crush" ? 1.5 : 1;
+    if (mat === MAT.GLASS) {
+      fx2.bits.emit(x, y, z, Math.round(7 * s) + 1, 6, 0.09, true);
+      fx2.dust.emit(x, y, z, Math.max(1, Math.round(2 * s)), { speed: 1.8, size: 1.3, life: 3 });
+      return;
+    }
+    if (mat === MAT.LIGHT) {
+      fx2.bits.emit(x, y, z, 1, 3, 0.07);
+      return;
+    }
+    const base = kind === 4 /* Slab */ ? 20 : kind === 0 /* Column */ || kind === 2 /* Core */ ? 16 : 7;
+    fx2.dust.emit(x, y, z, Math.round(base * big * s), { speed: kind === 4 /* Slab */ ? 3.6 : 2.6, size: kind === 4 /* Slab */ ? 3.2 : 2.2, life: 4.8, spread: 0.9 });
+    if (kind !== 5 /* Facade */) fx2.bits.emit(x, y, z, Math.round(4 * s), 5, 0.16);
+  }
+  /** 刚体块急剧减速 = 撞击：喷尘、溅碎块、抖相机；大块落地再加一圈地面冲击波 */
   detectImpact(c, pos, rot) {
     const v = c.body.linvel(), sp = Math.hypot(v.x, v.y, v.z);
     const prev = this.prevSpeed.get(c.id) ?? sp;
@@ -2286,15 +3059,15 @@ var Building = class {
     const last = this.lastImpact.get(c.id) ?? -9;
     if (this.time - last < 0.25) return;
     this.lastImpact.set(c.id, this.time);
-    const g = this.graph, i = c.nodes[Math.floor(Math.random() * c.nodes.length)];
+    const g = this.graph, i = c.nodes[Math.floor(Math.random() * c.nodes.length)], fx2 = this.env.fx, S = this.dustScale;
     this.q.set(rot.x, rot.y, rot.z, rot.w);
-    const com = c.com0;
-    this.v3.set(g.pos[3 * i] - com.x, g.pos[3 * i + 1] - com.y, g.pos[3 * i + 2] - com.z).applyQuaternion(this.q);
+    this.v3.set(g.pos[3 * i] - c.com0.x, g.pos[3 * i + 1] - c.com0.y, g.pos[3 * i + 2] - c.com0.z).applyQuaternion(this.q);
     const x = pos.x + this.v3.x, y = Math.max(0.3, pos.y + this.v3.y), z = pos.z + this.v3.z;
     const s = Math.min(1, dv / 14) * Math.min(1, Math.pow(c.mass / 2e5, 0.25));
-    this.fx.dust.emit(x, y, z, Math.round((8 + 26 * s) * this.dustScale), { speed: 3 + 5 * s, size: 2.4 + 1.6 * s, life: 5, spread: 1.5 });
-    this.fx.bits.emit(x, y, z, Math.round(6 * s * this.dustScale) + 1, 4 + 6 * s, 0.16);
-    this.hooks.onImpact(x, y, z, s);
+    fx2.dust.emit(x, y, z, Math.round((8 + 26 * s) * S), { speed: 3 + 5 * s, size: 2.4 + 1.6 * s, life: 5, spread: 1.5 });
+    fx2.bits.emit(x, y, z, Math.round(6 * s * S) + 1, 4 + 6 * s, 0.16);
+    if (CONFIG.look.dustWave && s > 0.55 && y < 6) fx2.dust.emitRing(x, 0.2, z, 2 + 6 * s, Math.round((14 + 30 * s) * S), 40 + 30 * s, 5 + 3 * s, 8);
+    this.env.hooks.onImpact(x, y, z, s);
     this.lastEventTime = this.simTime;
     if (this.prevSpeed.size > 1500) {
       this.prevSpeed.clear();
@@ -2328,6 +3101,7 @@ var Building = class {
   updateColors(all) {
     for (let gi = 0; gi < this.groups.length; gi++) {
       const G2 = this.groups[gi];
+      if (!G2.dynColor || this.mode === "ruin" && !all) continue;
       if (this.xray && G2.kind !== 0 /* Column */ && G2.kind !== 2 /* Core */ && !all) continue;
       for (let s = 0; s < G2.nodes.length; s++) {
         this.nodeColor(G2.nodes[s], this.col);
@@ -2340,224 +3114,212 @@ var Building = class {
     this.xray = on;
     for (const G2 of this.groups) {
       G2.mesh.material = on ? G2.xray : G2.normal;
-      G2.mesh.castShadow = !on;
-      G2.mesh.receiveShadow = !on;
+      G2.mesh.castShadow = !on && G2.mat !== MAT.LIGHT && G2.mat !== MAT.GLASS;
     }
     this.updateColors(true);
   }
-  /* ───────────────────────── 查询 ───────────────────────── */
-  /** 玩家脚下楼层的存活障碍（柱/墙/核心筒）；feetY 决定取哪一层 */
-  aliveBlockers(feetY) {
-    const g = this.graph, out = this.blockerCache;
-    out.length = 0;
-    const L = this.layout;
-    const story = Math.max(0, Math.min(L.stories - 1, Math.floor((feetY + CONFIG.player.step) / L.storyH)));
-    for (const b of L.blockersByStory[story]) {
-      for (const n of b.nodes) if (g.state[n] <= 1 /* Overloaded */) {
-        out.push(b);
-        break;
+  /* ───────────────────────── 行走：楼板 / 障碍 / 电梯 ───────────────────────── */
+  inFootprint(x, z, m) {
+    const f = this.layout.footprint;
+    return x >= f.minX - m && x <= f.maxX + m && z >= f.minZ - m && z <= f.maxZ + m;
+  }
+  /** 楼板（取不高于脚+台阶的最高一层有板处）。无则 -Infinity，由世界回落到地形 */
+  groundY(x, z, feetY) {
+    if (this.mode === "ruin" || !this.inFootprint(x, z, 0)) return -Infinity;
+    const L = this.layout, g = this.graph, step = CONFIG.player.step;
+    for (let k = L.stories - 1; k >= 1; k--) {
+      const y = k * L.storyH;
+      if (y > feetY + step) continue;
+      for (const id of L.slabsByStory[k - 1]) {
+        if (g.state[id] > 1 /* Overloaded */) continue;
+        if (Math.abs(x - g.pos[3 * id]) <= g.half[3 * id] && Math.abs(z - g.pos[3 * id + 2]) <= g.half[3 * id + 2]) return y;
       }
     }
-    return out;
+    return -Infinity;
   }
-  /** 第 s 层顶部楼板是否还有存活部分（玩家站立面判断用） */
-  floorAlive(s) {
-    const g = this.graph;
-    return (this.layout.slabsByStory[s] ?? []).some((n) => g.state[n] <= 1 /* Overloaded */);
+  walls(x, z, feetY, out) {
+    if (this.mode === "ruin" || !this.inFootprint(x, z, 1.2)) return;
+    const L = this.layout, g = this.graph, s = Math.max(0, Math.min(L.stories - 1, Math.round(feetY / L.storyH)));
+    for (const b of L.blockersByStory[s]) for (const n of b.nodes) if (g.state[n] <= 1 /* Overloaded */) {
+      out.push(b);
+      break;
+    }
+    this.elevatorWalls(s, out);
   }
-  /** 节点是否仍在结构上（电梯机房/井壁健康检查用） */
-  nodeAlive(i) {
-    return i >= 0 && this.graph.state[i] <= 1 /* Overloaded */;
+  elevatorWalls(s, out) {
+    const el = this.elevator, E = this.layout.elevator, C3 = CONFIG.elevator, dw = C3.doorW / 2;
+    const intact = el.status === "ok" || el.status === "jammed";
+    const atFloor = intact && Math.abs(el.y - E.floorY[s]) < 0.06;
+    const o = atFloor ? dw * el.door : 0;
+    const leaves = (zc) => {
+      if (o < dw - 0.01) {
+        out.push({ minX: E.cx - dw, maxX: E.cx - o, minZ: zc - 0.05, maxZ: zc + 0.05 });
+        out.push({ minX: E.cx + o, maxX: E.cx + dw, minZ: zc - 0.05, maxZ: zc + 0.05 });
+      }
+    };
+    if (this.floorAlive[s]) leaves(E.frontZ);
+    if (intact && (this.riding || atFloor)) {
+      const hw = C3.cabinHW, hd = C3.cabinHD;
+      out.push({ minX: E.cx - hw - 0.04, maxX: E.cx - hw + 0.04, minZ: E.cz - hd, maxZ: E.cz + hd });
+      out.push({ minX: E.cx + hw - 0.04, maxX: E.cx + hw + 0.04, minZ: E.cz - hd, maxZ: E.cz + hd });
+      out.push({ minX: E.cx - hw, maxX: E.cx + hw, minZ: E.cz - hd - 0.04, maxZ: E.cz - hd + 0.04 });
+      leaves(E.cz + hd);
+    }
   }
-  /** 引爆安全检查：点是否在楼体投影外扩 margin 之外 */
+  /** 玩家在轿厢里 → 轿厢地板高度 */
+  rideY(x, z, feetY) {
+    const el = this.elevator, E = this.layout.elevator, C3 = CONFIG.elevator;
+    const intact = el.status === "ok" || el.status === "jammed";
+    if (this.mode !== "ruin" && intact && Math.abs(x - E.cx) < C3.cabinHW - 0.02 && Math.abs(z - E.cz) < C3.cabinHD - 0.02 && Math.abs(feetY - el.y) < 0.5) {
+      this.riding = true;
+      return el.y;
+    }
+    this.riding = false;
+    return null;
+  }
+  /** 玩家身在哪一层（按脚下高度取整） */
+  playerFloor(y) {
+    return Math.max(0, Math.min(this.layout.stories - 1, Math.round(y / this.layout.storyH)));
+  }
+  /** 呼梯按钮：玩家在该层且离按钮 < 2.4m 时返回楼层，否则 -1（朝向检查在 interact.ts） */
+  nearHallPanel(px, py, pz) {
+    if (this.mode === "ruin") return -1;
+    const E = this.layout.elevator, f = this.playerFloor(py);
+    if (Math.abs(py - E.floorY[f]) > 0.7 || !this.floorAlive[f]) return -1;
+    const dx = px - E.panel.x, dz = pz - E.panel.z;
+    return dx * dx + dz * dz <= 2.4 * 2.4 ? f : -1;
+  }
+  get panelPos() {
+    const E = this.layout.elevator;
+    return { x: E.panel.x, y: E.floorY[0] + 1.2, z: E.panel.z };
+  }
+  get isRiding() {
+    return this.riding;
+  }
+  contains(x, z, m = 0) {
+    return this.inFootprint(x, z, m);
+  }
+  /* ───────────────────────── 查询 ───────────────────────── */
   isSafe(x, z) {
-    const f = this.layout.footprint, m = CONFIG.tools.safeMargin;
-    return x < f.minX - m || x > f.maxX + m || z < f.minZ - m || z > f.maxZ + m;
+    return !this.inFootprint(x, z, CONFIG.tools.safeMargin);
   }
-  /** 还有东西在动 / 在排期 / 刚发生过事件 → 坍塌过程尚未结束 */
   isActive() {
     return this.awake > 0 || this.pendingCharges > 0 || this.simTime - this.lastEventTime < 0.6;
   }
   stats() {
-    return { bodies: this.bridge.activeBodies, awake: this.awake, charges: this.charges.length };
+    return { bodies: this.bridge?.activeBodies ?? 0, awake: this.awake, charges: this.charges.length };
   }
   dispose() {
-    this.scene.remove(this.root);
+    if (this.bridge) {
+      this.env.physics.detach(this.bridge);
+      this.bridge.dispose();
+      this.bridge = null;
+    }
+    this.env.scene.remove(this.root);
     for (const G2 of this.groups) G2.mesh.dispose();
     for (const c of this.charges) disposeTree(c.obj);
-    this.disposables.forEach((d) => d.dispose());
-    this.textures.forEach((t) => t.dispose());
+    this.view.dispose();
+    this.owned.forEach((d) => d.dispose());
     this.labelCache.forEach((t) => t.dispose());
-    this.bridge.dispose();
-    this.world.free();
   }
 };
 
-// src/player.ts
-var Player = class {
-  x = 0;
-  y = 0;
-  z = 0;
-  // y = 脚下高度
-  yaw = 0;
-  pitch = 0;
-  vy = 0;
-  grounded = true;
-  riding = false;
-  walkPhase = 0;
-  speed = 0;
-  vx = 0;
-  vz = 0;
-  walls = [];
-  conv = { x: 0, z: 0 };
-  teleport(x, y, z) {
-    this.x = x;
-    this.y = y;
-    this.z = z;
-    this.vx = this.vz = this.vy = 0;
-    this.riding = false;
-    this.grounded = true;
+// src/world/activation.ts
+var Activation = class {
+  constructor(env, plan, scenery) {
+    this.env = env;
+    this.scenery = scenery;
+    this.lots = plan.lots.filter((l) => l.archetype);
+    for (const l of this.lots) this.states.set(l.id, "proxy");
   }
-  look(dx, dy) {
-    this.yaw -= dx;
-    this.pitch = Math.max(-CONFIG.input.pitchLimit, Math.min(CONFIG.input.pitchLimit, this.pitch - dy));
-  }
-  update(dt, mx, my, sprint, env) {
-    const P = CONFIG.player, M = CONFIG.world;
-    const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
-    const want = sprint && !this.riding ? P.sprint : P.walk;
-    const len = Math.hypot(mx, my), k = len > 1 ? 1 / len : 1;
-    const tx = (mx * cy - my * sy) * k * want, tz = (-mx * sy - my * cy) * k * want;
-    const a = Math.min(1, P.accel * dt);
-    this.vx += (tx - this.vx) * a;
-    this.vz += (tz - this.vz) * a;
-    this.conv.x = 0;
-    this.conv.z = 0;
-    if (this.grounded) env.conveyor(this.x, this.z, this.y, this.conv);
-    const ox = this.x, oz = this.z, oy = this.y;
-    this.x += (this.vx + this.conv.x) * dt;
-    this.z += (this.vz + this.conv.z) * dt;
-    const r = P.radius;
-    this.walls.length = 0;
-    env.walls(this.x, this.z, this.y, this.walls);
-    for (let it = 0; it < 3; it++) for (const b of this.walls) {
-      const cx = Math.max(b.minX, Math.min(this.x, b.maxX)), cz = Math.max(b.minZ, Math.min(this.z, b.maxZ));
-      const dx = this.x - cx, dz = this.z - cz, d2 = dx * dx + dz * dz;
-      if (d2 >= r * r) continue;
-      if (d2 > 1e-8) {
-        const d = Math.sqrt(d2), push = (r - d) / d;
-        this.x += dx * push;
-        this.z += dz * push;
-      } else {
-        const l = this.x - b.minX, rr = b.maxX - this.x, t = this.z - b.minZ, bt = b.maxZ - this.z, m = Math.min(l, rr, t, bt);
-        if (m === l) this.x = b.minX - r;
-        else if (m === rr) this.x = b.maxX + r;
-        else if (m === t) this.z = b.minZ - r;
-        else this.z = b.maxZ + r;
+  env;
+  scenery;
+  buildings = /* @__PURE__ */ new Map();
+  states = /* @__PURE__ */ new Map();
+  activeId = null;
+  lots;
+  /** 每帧：按距离在 proxy ↔ dormant 之间切换（每帧最多一栋） */
+  update(px, pz, force = false) {
+    const L = CONFIG.world.lod;
+    for (const l of this.lots) {
+      const st = this.states.get(l.id), d = Math.hypot(l.x - px, l.z - pz);
+      if (st === "proxy" && d < L.dormantIn) {
+        this.makeDormant(l);
+        if (!force) return;
+      } else if (st === "dormant" && d > L.dormantOut) {
+        this.makeProxy(l);
+        if (!force) return;
       }
     }
-    const hd = Math.hypot(this.x - ox, this.z - oz);
-    let g = env.groundY(this.x, this.z, this.y);
-    if (!env.passable(this.x, this.z) || this.grounded && g - this.y > P.step * 0.6 + M.maxSlope * hd) {
-      this.x = ox;
-      this.z = oz;
-      this.vx = this.vz = 0;
-      g = env.groundY(this.x, this.z, this.y);
-    }
-    const ride = env.ride(this.x, this.z, this.y);
-    if (ride !== null) {
-      this.y = ride;
-      this.vy = 0;
-      this.grounded = true;
-      this.riding = true;
-    } else {
-      this.riding = false;
-      if (this.grounded && this.y - g <= 0.35 && this.y - g >= -P.step) {
-        this.y = g;
-        this.vy = 0;
-      } else {
-        this.grounded = false;
-        this.vy -= 9.81 * dt;
-        this.y += this.vy * dt;
-        if (this.y <= g) {
-          this.y = g;
-          this.vy = 0;
-          this.grounded = true;
-        }
+  }
+  makeDormant(l) {
+    const b = new Building(this.env, { id: l.id, x: l.x, z: l.z, archetype: l.archetype, name: l.name });
+    this.buildings.set(l.id, b);
+    this.states.set(l.id, "dormant");
+    this.scenery.setLotVisible(l.id, false);
+  }
+  makeProxy(l) {
+    this.buildings.get(l.id)?.dispose();
+    this.buildings.delete(l.id);
+    this.states.set(l.id, "proxy");
+    this.scenery.setLotVisible(l.id, true);
+  }
+  /** 离玩家最近、可接任务的休眠建筑（range 为到楼体投影边缘的距离） */
+  nearestOffer(px, pz, range = CONFIG.world.lod.interactRange) {
+    let best = null, bd = range;
+    for (const [id, b] of this.buildings) {
+      if (this.states.get(id) !== "dormant") continue;
+      const f = b.layout.footprint, dx = Math.max(f.minX - px, 0, px - f.maxX), dz = Math.max(f.minZ - pz, 0, pz - f.maxZ), d = Math.hypot(dx, dz);
+      if (d < bd) {
+        bd = d;
+        best = b;
       }
     }
-    if (this.y < -60) {
-      this.y = oy;
-      this.vy = 0;
-    }
-    this.speed = Math.hypot(this.vx, this.vz);
-    this.walkPhase += this.speed * dt * 2.1;
+    return best;
   }
-  eyeY() {
-    return this.y + CONFIG.player.eye + Math.sin(this.walkPhase * 2) * 0.035 * Math.min(1, this.speed / 3);
+  /** 接任务：休眠 → 激活。已有激活中的楼则拒绝 */
+  activate(id) {
+    const b = this.buildings.get(id);
+    if (!b || this.states.get(id) !== "dormant") return "missing";
+    const act = [...this.states.values()].filter((s) => s === "active").length;
+    if (act >= CONFIG.world.lod.maxActive) return "busy";
+    b.activate();
+    this.states.set(id, "active");
+    this.activeId = id;
+    return "ok";
+  }
+  /** 完成任务：激活 → 废墟 */
+  finishActive() {
+    if (!this.activeId) return false;
+    const b = this.buildings.get(this.activeId);
+    b.finish();
+    this.states.set(this.activeId, "ruin");
+    this.activeId = null;
+    return true;
+  }
+  /** 重置地块：丢掉当前状态（含废墟），重新生成一栋全新的休眠建筑 */
+  reset(id) {
+    const l = this.lots.find((x) => x.id === id);
+    if (!l) return;
+    this.buildings.get(id)?.dispose();
+    this.buildings.delete(id);
+    if (this.activeId === id) this.activeId = null;
+    this.makeDormant(l);
+  }
+  active() {
+    return this.activeId ? this.buildings.get(this.activeId) ?? null : null;
+  }
+  all() {
+    return [...this.buildings.values()];
+  }
+  lotOf(id) {
+    return this.lots.find((l) => l.id === id);
+  }
+  dispose() {
+    for (const b of this.buildings.values()) b.dispose();
+    this.buildings.clear();
   }
 };
-
-// src/world/island.ts
-var W = CONFIG.world;
-function hash2(ix, iz, seed) {
-  let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(seed, 2147483647);
-  h = Math.imul(h ^ h >>> 13, 1274126177);
-  return ((h ^ h >>> 16) >>> 0) / 4294967296;
-}
-var sm = (t) => t * t * (3 - 2 * t);
-function vnoise(x, z, seed = W.seed) {
-  const ix = Math.floor(x), iz = Math.floor(z), fx2 = sm(x - ix), fz = sm(z - iz);
-  const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed), c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed);
-  return (a + (b - a) * fx2) * (1 - fz) + (c + (d - c) * fx2) * fz;
-}
-function fbm(x, z, oct = 4, seed = W.seed) {
-  let s = 0, a = 0.5, f = 1, n = 0;
-  for (let i = 0; i < oct; i++) {
-    s += vnoise(x * f, z * f, seed + i * 31) * a;
-    n += a;
-    a *= 0.5;
-    f *= 2.03;
-  }
-  return s / n;
-}
-var smoothstep = (a, b, x) => {
-  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-var mix = (a, b, t) => a + (b - a) * t;
-function plateauMask(x, z) {
-  const P = W.plateau;
-  const dx = Math.max(P.x0 - x, 0, x - P.x1), dz = Math.max(P.z0 - z, 0, z - P.z1);
-  return 1 - smoothstep(0, P.blend, Math.hypot(dx, dz));
-}
-var SEA_FLOOR = -30;
-function heightAt(x, z) {
-  const I = W.island;
-  const warp = (fbm(x * 35e-4, z * 35e-4, 3, W.seed + 7) - 0.5) * 0.16;
-  const t = Math.hypot((x - I.cx) / I.rx, (z - I.cz) / I.rz) + warp;
-  const shore = smoothstep(0.7, 0.96, t);
-  const hill = Math.pow(fbm(x * 65e-4, z * 65e-4, 4, W.seed + 3), 2.2) * 34;
-  const westNorth = smoothstep(0.1, 0.9, (-(x - I.cx) * 0.6 - (z - I.cz) * 0.4) / 420 + 0.5);
-  const inland = 2.6 + hill * (0.35 + 0.65 * westNorth);
-  let h = mix(inland, SEA_FLOOR, shore);
-  h += (fbm(x * 0.03, z * 0.03, 2, W.seed + 11) - 0.5) * 0.8 * (1 - shore);
-  const m = plateauMask(x, z);
-  return mix(h, 0, m);
-}
-function surfaceAt(x, z, h, slope) {
-  if (plateauMask(x, z) > 0.98) return 3;
-  if (slope > 0.75) return 2;
-  if (h < 1.6) return 0;
-  if (h > 24 && slope > 0.45) return 2;
-  return 1;
-}
-function isWalkable(x, z) {
-  return heightAt(x, z) > W.seaLevel - W.wadeDepth && Math.abs(x) < W.bounds && Math.abs(z) < W.bounds;
-}
-
-// src/world/world-view.ts
-import * as THREE6 from "three";
 
 // src/world/cityplan.ts
 function rng2(seed) {
@@ -2599,7 +3361,7 @@ var ZONES = {
 function buildCityPlan() {
   const G2 = CONFIG.world.grid, A = CONFIG.archetypes;
   const lots = [], blocks = [];
-  const roads2 = [];
+  const roads = [];
   let n = 0;
   const add2 = (l) => lots.push({ id: `L${n++}`, ...l });
   for (let ix = -2; ix <= 2; ix++) for (let iz = -3; iz <= 1; iz++) {
@@ -2649,164 +3411,835 @@ function buildCityPlan() {
     void H;
   }
   const P = CONFIG.world.plateau;
-  for (let k = -2.5; k <= 2.5; k++) roads2.push({ x0: k * G2.pitch, z0: P.z0, x1: k * G2.pitch, z1: P.z1, horizontal: false });
-  for (let k = -3.5; k <= 1.5; k++) roads2.push({ x0: P.x0, z0: k * G2.pitch, x1: P.x1, z1: k * G2.pitch, horizontal: true });
-  return { lots, blocks, roads: roads2, spawn: { ...CONFIG.world.spawn } };
+  for (let k = -2.5; k <= 2.5; k++) roads.push({ x0: k * G2.pitch, z0: P.z0, x1: k * G2.pitch, z1: P.z1, horizontal: false });
+  for (let k = -3.5; k <= 1.5; k++) roads.push({ x0: P.x0, z0: k * G2.pitch, x1: P.x1, z1: k * G2.pitch, horizontal: true });
+  return { lots, blocks, roads, spawn: { ...CONFIG.world.spawn } };
 }
 
-// src/world/world-view.ts
-var SURFACE_COLORS = ["#c4b28e", "#4f7358", "#6d787e", "#5d6a72"].map((c) => new THREE6.Color(c));
-function terrain() {
-  const I = CONFIG.world.island;
-  const W2 = 1750, D = 1550, SX = 196, SZ = 174;
-  const geo = new THREE6.PlaneGeometry(W2, D, SX, SZ);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.getAttribute("position");
-  const heights = new Float32Array(pos.count);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) + I.cx, z = pos.getZ(i) + I.cz;
-    heights[i] = heightAt(x, z);
-    pos.setXYZ(i, x, heights[i], z);
+// src/world/scenery.ts
+import * as THREE9 from "three";
+
+// src/materials.ts
+import * as THREE8 from "three";
+function patchesDisabled() {
+  try {
+    return localStorage.getItem("ruin.noPatch") === "1";
+  } catch {
+    return false;
   }
-  const colors = new Float32Array(pos.count * 3);
-  const c = new THREE6.Color();
-  const stepX = W2 / SX, stepZ = D / SZ, row = SX + 1;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), h = heights[i];
-    const ix = i % row, iz = Math.floor(i / row);
-    const dx = heights[iz * row + Math.min(SX, ix + 1)] - heights[iz * row + Math.max(0, ix - 1)];
-    const dz = heights[Math.min(SZ, iz + 1) * row + ix] - heights[Math.max(0, iz - 1) * row + ix];
-    const slope = Math.hypot(dx / (2 * stepX), dz / (2 * stepZ));
-    c.copy(SURFACE_COLORS[surfaceAt(x, z, h, slope)]);
-    if (h < CONFIG.world.seaLevel) c.multiplyScalar(Math.max(0.25, 1 + (h - CONFIG.world.seaLevel) * 0.06));
-    const jitter = 0.94 + i * 2654435761 % 1e3 / 1e3 * 0.12;
-    colors[i * 3] = c.r * jitter;
-    colors[i * 3 + 1] = c.g * jitter;
-    colors[i * 3 + 2] = c.b * jitter;
+}
+function installGrime(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vWY; varying vec2 vWXZ;").replace("#include <begin_vertex>", `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec4 gw = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        #else
+          vec4 gw = modelMatrix * vec4(position, 1.0);
+        #endif
+        vWY = gw.y; vWXZ = gw.xz;`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vWY; varying vec2 vWXZ;").replace("#include <color_fragment>", `#include <color_fragment>
+        { float g = 1.0 - 0.34 * smoothstep(2.4, 0.0, vWY);
+          float st = 0.5 + 0.5 * sin(vWXZ.x * 2.9 + vWXZ.y * 2.1 + sin(vWXZ.y * 0.7) * 2.0);
+          g *= 1.0 - 0.07 * st * smoothstep(14.0, 0.0, vWY);
+          diffuseColor.rgb *= g; }`);
+  };
+  m.customProgramCacheKey = () => "ruin-grime-v1";
+}
+var MaterialKit = class {
+  concrete;
+  brick;
+  metal;
+  glassWindow;
+  glassCurtain;
+  light;
+  xrayCol = new THREE8.MeshBasicMaterial({ color: 16777215 });
+  xraySlab = new THREE8.MeshBasicMaterial({ color: "#3a93a8", wireframe: true, transparent: true, opacity: 0.2, depthWrite: false });
+  xrayWall = new THREE8.MeshBasicMaterial({ color: "#c9a45e", wireframe: true, transparent: true, opacity: 0.1, depthWrite: false });
+  tex = [];
+  lit;
+  constructor(tier2) {
+    const ct = concreteTexture(256), cn = concreteNormal(256), bt = brickTexture(256), bn = brickNormal(256), mt = metalTexture();
+    this.tex.push(ct, cn, bt, bn, mt);
+    const ns = new THREE8.Vector2(0.75, 0.75);
+    this.concrete = new THREE8.MeshStandardMaterial({ map: ct, normalMap: cn, normalScale: ns, roughness: 0.92, metalness: 0 });
+    this.brick = new THREE8.MeshStandardMaterial({ map: bt, normalMap: bn, normalScale: new THREE8.Vector2(1.1, 1.1), roughness: 0.95, metalness: 0 });
+    this.metal = new THREE8.MeshStandardMaterial({ map: mt, roughness: 0.34, metalness: 0.85 });
+    this.glassWindow = new THREE8.MeshStandardMaterial({ color: "#1d3c46", roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.55, depthWrite: false });
+    this.glassCurtain = new THREE8.MeshStandardMaterial({ color: "#2b6677", roughness: 0.07, metalness: 0.92 });
+    this.light = new THREE8.MeshStandardMaterial({ color: "#222a2e", emissive: new THREE8.Color("#ffe3ad"), emissiveIntensity: 2.4 });
+    this.lit = [this.concrete, this.brick, this.metal, this.glassWindow, this.glassCurtain];
+    if (tier2.patches && !patchesDisabled()) {
+      installGrime(this.concrete);
+      installGrime(this.brick);
+    }
+    this.setIBL(tier2.envMap);
   }
-  geo.setAttribute("color", new THREE6.BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  const mesh = new THREE6.Mesh(geo, new THREE6.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }));
-  mesh.receiveShadow = true;
-  return mesh;
-}
-function sea() {
-  const I = CONFIG.world.island;
-  const mesh = new THREE6.Mesh(
-    new THREE6.CircleGeometry(2400, 48),
-    new THREE6.MeshStandardMaterial({ color: "#1c4a5c", roughness: 0.22, metalness: 0.35, transparent: true, opacity: 0.9 })
-  );
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(I.cx, CONFIG.world.seaLevel, I.cz);
-  return mesh;
-}
-var STYLE_MAT = {
-  glass: { color: "#86aebc", repeat: [8, 26], roughness: 0.32, metalness: 0.4 },
-  brick: { color: "#a0715c", repeat: [5, 4], roughness: 0.95, metalness: 0 },
-  concrete: { color: "#939da4", repeat: [7, 6], roughness: 0.9, metalness: 0.05 },
-  resi: { color: "#aca69c", repeat: [6, 14], roughness: 0.92, metalness: 0 }
+  /** 有 IBL 时反射强度拉高；没有（低档）则靠半球光，反射强度无意义 */
+  setIBL(on) {
+    const k = on ? 1 : 0;
+    this.concrete.envMapIntensity = 0.45 * k;
+    this.brick.envMapIntensity = 0.3 * k;
+    this.metal.envMapIntensity = 1.3 * k;
+    this.glassWindow.envMapIntensity = 1.5 * k;
+    this.glassCurtain.envMapIntensity = 1.9 * k;
+    for (const m of this.lit) m.needsUpdate = true;
+  }
+  /** 材质类 → (正常材质, 透视材质)。幕墙塔的玻璃用镜面，老楼的玻璃用半透明 */
+  pair(mat, style) {
+    switch (mat) {
+      case MAT.BRICK:
+        return { normal: this.brick, xray: this.xrayWall, dynColor: true };
+      case MAT.GLASS:
+        return { normal: style === "curtain" ? this.glassCurtain : this.glassWindow, xray: this.xrayWall, dynColor: false };
+      case MAT.METAL:
+        return { normal: this.metal, xray: this.xrayWall, dynColor: true };
+      case MAT.LIGHT:
+        return { normal: this.light, xray: this.xraySlab, dynColor: false };
+      default:
+        return { normal: this.concrete, xray: this.xraySlab, dynColor: true };
+    }
+  }
+  dispose() {
+    for (const m of [...this.lit, this.light, this.xrayCol, this.xraySlab, this.xrayWall]) m.dispose();
+    this.tex.forEach((t) => t.dispose());
+  }
 };
-function cityLots(plan) {
-  const group = new THREE6.Group();
-  const lots = plan.lots.filter((l) => !(l.archetype === "oldtown8" && l.x === 0 && l.z === 0));
-  const m4 = new THREE6.Matrix4(), q = new THREE6.Quaternion(), p = new THREE6.Vector3(), s = new THREE6.Vector3();
-  const col = new THREE6.Color();
-  const unitBox = new THREE6.BoxGeometry(1, 1, 1);
-  for (const style of Object.keys(STYLE_MAT)) {
-    const list = lots.filter((l) => l.style === style);
-    if (!list.length) continue;
-    const spec = STYLE_MAT[style];
-    const tex2 = windowsTexture();
-    tex2.repeat.set(spec.repeat[0], spec.repeat[1]);
-    const mat = new THREE6.MeshStandardMaterial({ map: tex2, color: spec.color, roughness: spec.roughness, metalness: spec.metalness });
-    const mesh = new THREE6.InstancedMesh(unitBox, mat, list.length);
-    list.forEach((l, i) => {
-      const h = l.floors * l.storyH;
-      p.set(l.x, h / 2 + 0.04, l.z);
-      s.set(l.w, h, l.d);
-      mesh.setMatrixAt(i, m4.compose(p, q, s));
-      const t = 0.82 + l.seed * 2654435761 % 1e3 / 1e3 * 0.3;
-      mesh.setColorAt(i, col.setRGB(t, t, t));
+
+// src/world/scenery.ts
+var STYLE_ID = { glass: 0, concrete: 1, brick: 2, resi: 3 };
+function rng3(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = a + 1831565813 >>> 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function patchFacade(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aStyle; varying vec3 vStyle; varying vec3 vLocal; varying vec3 vScale; varying vec3 vNrm;").replace("#include <begin_vertex>", `#include <begin_vertex>
+        vStyle = aStyle; vLocal = position; vNrm = normal;
+        vScale = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+        varying vec3 vStyle; varying vec3 vLocal; varying vec3 vScale; varying vec3 vNrm;
+        float fh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`).replace("#include <map_fragment>", `
+        int st = int(vStyle.x + 0.5);
+        vec3 mpos = vLocal * vScale;
+        bool side = abs(vNrm.y) < 0.5;
+        float u = abs(vNrm.x) > 0.5 ? mpos.z : mpos.x;
+        float v = mpos.y + vScale.y * 0.5;
+        float floorH = vStyle.y;
+        float fy = floor(v / floorH), cv = fract(v / floorH);
+        float bayW = st == 3 ? 3.2 : (st == 2 ? 3.0 : (st == 1 ? 6.0 : 1.8));
+        float cu = fract(u / bayW), cid = floor(u / bayW);
+        float win = 0.0;
+        if (st == 0) win = step(0.10, cv) * step(cv, 0.92) * step(0.035, cu) * step(cu, 0.965);
+        else if (st == 1) win = step(0.28, cv) * step(cv, 0.78) * step(0.04, cu) * step(cu, 0.96);
+        else if (st == 2) win = step(0.34, cv) * step(cv, 0.80) * step(0.22, cu) * step(cu, 0.78);
+        else win = step(0.30, cv) * step(cv, 0.88) * step(0.14, cu) * step(cu, 0.86);
+        if (!side) win = 0.0;
+        float rnd = fh(vec2(cid + vStyle.z * 13.0, fy + vStyle.z * 7.0));
+        float lit = step(0.92, rnd) * win;
+        vec3 wall = st == 0 ? vec3(0.13, 0.30, 0.36) : st == 2 ? vec3(0.52, 0.37, 0.28) : st == 3 ? vec3(0.62, 0.60, 0.56) : vec3(0.50, 0.54, 0.56);
+        vec3 glassC = st == 0 ? vec3(0.07, 0.26, 0.34) : vec3(0.04, 0.12, 0.16);
+        vec3 base = mix(wall, glassC, win);
+        base *= 1.0 - 0.30 * smoothstep(8.0, 0.0, v);
+        if (!side && vNrm.y > 0.5) base = vec3(0.30, 0.32, 0.33);
+        diffuseColor.rgb = base;`).replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(0.86, st == 0 ? 0.07 : 0.16, win);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = win * (st == 0 ? 0.92 : 0.25);").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += vec3(1.0, 0.78, 0.45) * lit * 0.85;");
+  };
+  m.customProgramCacheKey = () => "ruin-facade-v1";
+}
+var Scenery = class {
+  constructor(plan, tier2) {
+    this.plan = plan;
+    const lots = plan.lots;
+    const inst = [];
+    for (const l of lots) {
+      const H = l.floors * l.storyH, st = STYLE_ID[l.style];
+      inst.push({ lot: l, x: l.x, z: l.z, w: l.w, d: l.d, h: H, style: st, fh: l.storyH, seed: l.seed % 997 / 997 });
+      if (l.floors > 24) inst.push({ lot: l, x: l.x, z: l.z, w: l.w * 0.62, d: l.d * 0.62, h: H + l.storyH * 5, style: st, fh: l.storyH, seed: l.seed % 991 / 991 });
+      else if (l.floors > 12 && l.style === "glass") inst.push({ lot: l, x: l.x, z: l.z, w: l.w * 0.7, d: l.d * 0.7, h: H + l.storyH * 2, style: st, fh: l.storyH, seed: l.seed % 983 / 983 });
+    }
+    const geo = new THREE9.BoxGeometry(1, 1, 1);
+    this.owned.push(geo);
+    const aStyle = new Float32Array(inst.length * 3);
+    const mat = new THREE9.MeshStandardMaterial({ color: "#ffffff", roughness: 0.9, metalness: 0 });
+    this.owned.push(mat);
+    this.proxy = new THREE9.InstancedMesh(geo, mat, inst.length);
+    const m4 = new THREE9.Matrix4(), col = new THREE9.Color();
+    inst.forEach((b, i) => {
+      m4.compose(new THREE9.Vector3(b.x, b.h / 2, b.z), new THREE9.Quaternion(), new THREE9.Vector3(b.w, b.h, b.d));
+      this.proxy.setMatrixAt(i, m4);
+      aStyle[i * 3] = b.style;
+      aStyle[i * 3 + 1] = b.fh;
+      aStyle[i * 3 + 2] = b.seed;
+      this.proxy.setColorAt(i, col.set(b.style === 0 ? "#3d7f90" : b.style === 2 ? "#8a6248" : b.style === 3 ? "#a09c92" : "#808a8e"));
+      const e = this.byLot.get(b.lot.id) ?? { idx: [], mats: [] };
+      e.idx.push(i);
+      e.mats.push(m4.clone());
+      this.byLot.set(b.lot.id, e);
     });
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
+    geo.setAttribute("aStyle", new THREE9.InstancedBufferAttribute(aStyle, 3));
+    if (tier2.patches && !patchesDisabled()) {
+      patchFacade(mat);
+      this.proxy.instanceColor.array.fill(1);
+    }
+    this.proxy.castShadow = true;
+    this.proxy.frustumCulled = false;
+    this.group.add(this.proxy);
+    const G2 = CONFIG.world.grid, blocks = plan.blocks;
+    const padGeo = new THREE9.BoxGeometry(G2.blockHalf * 2, 0.14, G2.blockHalf * 2);
+    this.owned.push(padGeo);
+    const padMat = new THREE9.MeshStandardMaterial({ color: "#ffffff", roughness: 0.93 });
+    this.owned.push(padMat);
+    const pads = new THREE9.InstancedMesh(padGeo, padMat, blocks.length);
+    blocks.forEach((b, i) => {
+      pads.setMatrixAt(i, m4.makeTranslation(b.x, 0.07, b.z));
+      pads.setColorAt(i, col.set(b.zone === "park" ? "#4a6a4b" : b.zone === "plaza" ? "#7d8a90" : b.zone === "port" ? "#4b555a" : "#66767e"));
+    });
+    pads.receiveShadow = true;
+    this.group.add(pads);
+    const dashes = [];
+    for (const r of plan.roads) {
+      const len = Math.hypot(r.x1 - r.x0, r.z1 - r.z0), n = Math.floor(len / 6);
+      for (let k = 0; k < n; k++) {
+        const t = (k * 6 + 1.5) / len;
+        dashes.push({ x: r.x0 + (r.x1 - r.x0) * t, z: r.z0 + (r.z1 - r.z0) * t, horiz: r.horizontal });
+      }
+    }
+    const dg = new THREE9.BoxGeometry(3, 0.02, 0.16);
+    this.owned.push(dg);
+    const dm = new THREE9.MeshBasicMaterial({ color: "#d9c58b", fog: true });
+    this.owned.push(dm);
+    const dash = new THREE9.InstancedMesh(dg, dm, dashes.length);
+    dashes.forEach((d, i) => {
+      m4.compose(new THREE9.Vector3(d.x, 0.02, d.z), new THREE9.Quaternion().setFromAxisAngle(new THREE9.Vector3(0, 1, 0), d.horiz ? 0 : Math.PI / 2), new THREE9.Vector3(1, 1, 1));
+      dash.setMatrixAt(i, m4);
+    });
+    this.group.add(dash);
+    if (tier2.props) this.buildProps(plan);
   }
-  const roofs = new THREE6.InstancedMesh(unitBox, new THREE6.MeshStandardMaterial({ color: "#39434a", roughness: 0.95 }), lots.length);
-  lots.forEach((l, i) => {
-    p.set(l.x, l.floors * l.storyH + 0.3, l.z);
-    s.set(l.w + 0.6, 0.55, l.d + 0.6);
-    roofs.setMatrixAt(i, m4.compose(p, q, s));
-  });
-  roofs.castShadow = true;
-  group.add(roofs);
-  const pads = new THREE6.InstancedMesh(unitBox, new THREE6.MeshStandardMaterial({ color: "#68757d", roughness: 0.95 }), plan.blocks.length);
-  plan.blocks.forEach((b, i) => {
-    p.set(b.x, 0.02, b.z);
-    s.set(CONFIG.world.grid.blockHalf * 2, 0.08, CONFIG.world.grid.blockHalf * 2);
-    pads.setMatrixAt(i, m4.compose(p, q, s));
-  });
-  pads.receiveShadow = true;
-  group.add(pads);
-  return group;
-}
-function roads(plan) {
-  const group = new THREE6.Group();
-  const m4 = new THREE6.Matrix4(), q = new THREE6.Quaternion(), p = new THREE6.Vector3(), s = new THREE6.Vector3();
-  const unitBox = new THREE6.BoxGeometry(1, 1, 1);
-  const street = CONFIG.world.grid.street;
-  const bands = new THREE6.InstancedMesh(unitBox, new THREE6.MeshStandardMaterial({ color: "#343e46", roughness: 0.94 }), plan.roads.length);
-  plan.roads.forEach((r, i) => {
-    const len = Math.hypot(r.x1 - r.x0, r.z1 - r.z0);
-    p.set((r.x0 + r.x1) / 2, 0.035, (r.z0 + r.z1) / 2);
-    s.set(r.horizontal ? len : street, 0.07, r.horizontal ? street : len);
-    bands.setMatrixAt(i, m4.compose(p, q, s));
-  });
-  bands.receiveShadow = true;
-  group.add(bands);
-  const dashes = [];
-  for (const r of plan.roads) {
-    const len = Math.hypot(r.x1 - r.x0, r.z1 - r.z0);
-    for (let d = 6; d < len - 3; d += 12) dashes.push({ x: r.x0 + (r.x1 - r.x0) * d / len, z: r.z0 + (r.z1 - r.z0) * d / len, horizontal: r.horizontal });
+  plan;
+  group = new THREE9.Group();
+  proxy;
+  owned = [];
+  byLot = /* @__PURE__ */ new Map();
+  props = [];
+  buildProps(plan) {
+    const G2 = CONFIG.world.grid, m4 = new THREE9.Matrix4(), col = new THREE9.Color(), r = rng3(CONFIG.world.seed);
+    const lamps = [];
+    for (const rd of plan.roads) {
+      const len = Math.hypot(rd.x1 - rd.x0, rd.z1 - rd.z0), n = Math.floor(len / 48);
+      for (let k = 0; k <= n; k++) for (const s of [-1, 1]) {
+        const t = (k * 48 + 8) / len, x = rd.x0 + (rd.x1 - rd.x0) * t + (rd.horizontal ? 0 : s * (G2.street / 2 + 1.2)), z = rd.z0 + (rd.z1 - rd.z0) * t + (rd.horizontal ? s * (G2.street / 2 + 1.2) : 0);
+        if (Math.abs(x) < 290 && z > -390 && z < 165) lamps.push([x, z]);
+      }
+    }
+    const pg = new THREE9.CylinderGeometry(0.09, 0.13, 7, 6), hg = new THREE9.SphereGeometry(0.32, 8, 6);
+    this.owned.push(pg, hg);
+    const pm = new THREE9.MeshStandardMaterial({ color: "#2b3a42", roughness: 0.7 }), hm = new THREE9.MeshBasicMaterial({ color: "#cdeff5", fog: true });
+    this.owned.push(pm, hm);
+    const poles = new THREE9.InstancedMesh(pg, pm, lamps.length), heads = new THREE9.InstancedMesh(hg, hm, lamps.length);
+    lamps.forEach(([x, z], i) => {
+      poles.setMatrixAt(i, m4.makeTranslation(x, 3.5, z));
+      heads.setMatrixAt(i, m4.makeTranslation(x, 7.1, z));
+    });
+    poles.castShadow = true;
+    poles.frustumCulled = false;
+    heads.frustumCulled = false;
+    this.group.add(poles, heads);
+    const trees = [];
+    for (const b of plan.blocks) if (b.zone === "park") for (let k = 0; k < 70; k++) trees.push([b.x + (r() - 0.5) * 84, b.z + (r() - 0.5) * 84, 0.8 + r() * 0.9]);
+    for (let k = 0; k < 160; k++) {
+      const x = (r() - 0.5) * 1e3, z = -520 + r() * 760, h = heightAt(x, z);
+      if (h > 1.8 && h < 16 && Math.abs(x) > 300 || h > 1.8 && h < 16 && (z < -410 || z > 175)) trees.push([x, z, 0.9 + r() * 0.9]);
+    }
+    const tg = new THREE9.CylinderGeometry(0.14, 0.2, 2.2, 5), cg = new THREE9.IcosahedronGeometry(1.5, 0);
+    this.owned.push(tg, cg);
+    const tm = new THREE9.MeshStandardMaterial({ color: "#5b4632", roughness: 1 }), cm = new THREE9.MeshStandardMaterial({ color: "#ffffff", roughness: 0.95, flatShading: true });
+    this.owned.push(tm, cm);
+    const trunks = new THREE9.InstancedMesh(tg, tm, trees.length), crowns = new THREE9.InstancedMesh(cg, cm, trees.length);
+    trees.forEach(([x, z, s], i) => {
+      const y = Math.max(0, heightAt(x, z));
+      trunks.setMatrixAt(i, m4.compose(new THREE9.Vector3(x, y + 1.1 * s, z), new THREE9.Quaternion(), new THREE9.Vector3(s, s, s)));
+      crowns.setMatrixAt(i, m4.compose(new THREE9.Vector3(x, y + 3.1 * s, z), new THREE9.Quaternion(), new THREE9.Vector3(s * 1.1, s, s * 1.1)));
+      crowns.setColorAt(i, col.setHSL(0.27 + r() * 0.06, 0.32, 0.26 + r() * 0.1));
+    });
+    trunks.castShadow = crowns.castShadow = true;
+    trunks.frustumCulled = crowns.frustumCulled = false;
+    this.group.add(trunks, crowns);
+    const boxes = [];
+    for (const b of plan.blocks) if (b.zone === "port") for (let i = -3; i <= 3; i++) for (let j = -1; j <= 3; j++) for (let k = 0; k < 1 + Math.floor(r() * 3); k++) boxes.push([b.x + i * 11 + 4, b.z + 8 + j * 5, k, r()]);
+    const bg = new THREE9.BoxGeometry(10.8, 2.5, 2.4);
+    this.owned.push(bg);
+    const bm = new THREE9.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, metalness: 0.3 });
+    this.owned.push(bm);
+    const cont = new THREE9.InstancedMesh(bg, bm, Math.max(1, boxes.length));
+    const pal = ["#2d6f7a", "#a85b3a", "#c0a04a", "#6d7a80", "#3a5f8a"];
+    boxes.forEach(([x, z, k, c], i) => {
+      cont.setMatrixAt(i, m4.makeTranslation(x, 1.25 + k * 2.5, z));
+      cont.setColorAt(i, col.set(pal[Math.floor(c * pal.length) % pal.length]));
+    });
+    cont.count = boxes.length;
+    cont.castShadow = true;
+    cont.frustumCulled = false;
+    this.group.add(cont);
   }
-  const dashMesh = new THREE6.InstancedMesh(unitBox, new THREE6.MeshBasicMaterial({ color: "#b9c6c0" }), dashes.length);
-  dashes.forEach((d, i) => {
-    p.set(d.x, 0.08, d.z);
-    s.set(d.horizontal ? 3 : 0.28, 0.02, d.horizontal ? 0.28 : 3);
-    dashMesh.setMatrixAt(i, m4.compose(p, q, s));
-  });
-  group.add(dashMesh);
-  return group;
-}
-function trees(plan) {
-  const spots = [];
-  let a = CONFIG.world.seed;
-  const rnd = () => (a = a * 16807 % 2147483647) / 2147483647;
-  for (const b of plan.blocks) {
-    if (b.zone !== "park" && b.zone !== "plaza") continue;
-    for (let i = 0; i < 42; i++) spots.push([b.x + (rnd() - 0.5) * 84, b.z + (rnd() - 0.5) * 84]);
+  /** 可激活地块的细节实景接管后，隐藏对应远景实例；回收后再显示 */
+  setLotVisible(lotId, visible) {
+    const e = this.byLot.get(lotId);
+    if (!e) return;
+    e.idx.forEach((i, k) => this.proxy.setMatrixAt(i, visible ? e.mats[k] : new THREE9.Matrix4().makeScale(0, 0, 0)));
+    this.proxy.instanceMatrix.needsUpdate = true;
   }
-  const mesh = new THREE6.InstancedMesh(
-    new THREE6.ConeGeometry(1.6, 5.2, 7),
-    new THREE6.MeshStandardMaterial({ color: "#33503f", roughness: 1 }),
-    spots.length
-  );
-  const m4 = new THREE6.Matrix4(), q = new THREE6.Quaternion(), p = new THREE6.Vector3(), s = new THREE6.Vector3();
-  spots.forEach(([x, z], i) => {
-    const k = 0.8 + rnd() * 0.7;
-    p.set(x, heightAt(x, z) + 2.6 * k, z);
-    s.set(k, k, k);
-    mesh.setMatrixAt(i, m4.compose(p, q, s));
-  });
-  mesh.castShadow = true;
-  return mesh;
+  dispose() {
+    this.group.traverse((o) => {
+      const m = o;
+      if (m.isInstancedMesh) m.dispose();
+    });
+    this.owned.forEach((o) => o.dispose());
+  }
+};
+
+// src/world/terrain.ts
+import * as THREE10 from "three";
+var T = CONFIG.world.terrain;
+var C2 = (h) => new THREE10.Color(h);
+var COLORS = [C2("#cbb98d"), C2("#5c7752"), C2("#6d7174"), C2("#2b343b")];
+var WET = C2("#9b967b");
+var Terrain = class {
+  constructor(tier2) {
+    this.tier = tier2;
+  }
+  tier;
+  group = new THREE10.Group();
+  chunks = /* @__PURE__ */ new Map();
+  mat = new THREE10.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
+  flatCache = /* @__PURE__ */ new Map();
+  lastX = 1e9;
+  lastZ = 1e9;
+  setTier(t) {
+    this.tier = t;
+    this.lastX = 1e9;
+  }
+  isFlat(ix, iz) {
+    const k = `${ix},${iz}`;
+    let f = this.flatCache.get(k);
+    if (f === void 0) {
+      const S = T.chunk;
+      f = true;
+      for (let a = 0; a <= 4 && f; a++) for (let b = 0; b <= 4; b++) if (plateauMask(ix * S + a * S / 4, iz * S + b * S / 4) < 0.999) {
+        f = false;
+        break;
+      }
+      this.flatCache.set(k, f);
+    }
+    return f;
+  }
+  underwater(ix, iz) {
+    const S = T.chunk;
+    for (let a = 0; a <= 2; a++) for (let b = 0; b <= 2; b++) if (heightAt(ix * S + a * S / 2, iz * S + b * S / 2) > -14) return false;
+    return true;
+  }
+  /** 每帧调用：按玩家位置补建/回收；最多处理 perFrame 个块 */
+  update(px, pz) {
+    const S = T.chunk, view = this.tier.viewDist;
+    if (Math.hypot(px - this.lastX, pz - this.lastZ) < 6 && this.chunks.size > 0 && !this.pendingWork) return;
+    this.lastX = px;
+    this.lastZ = pz;
+    const r = Math.ceil((view + S) / S), cx = Math.floor(px / S), cz = Math.floor(pz / S);
+    const want = [];
+    for (let ix = cx - r; ix <= cx + r; ix++) for (let iz = cz - r; iz <= cz + r; iz++) {
+      const d = Math.hypot((ix + 0.5) * S - px, (iz + 0.5) * S - pz);
+      if (d > view + S * 0.7) continue;
+      const key = `${ix},${iz}`;
+      if (this.underwater(ix, iz)) continue;
+      const lod = this.isFlat(ix, iz) ? 3 : d < T.lodDist[0] ? 0 : d < T.lodDist[1] ? 1 : 2;
+      want.push({ key, ix, iz, lod, d });
+    }
+    const keep = new Set(want.map((w) => w.key));
+    for (const [k, c] of this.chunks) if (!keep.has(k)) {
+      this.group.remove(c.mesh);
+      c.mesh.geometry.dispose();
+      this.chunks.delete(k);
+    }
+    want.sort((a, b) => a.d - b.d);
+    let built = 0;
+    this.pendingWork = false;
+    for (const w of want) {
+      const cur = this.chunks.get(w.key);
+      if (cur && cur.lod === w.lod) continue;
+      if (built >= T.perFrame) {
+        this.pendingWork = true;
+        break;
+      }
+      const mesh = this.build(w.ix, w.iz, w.lod);
+      if (cur) {
+        this.group.remove(cur.mesh);
+        cur.mesh.geometry.dispose();
+      }
+      this.group.add(mesh);
+      this.chunks.set(w.key, { mesh, lod: w.lod });
+      built++;
+    }
+  }
+  pendingWork = false;
+  get chunkCount() {
+    return this.chunks.size;
+  }
+  /** 开局一次性把周围建好（加载界面里调用，避免进游戏后看到地形一块块冒出来） */
+  prewarm(px, pz) {
+    for (let i = 0; i < 400; i++) {
+      this.lastX = 1e9;
+      this.update(px, pz);
+      if (!this.pendingWork) break;
+    }
+  }
+  build(ix, iz, lod) {
+    const S = T.chunk, res = lod === 3 ? 2 : T.res[lod], x0 = ix * S, z0 = iz * S, step = S / res, n = res + 1;
+    const nv = n * n, edge = 4 * res, total = nv + edge;
+    const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), col = new Float32Array(total * 3);
+    const tmp = new THREE10.Color();
+    const e = Math.max(1, step * 0.5);
+    const put = (vi2, x, h, z, skirt) => {
+      pos[3 * vi2] = x;
+      pos[3 * vi2 + 1] = h - skirt;
+      pos[3 * vi2 + 2] = z;
+      const nx = heightAt(x - e, z) - heightAt(x + e, z), nz = heightAt(x, z - e) - heightAt(x, z + e), l = Math.hypot(nx, 2 * e, nz);
+      nor[3 * vi2] = nx / l;
+      nor[3 * vi2 + 1] = 2 * e / l;
+      nor[3 * vi2 + 2] = nz / l;
+      const sl = Math.hypot(nx, nz) / (2 * e), sf = surfaceAt(x, z, h, sl);
+      tmp.copy(COLORS[sf]);
+      if (sf === 0 && h < 0.5) tmp.lerp(WET, Math.min(1, (0.5 - h) / 1.5));
+      const v = 0.9 + vnoise(x * 0.09, z * 0.09) * 0.2;
+      col[3 * vi2] = tmp.r * v;
+      col[3 * vi2 + 1] = tmp.g * v;
+      col[3 * vi2 + 2] = tmp.b * v;
+    };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = x0 + i * step, z = z0 + j * step;
+      put(j * n + i, x, heightAt(x, z), z, 0);
+    }
+    const sk = T.skirt;
+    let vi = nv;
+    const skirtIdx = [[], [], [], []];
+    for (let i = 0; i < n - 1; i++) {
+      const a = [[i, 0], [i, n - 1], [0, i], [n - 1, i]];
+      a.forEach(([ci, cj], s) => {
+        const x = x0 + ci * step, z = z0 + cj * step;
+        put(vi, x, heightAt(x, z), z, sk);
+        skirtIdx[s][i] = vi++;
+      });
+    }
+    const idx = [];
+    for (let j = 0; j < res; j++) for (let i = 0; i < res; i++) {
+      const a = j * n + i, b = a + 1, c = a + n, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+    const link = (s, ring, flip) => {
+      for (let i = 0; i < res - 1; i++) {
+        const t0 = ring(i), t1 = ring(i + 1), b0 = skirtIdx[s][i], b1 = skirtIdx[s][i + 1];
+        if (flip) idx.push(t0, t1, b0, t1, b1, b0);
+        else idx.push(t0, b0, t1, t1, b0, b1);
+      }
+    };
+    link(0, (i) => i, false);
+    link(1, (i) => (n - 1) * n + i, true);
+    link(2, (i) => i * n, true);
+    link(3, (i) => i * n + (n - 1), false);
+    const g = new THREE10.BufferGeometry();
+    g.setAttribute("position", new THREE10.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE10.BufferAttribute(nor, 3));
+    g.setAttribute("color", new THREE10.BufferAttribute(col, 3));
+    g.setIndex(new THREE10.BufferAttribute(total > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
+    g.computeBoundingSphere();
+    const m = new THREE10.Mesh(g, this.mat);
+    m.receiveShadow = true;
+    m.matrixAutoUpdate = false;
+    return m;
+  }
+  dispose() {
+    for (const c of this.chunks.values()) c.mesh.geometry.dispose();
+    this.chunks.clear();
+    this.mat.dispose();
+  }
+};
+
+// src/world/water.ts
+import * as THREE11 from "three";
+var EXTENT = 1600;
+var Water = class {
+  mesh;
+  mat;
+  tex;
+  t0 = performance.now();
+  constructor() {
+    const R = CONFIG.world.waterTexRes, data = new Uint16Array(R * R);
+    for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) {
+      const x = -EXTENT / 2 + (i + 0.5) * EXTENT / R, z = -EXTENT / 2 + (j + 0.5) * EXTENT / R;
+      data[j * R + i] = THREE11.DataUtils.toHalfFloat(Math.max(-40, Math.min(40, heightAt(x, z))));
+    }
+    this.tex = new THREE11.DataTexture(data, R, R, THREE11.RedFormat, THREE11.HalfFloatType);
+    this.tex.minFilter = this.tex.magFilter = THREE11.LinearFilter;
+    this.tex.wrapS = this.tex.wrapT = THREE11.ClampToEdgeWrapping;
+    this.tex.needsUpdate = true;
+    this.mat = new THREE11.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      uniforms: THREE11.UniformsUtils.merge([THREE11.UniformsLib.fog, {
+        uTime: { value: 0 },
+        uDepthTex: { value: this.tex },
+        uMapOrigin: { value: new THREE11.Vector2(-EXTENT / 2, -EXTENT / 2) },
+        uMapSize: { value: EXTENT },
+        uSea: { value: CONFIG.world.seaLevel },
+        uShallow: { value: new THREE11.Color("#46b8ad") },
+        uDeep: { value: new THREE11.Color("#0b3550") },
+        uSkyMid: { value: new THREE11.Color("#2a7a90") },
+        uSkyTop: { value: new THREE11.Color("#0c3446") },
+        uSun: { value: new THREE11.Color("#ffcf8a") },
+        uSunDir: { value: SUN_DIR.clone() },
+        uMood: { value: 0 }
+      }]),
+      vertexShader: (
+        /* glsl */
+        `
+        uniform float uTime; varying vec3 vWorld;
+        #include <fog_pars_vertex>
+        void main(){
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          float w = sin(wp.x * 0.08 + uTime * 0.9) * 0.12 + sin(wp.z * 0.11 - uTime * 0.7) * 0.10 + sin((wp.x + wp.z) * 0.05 + uTime * 0.5) * 0.15;
+          wp.y += w * 0.35; vWorld = wp.xyz;
+          vec4 mvPosition = viewMatrix * wp;
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`
+      ),
+      fragmentShader: (
+        /* glsl */
+        `
+        uniform float uTime, uSea, uMapSize, uMood; uniform vec2 uMapOrigin; uniform sampler2D uDepthTex;
+        uniform vec3 uShallow, uDeep, uSkyMid, uSkyTop, uSun, uSunDir; varying vec3 vWorld;
+        #include <common>
+        #include <fog_pars_fragment>
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y); }
+        vec3 sky(vec3 d){
+          float h = clamp(d.y, 0.0, 1.0);
+          vec3 c = mix(uSkyMid, uSkyTop, smoothstep(0.18, 0.95, h));
+          c = mix(fogColor, c, smoothstep(0.0, 0.32, h));
+          float sd = max(dot(d, normalize(uSunDir)), 0.0);
+          return c + uSun * (pow(sd, 5.0) * 0.30 + pow(sd, 70.0) * 0.9);
+        }
+        void main(){
+          vec2 p = vWorld.xz;
+          float h = texture2D(uDepthTex, (p - uMapOrigin) / uMapSize).r;
+          float depth = uSea - h;
+          // \u89E3\u6790\u6CE2\u6D6A\u6CD5\u7EBF + \u566A\u58F0\u6D9F\u6F2A
+          float dx = cos(p.x * 0.08 + uTime * 0.9) * 0.0096 + cos((p.x + p.y) * 0.05 + uTime * 0.5) * 0.0075;
+          float dz = cos(p.y * 0.11 - uTime * 0.7) * 0.011 + cos((p.x + p.y) * 0.05 + uTime * 0.5) * 0.0075;
+          float r1 = vnoise(p * 0.8 + uTime * 0.35) - 0.5, r2 = vnoise(p * 1.7 - uTime * 0.5) - 0.5;
+          vec3 N = normalize(vec3(-(dx * 6.0 + r1 * 0.18), 1.0, -(dz * 6.0 + r2 * 0.18)));
+          vec3 V = normalize(cameraPosition - vWorld);
+          float fres = 0.04 + 0.9 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
+          vec3 R = reflect(-V, N); R.y = abs(R.y);
+          vec3 refl = sky(R);
+          float dd = clamp(depth, 0.0, 30.0);
+          vec3 shallow = mix(uShallow, vec3(0.62, 0.5, 0.3), uMood * 0.35), deep = mix(uDeep, vec3(0.2, 0.17, 0.12), uMood * 0.4);
+          vec3 body = mix(shallow, deep, 1.0 - exp(-dd * 0.16));
+          vec3 col = mix(body, refl, fres);
+          col += uSun * pow(max(dot(R, normalize(uSunDir)), 0.0), 220.0) * 1.4;
+          float band = smoothstep(1.2, 0.0, depth);
+          float foam = band * smoothstep(0.35, 0.75, vnoise(p * 0.9 + uTime * 0.4) + sin(depth * 5.0 - uTime * 1.6) * 0.25);
+          col = mix(col, vec3(0.92, 0.96, 0.95), foam * 0.8);
+          float alpha = smoothstep(-0.12, 0.35, depth) * mix(0.62, 1.0, 1.0 - exp(-dd * 0.25));
+          gl_FragColor = vec4(col, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          #include <fog_fragment>
+        }`
+      )
+    });
+    this.mesh = new THREE11.Mesh(new THREE11.PlaneGeometry(2600, 2600, 64, 64), this.mat);
+    this.mesh.rotation.x = -Math.PI / 2;
+    this.mesh.position.y = CONFIG.world.seaLevel;
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 2;
+  }
+  /** 每帧：平面跟随相机（按 24m 对齐，波浪用世界坐标所以不会"游泳"）；颜色随情绪微调 */
+  update(camX, camZ, mood2) {
+    this.mesh.position.x = Math.round(camX / 24) * 24;
+    this.mesh.position.z = Math.round(camZ / 24) * 24;
+    this.mat.uniforms.uTime.value = (performance.now() - this.t0) / 1e3;
+    this.mat.uniforms.uMood.value = mood2;
+  }
+  dispose() {
+    this.mesh.geometry.dispose();
+    this.mat.dispose();
+    this.tex.dispose();
+  }
+};
+
+// src/world/world.ts
+var DECK = { x0: 97, x1: 123, z0: -10, z1: 7.4, y: 3.8, mouthX0: 103.3, mouthX1: 107 };
+function boxGeo2(w, h, d) {
+  const g = new THREE12.BoxGeometry(w, h, d), uv = g.getAttribute("uv");
+  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) {
+    const i = f * 4 + v;
+    uv.setXY(i, uv.getX(i) * dims[f][0], uv.getY(i) * dims[f][1]);
+  }
+  return g;
 }
-function createWorldView() {
-  const plan = buildCityPlan();
-  const group = new THREE6.Group();
-  group.add(terrain(), sea(), cityLots(plan), roads(plan), trees(plan));
-  return { group, plan };
-}
+var IslandWorld = class {
+  constructor(d) {
+    this.d = d;
+    this.terrain = new Terrain(d.tier);
+    this.water = new Water();
+    this.scenery = new Scenery(this.plan, d.tier);
+    d.scene.add(this.terrain.group, this.water.mesh, this.scenery.group, this.extra);
+    const env = { scene: d.scene, fx: d.fx, tier: d.tier, hooks: d.hooks, physics: d.physics, mats: d.mats };
+    this.activation = new Activation(env, this.plan, this.scenery);
+    this.buildSkybridge();
+    this.buildDestinations();
+  }
+  d;
+  plan = buildCityPlan();
+  terrain;
+  water;
+  scenery;
+  activation;
+  destinations = [];
+  escalators = [];
+  extra = new THREE12.Group();
+  owned = [];
+  evacReason = null;
+  wallsScratch = [];
+  /* ───────────────────────── 扶梯连廊 ───────────────────────── */
+  buildSkybridge() {
+    const S = CONFIG.escalator, M = this.d.mats;
+    const mk2 = (x0, up) => {
+      const esc = new Escalator({ x0, z0: 14, y0: 0, dx: 0, dz: -1, run: S.run, rise: S.rise, width: S.width, speed: S.speed, up });
+      const view = new EscalatorView(esc, M);
+      this.extra.add(view.group);
+      this.escalators.push({ esc, view });
+    };
+    mk2(104, true);
+    mk2(106.2, false);
+    const deckG = boxGeo2(DECK.x1 - DECK.x0, 0.4, DECK.z1 - DECK.z0);
+    this.owned.push(deckG);
+    const deck = new THREE12.Mesh(deckG, M.concrete);
+    deck.position.set((DECK.x0 + DECK.x1) / 2, DECK.y - 0.2, (DECK.z0 + DECK.z1) / 2);
+    deck.castShadow = deck.receiveShadow = true;
+    this.extra.add(deck);
+    const pg = new THREE12.CylinderGeometry(0.35, 0.4, DECK.y, 10);
+    this.owned.push(pg);
+    for (const [x, z] of [[99, -8], [121, -8], [99, 5.5], [121, 5.5], [110, -8], [110, 5.5]]) {
+      const p = new THREE12.Mesh(pg, M.concrete);
+      p.position.set(x, DECK.y / 2, z);
+      p.castShadow = true;
+      this.extra.add(p);
+    }
+    const rail = (x0, x1, z0, z1) => {
+      const g = new THREE12.BoxGeometry(Math.max(0.08, x1 - x0), 1.1, Math.max(0.08, z1 - z0));
+      this.owned.push(g);
+      const m = new THREE12.Mesh(g, M.glassWindow);
+      m.position.set((x0 + x1) / 2, DECK.y + 0.55, (z0 + z1) / 2);
+      this.extra.add(m);
+    };
+    rail(DECK.x0, DECK.x0, DECK.z0, DECK.z1);
+    rail(DECK.x1, DECK.x1, DECK.z0, DECK.z1);
+    rail(DECK.x0, DECK.x1, DECK.z0, DECK.z0);
+    rail(DECK.x0, DECK.mouthX0, DECK.z1, DECK.z1);
+    rail(DECK.mouthX1, DECK.x1, DECK.z1, DECK.z1);
+  }
+  deckWalls(feetY, x, z, out) {
+    if (feetY < DECK.y - 0.8 || x < DECK.x0 - 2 || x > DECK.x1 + 2 || z < DECK.z0 - 2 || z > DECK.z1 + 2) return;
+    const t = 0.12;
+    out.push(
+      { minX: DECK.x0 - t, maxX: DECK.x0 + t, minZ: DECK.z0, maxZ: DECK.z1 },
+      { minX: DECK.x1 - t, maxX: DECK.x1 + t, minZ: DECK.z0, maxZ: DECK.z1 },
+      { minX: DECK.x0, maxX: DECK.x1, minZ: DECK.z0 - t, maxZ: DECK.z0 + t },
+      { minX: DECK.x0, maxX: DECK.mouthX0, minZ: DECK.z1 - t, maxZ: DECK.z1 + t },
+      { minX: DECK.mouthX1, maxX: DECK.x1, minZ: DECK.z1 - t, maxZ: DECK.z1 + t }
+    );
+  }
+  /* ───────────────────────── 地图 / 快速旅行 ───────────────────────── */
+  buildDestinations() {
+    const D = this.destinations, sp = this.plan.spawn;
+    D.push({ id: "spawn", name: "\u8001\u57CE\u5E7F\u573A\uFF08\u51FA\u751F\u70B9\uFF09", x: sp.x, z: sp.z });
+    for (const l of this.plan.lots) if (l.archetype) D.push({ id: l.id, name: `\u4EFB\u52A1 \xB7 ${l.name}`, x: l.x, z: l.z + l.d / 2 + 16 });
+    D.push({ id: "deck", name: "\u7A7A\u4E2D\u8FDE\u5ECA\uFF08\u6276\u68AF\uFF09", x: 104, z: 18 });
+    const mall = this.plan.lots.find((l) => l.zone === "mall");
+    if (mall) D.push({ id: "mall", name: "\u6D77\u6E2F\u8D2D\u7269\u4E2D\u5FC3\uFF08\u666F\u89C2\uFF09", x: mall.x, z: mall.z + mall.d / 2 + 16 });
+    const port = this.plan.lots.find((l) => l.zone === "port");
+    if (port) D.push({ id: "port", name: "\u6E2F\u53E3\u5806\u573A", x: port.x, z: port.z + 40 });
+    let bz = 180;
+    while (bz < 420 && heightAt(0, bz) > 0.6) bz += 4;
+    D.push({ id: "beach", name: "\u5357\u5CB8\u6C99\u6EE9", x: 0, z: bz - 6 });
+    D.push({ id: "hill", name: "\u5317\u5CB8\u5C71\u4E18", x: 0, z: -470 });
+  }
+  sampleHeight(x, z) {
+    return heightAt(x, z);
+  }
+  /* ───────────────────────── WalkEnv ───────────────────────── */
+  walk = {
+    walls: (x, z, feetY, out) => {
+      for (const b of this.activation.all()) b.walls(x, z, feetY, out);
+      for (const { esc } of this.escalators) for (const r of esc.rails()) if (x > r.minX - 3 && x < r.maxX + 3 && z > r.minZ - 3 && z < r.maxZ + 3) out.push(r);
+      this.deckWalls(feetY, x, z, out);
+    },
+    groundY: (x, z, feetY) => {
+      let g = heightAt(x, z);
+      const step = CONFIG.player.step;
+      for (const b of this.activation.all()) g = Math.max(g, b.groundY(x, z, feetY));
+      for (const { esc } of this.escalators) {
+        const s = esc.surfaceY(x, z);
+        if (s > g && s <= feetY + step) g = s;
+      }
+      if (x >= DECK.x0 && x <= DECK.x1 && z >= DECK.z0 && z <= DECK.z1 && DECK.y <= feetY + step) g = Math.max(g, DECK.y);
+      return g;
+    },
+    conveyor: (x, z, feetY, out) => {
+      for (const { esc } of this.escalators) {
+        const s = esc.surfaceY(x, z);
+        if (s > -Infinity && Math.abs(feetY - s) < 0.5) esc.conveyor(x, z, out);
+      }
+    },
+    ride: (x, z, feetY) => {
+      for (const b of this.activation.all()) {
+        const r = b.rideY(x, z, feetY);
+        if (r !== null) return r;
+      }
+      return null;
+    },
+    passable: (x, z) => isWalkable(x, z)
+  };
+  /* ───────────────────────── 每帧 ───────────────────────── */
+  /** 流式加载/LOD：地形补建、海面跟随、楼群的 proxy↔dormant 切换 */
+  update(px, pz, camX, camZ, mood2) {
+    this.terrain.update(px, pz);
+    this.water.update(camX, camZ, mood2);
+    this.activation.update(px, pz);
+  }
+  /** 开局把周围一次性建好（加载界面里调用） */
+  prewarm(px, pz) {
+    this.terrain.prewarm(px, pz);
+    this.activation.update(px, pz, true);
+  }
+  /** 固定步长：激活楼的 求解器 → 共享 Rapier 步进；所有非废墟楼的电梯；扶梯踏步 */
+  stepSim(dt, px, py, pz) {
+    let solver = 0, physics2 = 0;
+    const act = this.activation.active();
+    for (const b of this.activation.all()) {
+      if (b.mode !== "ruin" && Math.hypot(b.lot.x - px, b.lot.z - pz) < 200) b.stepElevator(dt, px, py, pz);
+    }
+    if (act) {
+      solver = act.preStep(dt).solver;
+      this.d.physics.step();
+      physics2 = this.d.physics.stepMs;
+    }
+    for (const { esc } of this.escalators) esc.update(dt);
+    return { solver, physics: physics2 };
+  }
+  syncVisuals(dt) {
+    for (const b of this.activation.all()) b.syncVisuals(dt);
+    for (const { view } of this.escalators) view.update();
+  }
+  active() {
+    return this.activation.active();
+  }
+  /** 玩家身在某栋楼的电梯/楼层范围内时返回那栋（呼梯、乘梯用） */
+  buildingAt(x, z, m = 3) {
+    for (const b of this.activation.all()) if (b.mode !== "ruin" && b.contains(x, z, m)) return b;
+    return null;
+  }
+  /* ───────────────────────── 撤离 ───────────────────────── */
+  requestEvac(reason) {
+    this.evacReason = reason;
+  }
+  /** 楼塌了而玩家还在楼里 / 轿厢随楼坠落时，返回撤离原因（main 据此把玩家传送到安全点） */
+  evacuateCheck(px, pz) {
+    if (this.evacReason) {
+      const r = this.evacReason;
+      this.evacReason = null;
+      return r;
+    }
+    const a = this.active();
+    if (a && a.failed && a.contains(px, pz, 4)) return "\u697C\u4F53\u574D\u584C\uFF0C\u5DF2\u628A\u4F60\u64A4\u79BB\u5230\u5B89\u5168\u533A";
+    return null;
+  }
+  safeSpot(x, z) {
+    let sx = x, sz = z;
+    for (let it = 0; it < 4; it++) for (const b of this.activation.all()) {
+      const f = b.layout.footprint, m = CONFIG.tools.safeMargin + 3;
+      if (sx > f.minX - m && sx < f.maxX + m && sz > f.minZ - m && sz < f.maxZ + m) {
+        const dl = sx - (f.minX - m), dr = f.maxX + m - sx, dt = sz - (f.minZ - m), db = f.maxZ + m - sz, mn = Math.min(dl, dr, dt, db);
+        if (mn === db) sz = f.maxZ + m + 0.5;
+        else if (mn === dl) sx = f.minX - m - 0.5;
+        else if (mn === dr) sx = f.maxX + m + 0.5;
+        else sz = f.minZ - m - 0.5;
+      }
+    }
+    return { x: sx, y: Math.max(0, heightAt(sx, sz)), z: sz };
+  }
+  setTier(t) {
+    this.terrain.setTier(t);
+    for (const b of this.activation.all()) b.setTier(t);
+  }
+  dispose() {
+    this.activation.dispose();
+    this.terrain.dispose();
+    this.water.dispose();
+    this.scenery.dispose();
+    this.escalators.forEach((e) => e.view.dispose());
+    this.owned.forEach((o) => o.dispose());
+    this.d.scene.remove(this.terrain.group, this.water.mesh, this.scenery.group, this.extra);
+  }
+};
+
+// src/physics.ts
+import * as RAPIER2 from "@dimforge/rapier3d-compat";
+var PhysicsWorld = class {
+  world;
+  eq;
+  bridges = /* @__PURE__ */ new Set();
+  stepMs = 0;
+  constructor() {
+    this.world = new RAPIER2.World({ x: 0, y: CONFIG.sim.gravity, z: 0 });
+    this.world.timestep = CONFIG.sim.dt;
+    const ip = this.world.integrationParameters;
+    if ("numSolverIterations" in ip) ip.numSolverIterations = CONFIG.sim.solverIterations;
+    this.eq = new RAPIER2.EventQueue(true);
+    const P = CONFIG.world.plateau, m = 40;
+    const w = (P.x1 - P.x0) / 2 + m, d = (P.z1 - P.z0) / 2 + m;
+    this.world.createCollider(RAPIER2.ColliderDesc.cuboid(w, 1, d).setTranslation((P.x0 + P.x1) / 2, -1, (P.z0 + P.z1) / 2).setFriction(0.9));
+    this.world.createCollider(RAPIER2.ColliderDesc.cuboid(3e3, 1, 3e3).setTranslation(0, -41, 0).setFriction(0.9));
+  }
+  attach(b) {
+    this.bridges.add(b);
+  }
+  detach(b) {
+    this.bridges.delete(b);
+  }
+  /** 每个固定步调用一次：步进 → 事件分发 → 各桥接层处理拆块/预算 */
+  step() {
+    const t0 = performance.now();
+    this.world.step(this.eq);
+    this.eq.drainContactForceEvents((ev) => {
+      const a = ev.collider1(), b = ev.collider2(), f = ev.totalForceMagnitude();
+      for (const br of this.bridges) br.onForce(a, b, f);
+    });
+    for (const br of this.bridges) br.flush();
+    this.stepMs = performance.now() - t0;
+  }
+  dispose() {
+    this.world.free();
+  }
+};
 
 // src/input.ts
 var Input = class {
@@ -3327,746 +4760,6 @@ var Perf = class {
   }
 };
 
-// src/materials.ts
-import * as THREE7 from "three";
-function patchesDisabled() {
-  try {
-    return localStorage.getItem("ruin.noPatch") === "1";
-  } catch {
-    return false;
-  }
-}
-function installGrime(m) {
-  m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vWY; varying vec2 vWXZ;").replace("#include <begin_vertex>", `#include <begin_vertex>
-        #ifdef USE_INSTANCING
-          vec4 gw = modelMatrix * instanceMatrix * vec4(position, 1.0);
-        #else
-          vec4 gw = modelMatrix * vec4(position, 1.0);
-        #endif
-        vWY = gw.y; vWXZ = gw.xz;`);
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vWY; varying vec2 vWXZ;").replace("#include <color_fragment>", `#include <color_fragment>
-        { float g = 1.0 - 0.34 * smoothstep(2.4, 0.0, vWY);
-          float st = 0.5 + 0.5 * sin(vWXZ.x * 2.9 + vWXZ.y * 2.1 + sin(vWXZ.y * 0.7) * 2.0);
-          g *= 1.0 - 0.07 * st * smoothstep(14.0, 0.0, vWY);
-          diffuseColor.rgb *= g; }`);
-  };
-  m.customProgramCacheKey = () => "ruin-grime-v1";
-}
-var MaterialKit = class {
-  concrete;
-  brick;
-  metal;
-  glassWindow;
-  glassCurtain;
-  light;
-  xrayCol = new THREE7.MeshBasicMaterial({ color: 16777215 });
-  xraySlab = new THREE7.MeshBasicMaterial({ color: "#3a93a8", wireframe: true, transparent: true, opacity: 0.2, depthWrite: false });
-  xrayWall = new THREE7.MeshBasicMaterial({ color: "#c9a45e", wireframe: true, transparent: true, opacity: 0.1, depthWrite: false });
-  tex = [];
-  lit;
-  constructor(tier2) {
-    const ct = concreteTexture(256), cn = concreteNormal(256), bt = brickTexture(256), bn = brickNormal(256), mt = metalTexture();
-    this.tex.push(ct, cn, bt, bn, mt);
-    const ns = new THREE7.Vector2(0.75, 0.75);
-    this.concrete = new THREE7.MeshStandardMaterial({ map: ct, normalMap: cn, normalScale: ns, roughness: 0.92, metalness: 0 });
-    this.brick = new THREE7.MeshStandardMaterial({ map: bt, normalMap: bn, normalScale: new THREE7.Vector2(1.1, 1.1), roughness: 0.95, metalness: 0 });
-    this.metal = new THREE7.MeshStandardMaterial({ map: mt, roughness: 0.34, metalness: 0.85 });
-    this.glassWindow = new THREE7.MeshStandardMaterial({ color: "#1d3c46", roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.55, depthWrite: false });
-    this.glassCurtain = new THREE7.MeshStandardMaterial({ color: "#2b6677", roughness: 0.07, metalness: 0.92 });
-    this.light = new THREE7.MeshStandardMaterial({ color: "#222a2e", emissive: new THREE7.Color("#ffe3ad"), emissiveIntensity: 2.4 });
-    this.lit = [this.concrete, this.brick, this.metal, this.glassWindow, this.glassCurtain];
-    if (tier2.patches && !patchesDisabled()) {
-      installGrime(this.concrete);
-      installGrime(this.brick);
-    }
-    this.setIBL(tier2.envMap);
-  }
-  /** 有 IBL 时反射强度拉高；没有（低档）则靠半球光，反射强度无意义 */
-  setIBL(on) {
-    const k = on ? 1 : 0;
-    this.concrete.envMapIntensity = 0.45 * k;
-    this.brick.envMapIntensity = 0.3 * k;
-    this.metal.envMapIntensity = 1.3 * k;
-    this.glassWindow.envMapIntensity = 1.5 * k;
-    this.glassCurtain.envMapIntensity = 1.9 * k;
-    for (const m of this.lit) m.needsUpdate = true;
-  }
-  /** 材质类 → (正常材质, 透视材质)。幕墙塔的玻璃用镜面，老楼的玻璃用半透明 */
-  pair(mat, style) {
-    switch (mat) {
-      case MAT.BRICK:
-        return { normal: this.brick, xray: this.xrayWall, dynColor: true };
-      case MAT.GLASS:
-        return { normal: style === "curtain" ? this.glassCurtain : this.glassWindow, xray: this.xrayWall, dynColor: false };
-      case MAT.METAL:
-        return { normal: this.metal, xray: this.xrayWall, dynColor: true };
-      case MAT.LIGHT:
-        return { normal: this.light, xray: this.xraySlab, dynColor: false };
-      default:
-        return { normal: this.concrete, xray: this.xraySlab, dynColor: true };
-    }
-  }
-  dispose() {
-    for (const m of [...this.lit, this.light, this.xrayCol, this.xraySlab, this.xrayWall]) m.dispose();
-    this.tex.forEach((t) => t.dispose());
-  }
-};
-
-// src/mech.ts
-import * as THREE10 from "three";
-
-// src/elevator.ts
-var Elevator = class {
-  floors;
-  floorY;
-  pitY;
-  y;
-  v = 0;
-  door = 0;
-  // 0 全关 … 1 全开
-  doorState = "closed";
-  status = "ok";
-  dir = 0;
-  car;
-  hall;
-  // 轿内选层 / 层站呼梯（单按钮集选）
-  crashSpeed = 0;
-  ev = {};
-  dwellT = 0;
-  cfg = CONFIG.elevator;
-  constructor(floorY, startFloor = 0) {
-    this.floors = floorY.length;
-    this.floorY = floorY;
-    this.pitY = floorY[0] - this.cfg.pit;
-    this.y = floorY[startFloor];
-    this.car = new Array(this.floors).fill(false);
-    this.hall = new Array(this.floors).fill(false);
-  }
-  /** 平层的楼层（容差内且速度≈0），否则 -1 */
-  levelFloor() {
-    if (Math.abs(this.v) > 0.05) return -1;
-    for (let f = 0; f < this.floors; f++) if (Math.abs(this.y - this.floorY[f]) <= this.cfg.levelTol) return f;
-    return -1;
-  }
-  /** 显示用楼层：最近的层 */
-  displayFloor() {
-    let best = 0, bd = 1e9;
-    for (let f = 0; f < this.floors; f++) {
-      const d = Math.abs(this.y - this.floorY[f]);
-      if (d < bd) {
-        bd = d;
-        best = f;
-      }
-    }
-    return best;
-  }
-  get operational() {
-    return this.status === "ok";
-  }
-  pending(f) {
-    return this.car[f] || this.hall[f];
-  }
-  anyPending() {
-    return this.car.some(Boolean) || this.hall.some(Boolean);
-  }
-  /* ───────────── 按键 ───────────── */
-  pressCar(f) {
-    this.request(f, true);
-  }
-  pressHall(f) {
-    this.request(f, false);
-  }
-  request(f, car) {
-    if (!this.operational || f < 0 || f >= this.floors) return;
-    const lvl = this.levelFloor();
-    if (f === lvl) {
-      if (this.doorState === "closed" || this.doorState === "closing") this.doorState = "opening";
-      else if (this.doorState === "open") this.dwellT = this.cfg.dwell;
-      return;
-    }
-    (car ? this.car : this.hall)[f] = true;
-  }
-  pressOpen() {
-    if (this.operational && this.levelFloor() >= 0) {
-      if (this.doorState === "open") this.dwellT = this.cfg.dwell;
-      else if (this.doorState !== "opening") this.doorState = "opening";
-    }
-  }
-  pressClose() {
-    if (this.operational && this.doorState === "open") this.dwellT = Math.min(this.dwellT, 0.25);
-  }
-  setStatus(s) {
-    if (this.status !== s) {
-      this.status = s;
-      this.ev.onStatus?.(s);
-    }
-  }
-  /* ───────────── 每个模拟步 ───────────── */
-  update(dt, health, doorBlocked) {
-    const C2 = this.cfg;
-    if (this.status === "detached" || this.status === "wrecked") return;
-    if (this.status === "falling") {
-      this.v -= 9.81 * dt;
-      this.y += this.v * dt;
-      if (this.y <= this.pitY) {
-        this.y = this.pitY;
-        this.crashSpeed = -this.v;
-        this.v = 0;
-        this.setStatus("wrecked");
-        this.ev.onCrash?.(this.crashSpeed);
-      }
-      return;
-    }
-    if (this.status === "jammed") return;
-    if (!health.machineOk) {
-      this.setStatus("falling");
-      return;
-    }
-    if (!health.shaftOk(this.displayFloor())) {
-      this.v = 0;
-      this.setStatus("jammed");
-      return;
-    }
-    switch (this.doorState) {
-      case "opening":
-        this.door = Math.min(1, this.door + dt / C2.doorTime);
-        if (this.door >= 1) {
-          this.doorState = "open";
-          this.dwellT = C2.dwell;
-        }
-        return;
-      case "open":
-        if (doorBlocked) this.dwellT = Math.max(this.dwellT, 1.2);
-        this.dwellT -= dt;
-        if (this.dwellT <= 0) this.doorState = "closing";
-        return;
-      case "closing":
-        if (doorBlocked) {
-          this.doorState = "opening";
-          return;
-        }
-        this.door = Math.max(0, this.door - dt / C2.doorTime);
-        if (this.door <= 0) this.doorState = "closed";
-        return;
-      case "closed":
-        break;
-    }
-    const lvl = this.levelFloor();
-    if (lvl >= 0 && this.pending(lvl)) {
-      this.car[lvl] = false;
-      this.hall[lvl] = false;
-      this.doorState = "opening";
-      return;
-    }
-    const target = this.chooseTarget();
-    if (target < 0) {
-      this.v = 0;
-      if (lvl < 0) this.snapToNearest();
-      return;
-    }
-    const ty = this.floorY[target], dist = ty - this.y, ad = Math.abs(dist);
-    const vDes = Math.sign(dist) * Math.min(C2.speed, Math.sqrt(2 * C2.accel * Math.max(0, ad - 2e-3)));
-    const dv = vDes - this.v, maxDv = C2.accel * dt;
-    this.v += Math.max(-maxDv, Math.min(maxDv, dv));
-    this.y += this.v * dt;
-    if (ad < 0.01 && Math.abs(this.v) < 0.12) {
-      this.y = ty;
-      this.v = 0;
-      this.car[target] = false;
-      this.hall[target] = false;
-      this.doorState = "opening";
-      this.ev.onArrive?.(target);
-    }
-  }
-  /** SCAN：继续当前方向服务前方请求；前方没有则反向；都没有则停靠 */
-  chooseTarget() {
-    const stopDist = this.v * this.v / (2 * this.cfg.accel);
-    const ahead = (dir) => {
-      let best = -1, bd = 1e9;
-      for (let f = 0; f < this.floors; f++) {
-        if (!this.pending(f)) continue;
-        const d = (this.floorY[f] - this.y) * dir;
-        if (d < -0.05) continue;
-        if (Math.abs(this.v) > 0.3 && d < stopDist - 0.05) continue;
-        if (d < bd) {
-          bd = d;
-          best = f;
-        }
-      }
-      return best;
-    };
-    if (this.dir === 0) {
-      let best = -1, bd = 1e9;
-      for (let f = 0; f < this.floors; f++) if (this.pending(f)) {
-        const d = Math.abs(this.floorY[f] - this.y);
-        if (d < bd) {
-          bd = d;
-          best = f;
-        }
-      }
-      if (best >= 0) this.dir = this.floorY[best] >= this.y ? 1 : -1;
-      return best;
-    }
-    let t = ahead(this.dir);
-    if (t < 0) {
-      this.dir = this.dir === 1 ? -1 : 1;
-      t = ahead(this.dir);
-    }
-    if (t < 0) this.dir = 0;
-    return t;
-  }
-  snapToNearest() {
-    const f = this.displayFloor();
-    if (Math.abs(this.y - this.floorY[f]) < 0.2) this.y += (this.floorY[f] - this.y) * 0.2;
-  }
-};
-
-// src/elevator-view.ts
-import * as THREE8 from "three";
-var ElevatorView = class {
-  constructor(L, mats2) {
-    this.L = L;
-    const E = CONFIG.elevator, n = L.floors;
-    this.floorAlive = new Array(n).fill(true);
-    const box = (w, h, d) => {
-      const g = new THREE8.BoxGeometry(w, h, d);
-      this.owned.push(g);
-      return g;
-    };
-    const mesh = (g, m, x, y, z) => {
-      const o = new THREE8.Mesh(g, m);
-      o.position.set(x, y, z);
-      o.castShadow = false;
-      this.cabin.add(o);
-      return o;
-    };
-    const hw = E.cabinHW, hd = E.cabinHD, H = E.cabinH, dark = new THREE8.MeshStandardMaterial({ color: "#1b2326", roughness: 0.6 });
-    this.owned.push(dark);
-    mesh(box(hw * 2, 0.06, hd * 2), dark, 0, -0.03, 0);
-    mesh(box(hw * 2, 0.05, hd * 2), mats2.metal, 0, H, 0);
-    mesh(box(hw * 1.4, 0.02, hd * 1.5), mats2.light, 0, H - 0.03, 0);
-    mesh(box(hw * 2, H, 0.05), mats2.metal, 0, H / 2, -hd);
-    mesh(box(0.05, H, hd * 2), mats2.metal, -hw, H / 2, 0);
-    mesh(box(0.05, H, hd * 2), mats2.metal, hw, H / 2, 0);
-    for (const s of [-1, 1]) {
-      const l = mesh(box(0.55, 2.1, 0.04), mats2.metal, s * 0.275, 1.05, hd);
-      this.leaf.push(l);
-    }
-    mesh(box(hw * 2, H - 2.1, 0.05), mats2.metal, 0, 2.1 + (H - 2.1) / 2, hd);
-    const dm = new THREE8.MeshBasicMaterial({ map: this.disp.tex });
-    this.owned.push(dm);
-    const dsp = new THREE8.Mesh(new THREE8.PlaneGeometry(0.34, 0.17), dm);
-    this.owned.push(dsp.geometry);
-    dsp.position.set(hw - 0.03, 1.95, 0.35);
-    dsp.rotation.y = -Math.PI / 2;
-    this.cabin.add(dsp);
-    this.group.add(this.cabin);
-    this.landing = new THREE8.InstancedMesh(box(0.55, 2.1, 0.05), mats2.metal, n * 2);
-    this.landing.instanceMatrix.setUsage(THREE8.DynamicDrawUsage);
-    this.landing.frustumCulled = false;
-    this.panels = new THREE8.InstancedMesh(box(0.13, 0.26, 0.04), new THREE8.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 1 }), n);
-    this.owned.push(this.panels.material);
-    this.panels.frustumCulled = false;
-    for (let f = 0; f < n; f++) {
-      this.panels.setMatrixAt(f, this.m4.makeTranslation(L.panel.x, L.floorY[f] + 1.2, L.panel.z));
-      this.panels.setColorAt(f, this.col.set("#40525a"));
-    }
-    this.group.add(this.landing, this.panels);
-    const top = L.floorY[n - 1] + E.cabinH + 1.2, bot = L.floorY[0] - E.pit;
-    const railM = new THREE8.MeshStandardMaterial({ color: "#59666b", roughness: 0.5, metalness: 0.7 });
-    this.owned.push(railM);
-    for (const sx of [-1, 1]) {
-      const r = new THREE8.Mesh(box(0.06, top - bot, 0.08), railM);
-      r.position.set(L.cx + sx * (L.hw - 0.06), (top + bot) / 2, L.cz);
-      this.rails.add(r);
-    }
-    this.cw = new THREE8.Mesh(box(0.7, 1.7, 0.22), dark);
-    this.cw.position.set(L.cx, 0, L.cz - L.hd + 0.3);
-    this.rails.add(this.cw);
-    this.group.add(this.rails);
-    this.update(null, null);
-  }
-  L;
-  group = new THREE8.Group();
-  floorAlive;
-  cabin = new THREE8.Group();
-  leaf = [];
-  landing;
-  panels;
-  rails = new THREE8.Group();
-  cw;
-  disp = makeFloorDisplay();
-  lastDisp = "";
-  lastLanding = "";
-  lastHall = "";
-  owned = [];
-  m4 = new THREE8.Matrix4();
-  p = new THREE8.Vector3();
-  q = new THREE8.Quaternion();
-  one = new THREE8.Vector3(1, 1, 1);
-  col = new THREE8.Color();
-  setFloorAlive(alive) {
-    this.floorAlive = alive;
-    this.lastLanding = "";
-    this.lastHall = "";
-  }
-  hideCabin() {
-    this.cabin.visible = false;
-  }
-  update(el, pose) {
-    if (!el) return;
-    const L = this.L, E = CONFIG.elevator, n = L.floors, intact = el.status === "ok" || el.status === "jammed";
-    if (pose) {
-      this.cabin.position.copy(pose.pos);
-      this.cabin.quaternion.copy(pose.quat);
-    } else {
-      this.cabin.position.set(L.cx, el.y, L.cz);
-      this.cabin.quaternion.identity();
-    }
-    for (let i = 0; i < 2; i++) this.leaf[i].position.x = (i === 0 ? -1 : 1) * (0.275 + el.door * 0.55);
-    this.rails.visible = intact;
-    this.cw.position.y = L.floorY[n - 1] + E.cabinH + 0.9 - el.y + L.floorY[0];
-    const key = `${el.displayFloor()}|${el.dir}|${el.status}`;
-    if (key !== this.lastDisp) {
-      this.lastDisp = key;
-      this.disp.draw(el.displayFloor(), el.dir, el.status !== "ok");
-    }
-    let lvl = -1;
-    if (intact) {
-      for (let f = 0; f < n; f++) if (Math.abs(el.y - L.floorY[f]) < 0.05) {
-        lvl = f;
-        break;
-      }
-    }
-    const lk = `${lvl}|${el.door.toFixed(3)}|${this.floorAlive.join("")}`;
-    if (lk !== this.lastLanding) {
-      this.lastLanding = lk;
-      for (let f = 0; f < n; f++) for (let i = 0; i < 2; i++) {
-        const d = f === lvl ? el.door : 0, s = i === 0 ? -1 : 1;
-        if (!this.floorAlive[f]) {
-          this.landing.setMatrixAt(f * 2 + i, this.m4.makeScale(0, 0, 0));
-          continue;
-        }
-        this.p.set(L.cx + s * (0.275 + d * 0.55), L.floorY[f] + 1.05, L.frontZ);
-        this.landing.setMatrixAt(f * 2 + i, this.m4.compose(this.p, this.q.identity(), this.one));
-      }
-      this.landing.instanceMatrix.needsUpdate = true;
-    }
-    const hk = el.hall.map(Number).join("") + el.status + this.floorAlive.join("");
-    if (hk !== this.lastHall) {
-      this.lastHall = hk;
-      for (let f = 0; f < n; f++) {
-        if (!this.floorAlive[f]) {
-          this.panels.setMatrixAt(f, this.m4.makeScale(0, 0, 0));
-          continue;
-        }
-        this.panels.setMatrixAt(f, this.m4.makeTranslation(L.panel.x, L.floorY[f] + 1.2, L.panel.z));
-        this.panels.setColorAt(f, this.col.set(el.status !== "ok" && el.status !== "detached" ? "#ff4a2a" : el.hall[f] ? "#ffb347" : "#40525a"));
-      }
-      this.panels.instanceMatrix.needsUpdate = true;
-      if (this.panels.instanceColor) this.panels.instanceColor.needsUpdate = true;
-    }
-  }
-  dispose() {
-    this.landing.dispose();
-    this.panels.dispose();
-    this.owned.forEach((o) => o.dispose());
-    this.disp.tex.dispose();
-  }
-};
-
-// src/escalator.ts
-var Escalator = class {
-  // 0..1：踏步循环相位（一个踏步间距为 1/steps）
-  constructor(s) {
-    this.s = s;
-    this.slope = s.rise / s.run;
-    this.len = Math.hypot(s.run, s.rise);
-    this.cosT = s.run / this.len;
-  }
-  s;
-  slope;
-  cosT;
-  len;
-  phase = 0;
-  /** 世界点 → 沿运行方向 t∈[0,run]、横向偏移 u */
-  local(x, z, out) {
-    const px = x - this.s.x0, pz = z - this.s.z0;
-    out.t = px * this.s.dx + pz * this.s.dz;
-    out.u = -px * this.s.dz + pz * this.s.dx;
-  }
-  tmp = { t: 0, u: 0 };
-  contains(x, z) {
-    this.local(x, z, this.tmp);
-    return this.tmp.t >= 0 && this.tmp.t <= this.s.run && Math.abs(this.tmp.u) <= this.s.width / 2;
-  }
-  /** 斜面高度；不在覆盖区返回 -Infinity */
-  surfaceY(x, z) {
-    this.local(x, z, this.tmp);
-    if (this.tmp.t < 0 || this.tmp.t > this.s.run || Math.abs(this.tmp.u) > this.s.width / 2) return -Infinity;
-    return this.s.y0 + this.tmp.t * this.slope;
-  }
-  /** 传送带给站立者的水平速度（写入 out） */
-  conveyor(x, z, out) {
-    if (!this.contains(x, z)) return;
-    const v = this.s.speed * this.cosT * (this.s.up ? 1 : -1);
-    out.x += this.s.dx * v;
-    out.z += this.s.dz * v;
-  }
-  update(dt) {
-    const stepLen = this.len / CONFIG.escalator.steps;
-    this.phase = (this.phase + this.s.speed * dt / stepLen) % 1;
-  }
-  /** 两侧扶手（挡板）矩形：沿运行方向的长条，用轴对齐包围盒近似（扶梯沿 x 或 z 轴摆放时精确） */
-  rails() {
-    const { x0, z0, dx, dz, run, width } = this.s, h = width / 2 + 0.12, o = 0.12;
-    const out = [];
-    for (const side of [-1, 1]) {
-      const cx = x0 + dx * run / 2 - dz * side * h, cz = z0 + dz * run / 2 + dx * side * h;
-      const hx = Math.abs(dx) * run / 2 + Math.abs(dz) * o, hz = Math.abs(dz) * run / 2 + Math.abs(dx) * o;
-      out.push({ minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz });
-    }
-    return out;
-  }
-};
-
-// src/escalator-view.ts
-import * as THREE9 from "three";
-var EscalatorView = class {
-  constructor(esc, mats2) {
-    this.esc = esc;
-    const S = esc.s, N = CONFIG.escalator.steps, tread = S.run / N, riser = S.rise / N;
-    const sin = S.rise / esc.len, cos = esc.cosT;
-    const f = new THREE9.Vector3(S.dx * cos, sin, S.dz * cos), up = new THREE9.Vector3(-S.dx * sin, cos, -S.dz * sin), side = new THREE9.Vector3().crossVectors(up, f);
-    this.q.setFromRotationMatrix(new THREE9.Matrix4().makeBasis(side, up, f));
-    const dark = new THREE9.MeshStandardMaterial({ color: "#202a2e", roughness: 0.55, metalness: 0.4 });
-    const glass = new THREE9.MeshStandardMaterial({ color: "#7fb8c4", roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.32, depthWrite: false });
-    this.owned.push(dark, glass);
-    const geoStep = new THREE9.BoxGeometry(S.width - 0.1, riser * 1.5, tread * 1.06);
-    this.owned.push(geoStep);
-    this.steps = new THREE9.InstancedMesh(geoStep, mats2.metal, N);
-    this.steps.instanceMatrix.setUsage(THREE9.DynamicDrawUsage);
-    this.steps.frustumCulled = false;
-    this.steps.castShadow = true;
-    this.group.add(this.steps);
-    const anchor = (t, u, h) => {
-      const base = new THREE9.Vector3(S.x0 + S.dx * t, S.y0 + t * (S.rise / S.run), S.z0 + S.dz * t);
-      return base.addScaledVector(side, u).addScaledVector(up, h);
-    };
-    const place = (geo, mat, t, u, h) => {
-      this.owned.push(geo);
-      const m = new THREE9.Mesh(geo, mat);
-      m.position.copy(anchor(t, u, h));
-      m.quaternion.copy(this.q);
-      m.castShadow = true;
-      this.group.add(m);
-      return m;
-    };
-    const mid = S.run / 2 * (esc.len / S.run);
-    void mid;
-    for (const sd of [-1, 1]) {
-      const u = sd * (S.width / 2 + 0.06);
-      place(new THREE9.BoxGeometry(0.06, 0.95, esc.len), glass, S.run / 2, u, 0.5);
-      place(new THREE9.BoxGeometry(0.1, 0.08, esc.len), dark, S.run / 2, u, 1);
-      place(new THREE9.BoxGeometry(0.14, 0.32, esc.len), dark, S.run / 2, u, -0.1);
-    }
-    for (const t of [0.15, S.run - 0.15]) place(new THREE9.BoxGeometry(S.width, 0.04, 0.3), mats2.metal, t, 0, 0.02);
-    this.update();
-  }
-  esc;
-  group = new THREE9.Group();
-  steps;
-  owned = [];
-  m4 = new THREE9.Matrix4();
-  p = new THREE9.Vector3();
-  one = new THREE9.Vector3(1, 1, 1);
-  q = new THREE9.Quaternion();
-  update() {
-    const S = this.esc.s, N = CONFIG.escalator.steps, tread = S.run / N, riser = S.rise / N, ph = this.esc.phase, dirSign = S.up ? 1 : -1;
-    for (let i = 0; i < N; i++) {
-      let t = ((i + dirSign * ph) % N + N) % N * tread + tread / 2;
-      t = Math.min(S.run, Math.max(0, t));
-      this.p.set(S.x0 + S.dx * t, S.y0 + t * (S.rise / S.run) - riser * 0.45, S.z0 + S.dz * t);
-      this.steps.setMatrixAt(i, this.m4.compose(this.p, this.q, this.one));
-    }
-    this.steps.instanceMatrix.needsUpdate = true;
-  }
-  dispose() {
-    this.steps.dispose();
-    this.owned.forEach((o) => o.dispose());
-  }
-};
-
-// src/mech.ts
-var ESC = { x0: 16, z0: 20, y0: 0, dx: 0, dz: -1, run: CONFIG.escalator.run, rise: CONFIG.escalator.rise, width: CONFIG.escalator.width, speed: CONFIG.escalator.speed, up: true };
-var PLAT = { minX: 14.4, maxX: 17.6, minZ: 9.8, maxZ: ESC.z0 - ESC.run, y: ESC.rise };
-var Mech = class {
-  constructor(mats2, toast) {
-    this.mats = mats2;
-    this.toast = toast;
-    this.escView = new EscalatorView(this.esc, mats2);
-    this.group.add(this.escView.group);
-    const pw = PLAT.maxX - PLAT.minX, pd = PLAT.maxZ - PLAT.minZ;
-    const plat = new THREE10.Mesh(new THREE10.BoxGeometry(pw, 0.25, pd), mats2.concrete);
-    plat.position.set((PLAT.minX + PLAT.maxX) / 2, PLAT.y - 0.125, (PLAT.minZ + PLAT.maxZ) / 2);
-    plat.castShadow = true;
-    plat.receiveShadow = true;
-    this.group.add(plat);
-    for (const [px, pz] of [[PLAT.minX + 0.3, PLAT.minZ + 0.3], [PLAT.maxX - 0.3, PLAT.minZ + 0.3]]) {
-      const post = new THREE10.Mesh(new THREE10.BoxGeometry(0.35, PLAT.y, 0.35), mats2.metal);
-      post.position.set(px, PLAT.y / 2, pz);
-      post.castShadow = true;
-      this.group.add(post);
-    }
-    this.panel = document.getElementById("lift-panel");
-    this.statusEl = document.getElementById("lift-status");
-    this.callBtn = document.getElementById("lift-call");
-    this.callBtn.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      this.onCall();
-    });
-    const floorsEl = document.getElementById("lift-floors");
-    floorsEl.innerHTML = "";
-    for (let f = 0; f < 8; f++) {
-      const b = document.createElement("button");
-      b.className = "lift-floor";
-      b.textContent = String(f + 1);
-      b.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        this.onFloor(f);
-      });
-      floorsEl.appendChild(b);
-      this.floorBtns.push(b);
-    }
-    this.panel.classList.add("hide");
-  }
-  mats;
-  toast;
-  group = new THREE10.Group();
-  elevator;
-  elView = null;
-  esc = new Escalator(ESC);
-  escView;
-  panel;
-  statusEl;
-  callBtn;
-  floorBtns = [];
-  lastPanelKey = "";
-  playerFloor = 0;
-  inside = false;
-  onCall() {
-    if (!this.elevator) return;
-    this.elevator.pressHall(this.playerFloor);
-    this.toast(`\u5DF2\u547C\u68AF \xB7 ${this.playerFloor + 1} \u5C42`);
-  }
-  onFloor(f) {
-    if (!this.elevator) return;
-    if (this.inside) {
-      this.elevator.pressCar(f);
-      this.toast(`\u7535\u68AF\u53BB ${f + 1} \u5C42`);
-    } else {
-      this.elevator.pressHall(this.playerFloor);
-      this.toast("\u5148\u547C\u68AF\uFF0C\u8FDB\u8F7F\u53A2\u518D\u9009\u5C42");
-    }
-  }
-  /** 每局重开：按新楼的布局重建电梯 */
-  reset(building2) {
-    if (this.elView) {
-      this.group.remove(this.elView.group);
-      this.elView.dispose();
-    }
-    const L = building2.layout.elevator;
-    this.elevator = new Elevator(L.floorY, 0);
-    this.elevator.ev = {
-      onArrive: (f) => this.toast(`\u7535\u68AF\u5230\u8FBE ${f + 1} \u5C42`),
-      onStatus: (s) => {
-        if (s === "jammed") this.toast("\u7535\u68AF\u5361\u68AF\u4E86\uFF08\u4E95\u9053\u635F\u6BC1\uFF09");
-        else if (s === "falling") this.toast("\u7535\u68AF\u5931\u53BB\u7275\u5F15\uFF0C\u6B63\u5728\u5760\u843D\uFF01");
-        else if (s === "wrecked") this.toast("\u7535\u68AF\u5760\u6BC1");
-      }
-    };
-    this.elView = new ElevatorView(L, this.mats);
-    this.group.add(this.elView.group);
-    this.lastPanelKey = "";
-  }
-  inCabin(x, z, building2) {
-    const L = building2.layout.elevator, E = CONFIG.elevator;
-    return Math.abs(x - L.cx) < E.cabinHW && Math.abs(z - L.cz) < E.cabinHD;
-  }
-  update(dt, player2, building2) {
-    const L = building2.layout.elevator;
-    const el = this.elevator;
-    this.inside = this.inCabin(player2.x, player2.z, building2) && Math.abs(player2.y - el.y) < 1.2;
-    this.playerFloor = Math.max(0, Math.min(L.floors - 1, Math.round(player2.y / building2.layout.storyH)));
-    const doorBlocked = Math.abs(player2.x - L.cx) < L.doorW / 2 + 0.2 && Math.abs(player2.z - L.frontZ) < 0.55 && Math.abs(player2.y - el.y) < 1.2;
-    el.update(dt, {
-      machineOk: building2.nodeAlive(L.machineNode),
-      shaftOk: (f) => building2.nodeAlive(L.anchor[Math.max(0, Math.min(L.floors - 1, f))])
-    }, doorBlocked);
-    this.elView?.setFloorAlive(L.anchor.map((n) => building2.nodeAlive(n)));
-    this.elView?.update(el, null);
-    this.esc.update(dt);
-    this.escView.update();
-    this.refreshPanel(player2, building2);
-  }
-  refreshPanel(player2, building2) {
-    const L = building2.layout.elevator, el = this.elevator;
-    const nearFront = Math.hypot(player2.x - L.cx, player2.z - (L.frontZ + 0.8)) < 3.2 && Math.abs(player2.y - this.playerFloor * building2.layout.storyH) < 1.6;
-    const show = this.inside || nearFront;
-    const key = `${show}|${this.inside}|${el.displayFloor()}|${el.status}|${el.doorState}|${this.playerFloor}`;
-    if (key === this.lastPanelKey) return;
-    this.lastPanelKey = key;
-    this.panel.classList.toggle("hide", !show);
-    if (!show) return;
-    const st = el.status !== "ok" ? el.status === "jammed" ? "\u5361\u68AF" : el.status === "falling" ? "\u5760\u843D\u4E2D" : "\u5DF2\u5760\u6BC1" : el.doorState === "open" ? "\u95E8\u5F00" : el.doorState === "closed" && el.v !== 0 ? "\u8FD0\u884C\u4E2D" : "\u5F85\u547D";
-    this.statusEl.textContent = `\u7535\u68AF ${el.displayFloor() + 1} \u5C42 \xB7 ${st}`;
-    this.callBtn.style.display = this.inside ? "none" : "";
-    this.floorBtns.forEach((b, f) => b.classList.toggle("active", el.car[f] || el.hall[f]));
-  }
-  /* ───────── WalkEnv 接线 ───────── */
-  walls(x, z, feetY, out, building2) {
-    const L = building2.layout.elevator, E = CONFIG.elevator, el = this.elevator;
-    const sameLevel = Math.abs(feetY - el.y) < 1.8;
-    if (sameLevel && (el.status === "ok" || el.status === "jammed")) {
-      const hw = E.cabinHW, hd = E.cabinHD, t = 0.09;
-      out.push({ minX: L.cx - hw - t, maxX: L.cx + hw + t, minZ: L.cz - hd - t, maxZ: L.cz - hd + t });
-      out.push({ minX: L.cx - hw - t, maxX: L.cx - hw + t, minZ: L.cz - hd, maxZ: L.cz + hd });
-      out.push({ minX: L.cx + hw - t, maxX: L.cx + hw + t, minZ: L.cz - hd, maxZ: L.cz + hd });
-      const open = el.door * L.doorW / 2;
-      out.push({ minX: L.cx - hw, maxX: L.cx - open, minZ: L.cz + hd - t, maxZ: L.cz + hd + t });
-      out.push({ minX: L.cx + open, maxX: L.cx + hw, minZ: L.cz + hd - t, maxZ: L.cz + hd + t });
-    }
-    const lvl = el.levelFloor();
-    const myFloor = Math.round(feetY / building2.layout.storyH);
-    const doorUsable = lvl === myFloor && el.door > 0.65 && el.status === "ok";
-    if (!doorUsable && Math.abs(feetY - myFloor * building2.layout.storyH) < 1.8) {
-      out.push({ minX: L.cx - L.doorW / 2, maxX: L.cx + L.doorW / 2, minZ: L.frontZ - 0.16, maxZ: L.frontZ + 0.16 });
-    }
-    if (feetY < PLAT.y + 0.6) for (const r of this.esc.rails()) out.push(r);
-    void x;
-    void z;
-  }
-  groundY(x, z, feetY) {
-    let g = -Infinity;
-    const sy = this.esc.surfaceY(x, z);
-    if (sy > -Infinity && sy <= feetY + CONFIG.player.step + 0.05) g = Math.max(g, sy);
-    if (x >= PLAT.minX && x <= PLAT.maxX && z >= PLAT.minZ && z <= PLAT.maxZ && PLAT.y <= feetY + CONFIG.player.step + 0.05) g = Math.max(g, PLAT.y);
-    return g;
-  }
-  conveyor(x, z, feetY, out) {
-    const sy = this.esc.surfaceY(x, z);
-    if (sy > -Infinity && Math.abs(feetY - sy) < 0.4) this.esc.conveyor(x, z, out);
-  }
-  ride(x, z, feetY, building2) {
-    const el = this.elevator;
-    if (el.status === "wrecked" || el.status === "detached") return null;
-    if (!this.inCabin(x, z, building2)) return null;
-    if (Math.abs(feetY - el.y) > 1) return null;
-    return el.y;
-  }
-};
-
 // src/main.ts
 var DT = CONFIG.sim.dt;
 var $2 = (id) => document.getElementById(id);
@@ -4086,9 +4779,9 @@ var renderer;
 var kit;
 var vm;
 var fx;
-var building;
+var world;
+var physics;
 var mats;
-var mech;
 var player = new Player();
 var input;
 var perf = new Perf();
@@ -4116,33 +4809,44 @@ var qFrames = 0;
 var qT0 = 0;
 var qStrikes = 0;
 var graceUntil = 0;
-var aimO = new THREE11.Vector3();
-var aimD = new THREE11.Vector3();
+var aimO = new THREE13.Vector3();
+var aimD = new THREE13.Vector3();
 function aimRay() {
   aimO.set(player.x, player.eyeY(), player.z);
   const cp = Math.cos(player.pitch);
   aimD.set(-Math.sin(player.yaw) * cp, Math.sin(player.pitch), -Math.cos(player.yaw) * cp);
 }
+var activeBuilding = () => world.activation.active();
 function useTool() {
   if (!started) return;
-  const T = CONFIG.tools;
+  const T2 = CONFIG.tools;
   if (tool === 0) {
     const t = performance.now() / 1e3;
     if (t < nextHammer) return;
-    nextHammer = t + T.hammerCooldown;
+    nextHammer = t + T2.hammerCooldown;
     vm.swing(() => {
       aimRay();
-      const p = building.pick(aimO, aimD, T.reach);
-      if (p) building.hammer(p);
+      const b = activeBuilding();
+      if (!b) {
+        ui.toast("\u5148\u9760\u8FD1\u4E00\u680B\u697C\u63A5\u62C6\u9664\u4EFB\u52A1");
+        return;
+      }
+      const p = b.pick(aimO, aimD, T2.reach);
+      if (p) b.hammer(p);
     });
   } else {
     aimRay();
-    const p = building.pick(aimO, aimD, T.reach);
+    const b = activeBuilding();
+    if (!b) {
+      ui.toast("\u5148\u9760\u8FD1\u4E00\u680B\u697C\u63A5\u62C6\u9664\u4EFB\u52A1");
+      return;
+    }
+    const p = b.pick(aimO, aimD, T2.reach);
     if (!p) {
       ui.toast("\u9760\u8FD1\u4E00\u70B9\uFF0C\u5BF9\u51C6\u67F1\u5B50\u3001\u697C\u677F\u6216\u5899");
       return;
     }
-    const r = building.placeCharge(p, T.delays[delayIdx]);
+    const r = b.placeCharge(p, T2.delays[delayIdx]);
     if (r === "full") ui.toast("\u88C5\u836F\u5DF2\u6EE1");
     else if (r === "armed") ui.toast("\u5F15\u7206\u5E8F\u5217\u8FDB\u884C\u4E2D\uFF0C\u4E0D\u80FD\u518D\u5E03\u96F7");
     else {
@@ -4158,7 +4862,7 @@ function setTool(t) {
 }
 function setXray(on) {
   xray = on;
-  building.setXray(on);
+  activeBuilding()?.setXray(on);
   ui.setXray(on);
 }
 function cycleDelay() {
@@ -4167,15 +4871,21 @@ function cycleDelay() {
   ui.toast(`\u65B0\u88C5\u836F\u5EF6\u65F6 ${CONFIG.tools.delays[delayIdx].toFixed(1)} \u79D2`);
 }
 function refreshChargeUi() {
-  ui.setCharges(building.chargeCount, CONFIG.tools.maxCharges, CONFIG.tools.delays[delayIdx], building.armed);
+  const b = activeBuilding();
+  ui.setCharges(b?.chargeCount ?? 0, CONFIG.tools.maxCharges, CONFIG.tools.delays[delayIdx], b?.armed ?? false);
 }
 function detonate() {
   if (!started) return;
-  if (CONFIG.tools.requireSafeDistance && !building.isSafe(player.x, player.z)) {
+  const b = activeBuilding();
+  if (!b) {
+    ui.toast("\u8FD8\u6CA1\u6709\u63A5\u62C6\u9664\u4EFB\u52A1");
+    return;
+  }
+  if (CONFIG.tools.requireSafeDistance && !b.isSafe(player.x, player.z)) {
     ui.toast("\u5148\u9000\u5230\u91D1\u8272\u5B89\u5168\u7EBF\u5916\u518D\u5F15\u7206");
     return;
   }
-  const n = building.detonate();
+  const n = b.detonate();
   if (n === 0) ui.toast("\u8FD8\u6CA1\u6709\u5E03\u96F7");
   else if (n < 0) ui.toast("\u5F15\u7206\u5E8F\u5217\u8FDB\u884C\u4E2D");
   else ui.toast(`\u5F15\u7206\u5E8F\u5217\u542F\u52A8 \xB7 ${n} \u679A`);
@@ -4203,46 +4913,126 @@ var hooks = {
     startCollapse();
     ui.toast(ev.mode === 2 /* Overturn */ ? "\u697C\u4F53\u5931\u7A33 \xB7 \u503E\u8986" : ev.mode === 3 /* SlabPunch */ ? "\u697C\u677F\u88AB\u70B8\u7A7F" : "\u697C\u4F53\u5931\u7A33 \xB7 \u538B\u6E83", 2600);
   },
-  onToast: (m) => ui.toast(m)
+  onToast: (m) => ui.toast(m),
+  onCabinDetached: () => world?.requestEvac("\u7535\u68AF\u968F\u697C\u4F53\u8131\u79BB\uFF0C\u5DF2\u628A\u4F60\u64A4\u79BB\u5230\u5B89\u5168\u533A"),
+  onCabinCrash: (sp, x, y, z) => {
+    addShake(x, y, z, Math.min(1.2, sp * 0.05));
+    ui.toast("\u7535\u68AF\u5760\u6BC1");
+  }
 };
-var walkEnv = {
-  walls: (x, z, feetY, out) => {
-    for (const b of building.aliveBlockers(feetY)) out.push(b);
-    mech.walls(x, z, feetY, out, building);
-  },
-  groundY: (x, z, feetY) => {
-    let g = heightAt(x, z);
-    const L = building.layout, f = L.footprint;
-    if (x > f.minX && x < f.maxX && z > f.minZ && z < f.maxZ) {
-      for (let st = 0; st < L.stories; st++) {
-        const top = L.floorY(st + 1);
-        if (top <= feetY + CONFIG.player.step + 0.01 && building.floorAlive(st)) g = Math.max(g, top);
+var liftPanel;
+var liftStatus;
+var liftCall;
+var liftTask;
+var liftFloorBtns = [];
+var liftKey = "";
+function liftBuilding() {
+  return world.buildingAt(player.x, player.z, 6);
+}
+function initLiftPanel() {
+  liftPanel = document.getElementById("lift-panel");
+  liftStatus = document.getElementById("lift-status");
+  liftCall = document.getElementById("lift-call");
+  liftTask = document.createElement("button");
+  liftTask.id = "lift-task";
+  liftTask.textContent = "\u63A5\u62C6\u9664\u4EFB\u52A1";
+  liftPanel.appendChild(liftTask);
+  liftCall.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    const b = liftBuilding();
+    if (!b) return;
+    b.elevator.pressHall(b.playerFloor(player.y));
+    ui.toast(`\u5DF2\u547C\u68AF \xB7 ${b.playerFloor(player.y) + 1} \u5C42`);
+  });
+  liftTask.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    const act = activeBuilding();
+    if (act) {
+      if (world.activation.finishActive()) {
+        ui.toast("\u4EFB\u52A1\u5B8C\u6210 \xB7 \u5E9F\u589F\u7559\u5728\u539F\u5730");
+        refreshChargeUi();
       }
+      return;
     }
-    return Math.max(g, mech.groundY(x, z, feetY));
-  },
-  conveyor: (x, z, feetY, out) => mech.conveyor(x, z, feetY, out),
-  ride: (x, z, feetY) => mech.ride(x, z, feetY, building),
-  passable: (x, z) => isWalkable(x, z)
-};
+    const offer = world.activation.nearestOffer(player.x, player.z);
+    if (!offer) return;
+    const r = world.activation.activate(offer.lot.id);
+    if (r === "ok") {
+      ui.toast(`\u5DF2\u63A5\u4EFB\u52A1 \xB7 ${offer.lot.name}\uFF08\u53EF\u9524\u53EF\u5E03\u96F7\uFF09`, 3e3);
+      refreshChargeUi();
+    } else if (r === "busy") ui.toast("\u5DF2\u6709\u8FDB\u884C\u4E2D\u7684\u62C6\u9664\u4EFB\u52A1");
+  });
+  const floorsEl = document.getElementById("lift-floors");
+  floorsEl.innerHTML = "";
+  liftFloorBtns = [];
+  for (let f = 0; f < 14; f++) {
+    const btn = document.createElement("button");
+    btn.className = "lift-floor";
+    btn.textContent = String(f + 1);
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const b = liftBuilding();
+      if (!b) return;
+      if (b.isRiding) {
+        b.elevator.pressCar(f);
+        ui.toast(`\u7535\u68AF\u53BB ${f + 1} \u5C42`);
+      } else {
+        b.elevator.pressHall(b.playerFloor(player.y));
+        ui.toast("\u5148\u547C\u68AF\uFF0C\u8FDB\u8F7F\u53A2\u518D\u9009\u5C42");
+      }
+    });
+    floorsEl.appendChild(btn);
+    liftFloorBtns.push(btn);
+  }
+  liftPanel.classList.add("hide");
+}
+function refreshLiftPanel(force = false) {
+  if (!liftPanel) return;
+  const b = liftBuilding();
+  const offer = activeBuilding() ? null : world.activation.nearestOffer(player.x, player.z);
+  const show = !!b || !!offer;
+  const el = b?.elevator;
+  const key = `${show}|${b?.lot.id ?? ""}|${b?.mode ?? ""}|${offer?.lot.id ?? ""}|${el?.displayFloor() ?? -1}|${el?.status ?? ""}|${el?.doorState ?? ""}|${b?.isRiding ?? false}|${b ? b.playerFloor(player.y) : -1}`;
+  if (!force && key === liftKey) return;
+  liftKey = key;
+  liftPanel.classList.toggle("hide", !show);
+  if (!show) return;
+  if (b && el) {
+    const st = el.status !== "ok" ? el.status === "jammed" ? "\u5361\u68AF" : el.status === "falling" ? "\u5760\u843D\u4E2D" : el.status === "detached" ? "\u968F\u697C\u8131\u79BB" : "\u5DF2\u5760\u6BC1" : el.doorState === "open" ? "\u95E8\u5F00" : el.doorState === "closed" && el.v !== 0 ? "\u8FD0\u884C\u4E2D" : "\u5F85\u547D";
+    liftStatus.textContent = `${b.lot.name} \xB7 \u7535\u68AF ${el.displayFloor() + 1} \u5C42 \xB7 ${st}`;
+    liftCall.style.display = b.isRiding ? "none" : "";
+    liftFloorBtns.forEach((btn, f) => {
+      btn.style.display = f < b.layout.stories ? "" : "none";
+      btn.classList.toggle("active", !!(el.car[f] || el.hall[f]));
+    });
+  } else if (offer) {
+    liftStatus.textContent = offer.lot.name;
+    liftCall.style.display = "none";
+    liftFloorBtns.forEach((btn) => {
+      btn.style.display = "none";
+    });
+  }
+  const act = activeBuilding();
+  liftTask.style.display = act || offer ? "" : "none";
+  liftTask.textContent = act ? "\u5B8C\u6210\u4EFB\u52A1" : "\u63A5\u62C6\u9664\u4EFB\u52A1";
+}
 function newGame() {
-  building = new Building(kit.scene, fx, tier, hooks, mats);
-  mech.reset(building);
   const sp = CONFIG.world.spawn;
   player.teleport(sp.x, heightAt(sp.x, sp.z), sp.z);
   player.yaw = 0;
   player.pitch = 0;
+  world.prewarm(player.x, player.z);
   setXray(false);
   setTool(0);
   mood = moodShown = shake = 0;
   simAcc = 0;
   kit.setMood(0);
   perf.collapseActive = false;
-  mech.update(0, player, building);
   refreshChargeUi();
+  refreshLiftPanel(true);
 }
 function restart() {
-  building.dispose();
+  for (const l of world.plan.lots) if (l.archetype) world.activation.reset(l.id);
   newGame();
   ui.toast("\u5DF2\u91CD\u5F00");
 }
@@ -4263,7 +5053,7 @@ function applyTier(name) {
   mats.setIBL(tier.envMap);
   fx.dust.setCapacity(tier.dust);
   fx.bits.setCapacity(tier.bits);
-  if (building) building.setTier(tier);
+  if (world) world.setTier(tier);
   resize();
   ui.setQuality(tier.label, tierAuto);
   graceUntil = performance.now() + CONFIG.quality.graceSec * 1e3;
@@ -4323,8 +5113,14 @@ function frame(tNow) {
     input.update();
     const lk = input.takeLook();
     player.look(lk.x, lk.y);
-    mech.update(dt, player, building);
-    player.update(dt, input.move.x, input.move.y, input.sprint, walkEnv);
+    player.update(dt, input.move.x, input.move.y, input.sprint, world.walk);
+    const evac = world.evacuateCheck(player.x, player.z);
+    if (evac) {
+      const s = world.safeSpot(player.x, player.z);
+      player.teleport(s.x, s.y, s.z);
+      ui.toast(evac, 3e3);
+    }
+    refreshLiftPanel();
     if ((input.useHeld || ui.useHeld) && tool === 0) useTool();
   }
   shake = Math.max(0, shake - dt * CONFIG.look.shakeDecay * (0.35 + shake));
@@ -4342,13 +5138,13 @@ function frame(tNow) {
       lagging = true;
       break;
     }
-    const t = building.stepSim(DT);
+    const t = world.stepSim(DT, player.x, player.y, player.z);
     solverMs += t.solver;
     physMs += t.physics;
     if (perf.collapseActive) {
-      perf.physSample(t.physics, building.stats().bodies);
+      perf.physSample(t.physics, activeBuilding()?.stats().bodies ?? 0);
       collapseT += DT;
-      quiet = building.isActive() ? 0 : quiet + DT;
+      quiet = activeBuilding()?.isActive() ? 0 : quiet + DT;
       if (quiet >= CONFIG.sim.settleSeconds && collapseT > 1.5 || collapseT > CONFIG.sim.collapseTimeout) {
         const rep = perf.endCollapse(tier.label);
         if (rep) ui.toast(`\u574D\u584C\u7ED3\u675F \xB7 P95 ${rep.p95.toFixed(1)}ms \xB7 \u6700\u5927 ${rep.max.toFixed(1)}ms`, 3600);
@@ -4361,11 +5157,13 @@ function frame(tNow) {
   perf.setStage("solver", solverMs);
   perf.setStage("physics", physMs);
   const s0 = performance.now();
-  building.syncVisuals(dt);
+  world.update(player.x, player.z, cam.position.x, cam.position.z, moodShown);
+  world.syncVisuals(dt);
   if (started && !xray && (++hoverTick & 1) === 0) {
     aimRay();
-    const p = building.pick(aimO, aimD, CONFIG.tools.reach);
-    building.setHover(p ? p.node : -1);
+    const b = activeBuilding();
+    const p = b?.pick(aimO, aimD, CONFIG.tools.reach) ?? null;
+    b?.setHover(p ? p.node : -1);
     ui.setCrosshair(!!p);
   }
   fx.dust.update();
@@ -4392,7 +5190,7 @@ function frame(tNow) {
     chargeUiT = 0.25;
   }
   autoQuality(tNow);
-  const st = building.stats(), live = perf.collapseLive();
+  const st = activeBuilding()?.stats() ?? { bodies: 0, awake: 0, charges: 0 }, live = perf.collapseLive();
   ui.updateStats({
     tierLabel: tier.label,
     auto: tierAuto,
@@ -4449,7 +5247,7 @@ ${e.filename ?? ""}:${e.lineno ?? ""}`));
   await RAPIER3.init();
   ui.setLoading("\u6784\u5EFA\u573A\u666F\u2026");
   const canvas = $2("gl");
-  renderer = new THREE11.WebGLRenderer({ canvas, antialias: tier.antialias, powerPreference: "high-performance", alpha: false, stencil: false });
+  renderer = new THREE13.WebGLRenderer({ canvas, antialias: tier.antialias, powerPreference: "high-performance", alpha: false, stencil: false });
   renderer.info.autoReset = false;
   renderer.autoClear = false;
   canvas.addEventListener("webglcontextlost", (e) => {
@@ -4460,13 +5258,13 @@ ${e.filename ?? ""}:${e.lineno ?? ""}`));
   kit = createSceneKit(renderer, tier, foot);
   kit.captureEnv(renderer);
   mats = new MaterialKit(tier);
-  mech = new Mech(mats, (m) => ui.toast(m));
-  kit.scene.add(mech.group);
   vm = new ViewModel();
   const maxT = CONFIG.tiers.high;
   fx = { dust: new DustSystem(maxT.dust, tier.dust), bits: new Bits(maxT.bits, tier.bits), flash: new Flashes() };
   kit.scene.add(fx.dust.mesh, fx.bits.mesh, fx.flash.group);
-  kit.scene.add(createWorldView().group);
+  physics = new PhysicsWorld();
+  world = new IslandWorld({ scene: kit.scene, fx, tier, hooks, physics, mats });
+  initLiftPanel();
   input = new Input(canvas, $2("touch-layer"), { base: $2("joy-base"), knob: $2("joy-knob") }, {
     onModeChange: (m) => ui.setMode(m),
     onUse: () => useTool(),
@@ -4489,7 +5287,7 @@ ${e.filename ?? ""}:${e.lineno ?? ""}`));
   document.addEventListener("visibilitychange", () => {
     skipFrame = true;
   });
-  window.__ruin = { player, mech: () => mech, building: () => building };
+  window.__ruin = { player, world: () => world, building: () => activeBuilding() };
   ui.setLoading(null);
   ui.showStart(true);
   requestAnimationFrame(frame);

@@ -202,8 +202,8 @@ body[data-input="touch"] .desktop-only { display: none !important; }
   border: 1px solid var(--line); background: var(--panel); pointer-events: auto;
 }
 #lift-status { font-weight: 700; color: var(--cyan); white-space: nowrap; font-size: 13px; }
-#lift-call { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--gold); color: var(--gold); background: transparent; font-weight: 800; }
-#lift-floors { display: flex; gap: 6px; }
+#lift-call, #lift-task { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--gold); color: var(--gold); background: transparent; font-weight: 800; white-space: nowrap; }
+#lift-floors { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .lift-floor { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(10,34,43,.8); font-weight: 800; }
 .lift-floor.active { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 12px rgba(240,193,90,.4); }
 html.rot #lift-panel { bottom: calc(var(--sab) + 12px); max-width: 62%; }
@@ -334,13 +334,13 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
   <div id="overlay-start" class="overlay hide">
     <h1>RUIN</h1>
     <h2>清零之城</h2>
-    <p>第 0 阶段原型 · 单机 · 一栋 8 层老楼</p>
+    <p>开放世界海岛 · 单机 · 两栋可拆实景楼</p>
     <ul class="how">
       <li class="touch-only">左半屏拖动 = 移动（推到底自动奔跑）；右半屏拖动 = 转向</li>
       <li class="desktop-only">点击进入后鼠标锁定：WASD 移动，鼠标转向</li>
       <li>用「锤」砸柱，或用「布雷」贴装药（可设延时，做差速起爆）</li>
       <li>先退到地面上的<b style="color:var(--gold)">金色安全线外</b>，再<b>长按「引爆」</b></li>
-      <li>楼里有电梯（走近点「呼梯」，进轿厢选层）；楼前广场东侧有扶梯，站上去会被带着走</li>
+      <li>两栋实景楼（老城 8 层 + 北边玻璃塔）都能进、能乘电梯；靠近点「接拆除任务」后可锤可布雷，拆完点「完成任务」；东边空中连廊有上下扶梯</li>
       <li>左上角性能面板记录坍塌期的帧间隔 P95 / 最大值；「数据」可复制报告</li>
     </ul>
     <button id="btn-start">进入</button>
@@ -361,6 +361,6 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
   </div>
 
   </div>
-<script type="module" src="./game.js?v=5"></script>
+<script type="module" src="./game.js?v=6"></script>
 </body>
 </html>
