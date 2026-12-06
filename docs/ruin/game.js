@@ -4919,7 +4919,7 @@ var hooks = {
     ui.toast(ev.mode === 2 /* Overturn */ ? "\u697C\u4F53\u5931\u7A33 \xB7 \u503E\u8986" : ev.mode === 3 /* SlabPunch */ ? "\u697C\u677F\u88AB\u70B8\u7A7F" : "\u697C\u4F53\u5931\u7A33 \xB7 \u538B\u6E83", 2600);
   },
   onToast: (m) => ui.toast(m),
-  onCabinDetached: () => world?.requestEvac("\u7535\u68AF\u968F\u697C\u4F53\u8131\u79BB\uFF0C\u5DF2\u628A\u4F60\u64A4\u79BB\u5230\u5B89\u5168\u533A"),
+  onCabinDetached: () => ui.toast("\u7535\u68AF\u968F\u697C\u4F53\u8131\u79BB"),
   onCabinCrash: (sp, x, y, z) => {
     addShake(x, y, z, Math.min(1.2, sp * 0.05));
     ui.toast("\u7535\u68AF\u5760\u6BC1");
@@ -5120,12 +5120,6 @@ function frame(tNow) {
     const lk = input.takeLook();
     player.look(lk.x, lk.y);
     player.update(dt, input.move.x, input.move.y, input.sprint, world.walk);
-    const evac = world.evacuateCheck(player.x, player.z);
-    if (evac) {
-      const s = world.safeSpot(player.x, player.z);
-      player.teleport(s.x, s.y, s.z);
-      ui.toast(evac, 3e3);
-    }
     refreshLiftPanel();
     if ((input.useHeld || ui.useHeld) && tool === 0) useTool();
   }
