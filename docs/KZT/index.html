@@ -216,8 +216,9 @@ async function doLogin(){
     if(!r.ok || !j.access_token) throw new Error(j.error_description || '邮箱或密码不对');
     if(((j.user && j.user.email) || '').toLowerCase() !== ADMIN_EMAIL){ msg.textContent = '这个账号不是管理员，控制台只认管理员账号。'; return; }
     kztPending = j;
-    try{ await fetch(SB_URL + '/auth/v1/otp', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, create_user: false }) }); }catch(e){}
-    msg.textContent = '密码对了。6 位验证码已发到管理员邮箱，输进来完成登录。';
+    let otpOk = false;
+    try{ const or_ = await fetch(SB_URL + '/auth/v1/otp', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, create_user: false, options: { email_redirect_to: location.origin + location.pathname } }) }); otpOk = or_.ok; }catch(e){}
+    msg.textContent = otpOk ? '密码对了。6 位验证码已发到管理员邮箱，输进来完成登录。' : '密码对了，但验证码没发出去（可能发得太频繁）。等一分钟再点重新发送。';
     $('liOtp').hidden = false;
     setTimeout(() => $('liCode').focus(), 60);
   }catch(e){ msg.textContent = e.message || '登录失败，再试一次。'; }
@@ -254,8 +255,9 @@ async function kztResend(){
   const btn = $('liOtpResend'); if(btn.disabled) return;
   btn.disabled = true;
   try{
-    await fetch(SB_URL + '/auth/v1/otp', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: kztPending.user.email, create_user: false }) });
-    msg.textContent = '新的验证码已经发到管理员邮箱了。';
+    const r = await fetch(SB_URL + '/auth/v1/otp', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: kztPending.user.email, create_user: false, options: { email_redirect_to: location.origin + location.pathname } }) });
+    if(r.ok) msg.textContent = '新的验证码已经发到管理员邮箱了。用最新这封里的码，旧的作废。';
+    else { const j = await r.json().catch(() => ({})); msg.textContent = '没发出去：' + (j.msg || j.message || '稍等一下再试') + '。'; }
   }catch(e){ msg.textContent = '没发出去，稍等一下再试。'; }
   let left = 60;
   const iv = setInterval(() => { left--; if(left <= 0){ clearInterval(iv); btn.disabled = false; btn.textContent = '重新发送验证码'; } else btn.textContent = '重新发送验证码（' + left + '）'; }, 1000);

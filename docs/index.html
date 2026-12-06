@@ -2294,8 +2294,11 @@
         pendingEmail = ((r.j.user && r.j.user.email) || email).toLowerCase();
         pendingSess = r.j; verifyMode = 'admin';
         try{ sessionStorage.setItem('rosie_otp_keep', $('gateKeep').checked ? '1' : '0'); }catch(e){}
-        try{ await aReq('/otp', { method: 'POST', body: { email: pendingEmail, create_user: false } }); }catch(e){}
-        showVerify('管理员账号要再验证一下邮箱：6 位验证码已经发到 ' + pendingEmail + '，输进来就完成登录。也可以点邮件里的链接直接回来。');
+        let otpOk = false;
+        try{ const or_ = await aReq('/otp', { method: 'POST', body: { email: pendingEmail, create_user: false, options: { email_redirect_to: location.origin + location.pathname } } }); otpOk = or_.ok; }catch(e){}
+        showVerify(otpOk
+          ? '管理员账号要再验证一下邮箱：6 位验证码已经发到 ' + pendingEmail + '，输进来就完成登录。也可以点邮件里的链接直接回来。'
+          : '管理员账号要再验证一下邮箱，但验证码没发出去（可能发得太频繁）。等一分钟，点下面「重新发送验证码」。');
         $('gateSub').textContent = '管理员登录，多一道邮箱验证。';
         return;
       }
@@ -2416,10 +2419,10 @@
     link.disabled = true;
     try{
       const r = verifyMode === 'admin'
-        ? await aReq('/otp', { method: 'POST', body: { email: pendingEmail, create_user: false } })
+        ? await aReq('/otp', { method: 'POST', body: { email: pendingEmail, create_user: false, options: { email_redirect_to: location.origin + location.pathname } } })
         : await aReq('/resend', { method: 'POST', body: { type: 'signup', email: pendingEmail } });
-      if(r.ok){ msg.className = 'gate-msg ok'; msg.textContent = '新的验证码已经发到 ' + pendingEmail + ' 了。'; }
-      else { msg.textContent = '没发出去，稍等一下再试。'; }
+      if(r.ok){ msg.className = 'gate-msg ok'; msg.textContent = '新的验证码已经发到 ' + pendingEmail + ' 了。用最新这封里的码，旧的作废。'; }
+      else { msg.textContent = '没发出去：' + ((r.j && (r.j.msg || r.j.message)) || '稍等一下再试') + '。'; }
     }catch(e){ msg.textContent = '网络不太顺，再试一次。'; }
     let left = 60;
     const orig = '重新发送验证码';
