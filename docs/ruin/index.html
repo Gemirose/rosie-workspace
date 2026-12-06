@@ -198,15 +198,15 @@ body[data-input="touch"] .desktop-only { display: none !important; }
 #lift-panel {
   position: fixed; z-index: 4; left: 50%; transform: translateX(-50%);
   bottom: calc(var(--sab) + 14px + 82px + 64px);
-  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 16px;
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; max-width: 94%; flex-wrap: wrap; justify-content: center; border-radius: 16px;
   border: 1px solid var(--line); background: var(--panel); pointer-events: auto;
 }
 #lift-status { font-weight: 700; color: var(--cyan); white-space: nowrap; font-size: 13px; }
 #lift-call, #lift-task { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--gold); color: var(--gold); background: transparent; font-weight: 800; white-space: nowrap; }
 #lift-floors { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.lift-floor { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(10,34,43,.8); font-weight: 800; }
+.lift-floor { width: 32px; height: 32px; font-size: 13px; border-radius: 50%; border: 1px solid var(--line); background: rgba(10,34,43,.8); font-weight: 800; }
 .lift-floor.active { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 12px rgba(240,193,90,.4); }
-html.rot #lift-panel { bottom: calc(var(--sab) + 12px); max-width: 62%; }
+html.rot #lift-panel { bottom: calc(var(--sab) + 10px); max-width: 72%; }
 @media (orientation: landscape) and (max-height: 560px) { #lift-panel { bottom: calc(var(--sab) + 12px); max-width: 62%; } }
 
 /* ───────── 全屏覆盖层 ───────── */
@@ -361,6 +361,6 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
   </div>
 
   </div>
-<script type="module" src="./game.js?v=6"></script>
+<script type="module" src="./game.js?v=7"></script>
 </body>
 </html>

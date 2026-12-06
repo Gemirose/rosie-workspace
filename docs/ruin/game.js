@@ -4990,9 +4990,10 @@ function refreshLiftPanel(force = false) {
   if (!liftPanel) return;
   const b = liftBuilding();
   const offer = activeBuilding() ? null : world.activation.nearestOffer(player.x, player.z);
-  const show = !!b || !!offer;
+  const nearLift = !!b && (b.isRiding || Math.hypot(player.x - b.panelPos.x, player.z - b.panelPos.z) < 2.6 && Math.abs(player.y - b.elevator.y) < 2.2);
+  const show = nearLift || !!offer || !!activeBuilding();
   const el = b?.elevator;
-  const key = `${show}|${b?.lot.id ?? ""}|${b?.mode ?? ""}|${offer?.lot.id ?? ""}|${el?.displayFloor() ?? -1}|${el?.status ?? ""}|${el?.doorState ?? ""}|${b?.isRiding ?? false}|${b ? b.playerFloor(player.y) : -1}`;
+  const key = `${show}|${nearLift}|${b?.lot.id ?? ""}|${b?.mode ?? ""}|${offer?.lot.id ?? ""}|${el?.displayFloor() ?? -1}|${el?.status ?? ""}|${el?.doorState ?? ""}|${b?.isRiding ?? false}|${b ? b.playerFloor(player.y) : -1}`;
   if (!force && key === liftKey) return;
   liftKey = key;
   liftPanel.classList.toggle("hide", !show);
@@ -5000,9 +5001,9 @@ function refreshLiftPanel(force = false) {
   if (b && el) {
     const st = el.status !== "ok" ? el.status === "jammed" ? "\u5361\u68AF" : el.status === "falling" ? "\u5760\u843D\u4E2D" : el.status === "detached" ? "\u968F\u697C\u8131\u79BB" : "\u5DF2\u5760\u6BC1" : el.doorState === "open" ? "\u95E8\u5F00" : el.doorState === "closed" && el.v !== 0 ? "\u8FD0\u884C\u4E2D" : "\u5F85\u547D";
     liftStatus.textContent = `${b.lot.name} \xB7 \u7535\u68AF ${el.displayFloor() + 1} \u5C42 \xB7 ${st}`;
-    liftCall.style.display = b.isRiding ? "none" : "";
+    liftCall.style.display = nearLift && !b.isRiding ? "" : "none";
     liftFloorBtns.forEach((btn, f) => {
-      btn.style.display = f < b.layout.stories ? "" : "none";
+      btn.style.display = b.isRiding && f < b.layout.stories ? "" : "none";
       btn.classList.toggle("active", !!(el.car[f] || el.hall[f]));
     });
   } else if (offer) {
