@@ -119,7 +119,7 @@ var CONFIG = {
     chargeEnergy: 5200,
     delays: [0, 0.4, 0.8, 1.2, 2],
     holdToDetonate: 0.7,
-    requireSafeDistance: true,
+    requireSafeDistance: false,
     safeMargin: 7
   },
   /* ───────── 玩家 / 相机 ───────── */
