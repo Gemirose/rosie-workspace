@@ -1,5 +1,5 @@
 // src/main.ts
-import * as THREE13 from "three";
+import * as THREE14 from "three";
 import * as RAPIER3 from "@dimforge/rapier3d-compat";
 
 // src/config.ts
@@ -4377,6 +4377,12 @@ var Input = class {
         case "KeyG":
           hooks2.onToggleStats();
           break;
+        case "KeyE":
+          hooks2.onAction();
+          break;
+        case "KeyM":
+          hooks2.onMap();
+          break;
         case "KeyF":
           hooks2.onDetonate(true);
           break;
@@ -4472,6 +4478,32 @@ var Input = class {
   }
 };
 
+// src/interact.ts
+import * as THREE13 from "three";
+function findInteraction(c) {
+  const { world: world2, player: p } = c;
+  const b = world2.buildingAt(p.x, p.z, 4);
+  if (!b || b.isRiding) return null;
+  const f = b.nearHallPanel(p.x, p.y, p.z);
+  if (f < 0) return null;
+  const pp = b.panelPos;
+  const to = new THREE13.Vector3(pp.x - c.eye.x, b.layout.elevator.floorY[f] + 1.2 - c.eye.y, pp.z - c.eye.z).normalize();
+  if (to.dot(c.aim) <= 0.55) return null;
+  const el = b.elevator;
+  if (el.status !== "ok") {
+    return { id: "hall", label: "\u7535\u68AF\u6545\u969C", run: () => c.toast(el.status === "jammed" ? "\u7535\u68AF\u5361\u4F4F\u4E86\uFF08\u4E95\u58C1\u53D7\u635F\uFF09" : "\u7535\u68AF\u5DF2\u635F\u6BC1") };
+  }
+  const here = el.levelFloor() === f;
+  return {
+    id: "hall",
+    label: here ? el.doorState === "open" ? "\u7535\u68AF\u5DF2\u5F00\u95E8" : "\u5F00\u95E8" : "\u547C\u53EB\u7535\u68AF",
+    run: () => {
+      el.pressHall(f);
+      if (!here) c.toast(`\u7535\u68AF ${el.displayFloor() + 1}F \u2192 ${f + 1}F\uFF0C\u8BF7\u7A0D\u5019`);
+    }
+  };
+}
+
 // src/ui.ts
 var $ = (id) => {
   const e = document.getElementById(id);
@@ -4555,6 +4587,24 @@ var UI = class {
       e.preventDefault();
       cb.onStart();
     });
+    $("btn-act").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      cb.onAction();
+    });
+    $("btn-map").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      cb.onMap();
+    });
+    $("btn-map-close").addEventListener("pointerdown", () => $("overlay-map").classList.remove("show"));
+    $("elev-open").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      cb.onElevDoor(true);
+    });
+    $("elev-close").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      cb.onElevDoor(false);
+    });
+    this.mapCanvas.addEventListener("pointerdown", (e) => this.onMapTap(e));
   }
   cb;
   /** 触摸"使用"大按钮是否按住（和鼠标左键并列，main 里取或） */
@@ -4569,6 +4619,11 @@ var UI = class {
   holding = false;
   tools = [$("tool-0"), $("tool-1")];
   boom = $("tool-boom");
+  mapCanvas = $("map-canvas");
+  mapData = null;
+  mapBg = null;
+  elevBuilt = 0;
+  elevBtns = [];
   /* ───────────── 状态显示 ───────────── */
   setTool(t) {
     this.tools.forEach((el, i) => el.classList.toggle("active", i === t));
@@ -4622,6 +4677,153 @@ var UI = class {
   toggleStats() {
     this.statsEl.classList.toggle("collapsed");
   }
+  /* ───────────── 情境交互键 / 任务提示 ───────────── */
+  setAction(label) {
+    const b = $("btn-act");
+    if (label === null) {
+      b.classList.add("hide");
+      return;
+    }
+    b.classList.remove("hide");
+    if (b.dataset.l !== label) {
+      b.dataset.l = label;
+      $("act-label").textContent = label;
+    }
+  }
+  /* ───────────── 电梯选层面板（玩家在轿厢里时显示） ───────────── */
+  updateElevator(v) {
+    const p = $("elev-panel");
+    if (!v) {
+      p.classList.remove("show");
+      return;
+    }
+    if (this.elevBuilt !== v.floors) {
+      const grid = $("elev-grid");
+      grid.textContent = "";
+      this.elevBtns = [];
+      for (let f = v.floors - 1; f >= 0; f--) {
+        const b = document.createElement("button");
+        b.textContent = String(f + 1);
+        b.className = "ebtn";
+        b.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          this.cb.onElevFloor(f);
+        });
+        grid.appendChild(b);
+        this.elevBtns[f] = b;
+      }
+      this.elevBuilt = v.floors;
+    }
+    p.classList.add("show");
+    this.elevBtns.forEach((b, f) => {
+      b.classList.toggle("lit", v.car[f]);
+      b.classList.toggle("here", f === v.current);
+    });
+    $("elev-disp").textContent = v.status === "ok" ? `${v.current + 1}${v.dir > 0 ? " \u25B2" : v.dir < 0 ? " \u25BC" : ""}` : "\u6545\u969C";
+    $("elev-disp").classList.toggle("bad", v.status !== "ok");
+  }
+  /* ───────────── 地图 / 快速旅行 ───────────── */
+  showMap(d) {
+    this.mapData = d;
+    const c = this.mapCanvas, W2 = c.width, H = c.height;
+    if (!this.mapBg) {
+      const bg = document.createElement("canvas");
+      bg.width = W2;
+      bg.height = H;
+      const x = bg.getContext("2d"), img = x.createImageData(W2, H);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W2; i++) {
+        const wx = -700 + i / W2 * 1400, wz = -700 + j / H * 1200, h = d.height(wx, wz), k = (j * W2 + i) * 4;
+        let r = 14, g = 54, b = 82;
+        if (h > -14) {
+          r = 30;
+          g = 98;
+          b = 118;
+        }
+        if (h > -1.6) {
+          r = 202;
+          g = 186;
+          b = 140;
+        }
+        if (h > 1.8) {
+          r = 86 + h * 1.2;
+          g = 122 + h;
+          b = 84;
+        }
+        if (h === 0 && Math.abs(wx) < 300 && wz > -400 && wz < 170) {
+          r = 52;
+          g = 62;
+          b = 70;
+        }
+        img.data[k] = r;
+        img.data[k + 1] = g;
+        img.data[k + 2] = b;
+        img.data[k + 3] = 255;
+      }
+      x.putImageData(img, 0, 0);
+      this.mapBg = bg;
+    }
+    this.drawMap();
+    const list = $("map-list");
+    list.textContent = "";
+    for (const t of d.dest) {
+      const b = document.createElement("button");
+      b.className = "chipbtn";
+      b.textContent = t.name;
+      b.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        this.cb.onTravel(t.id);
+      });
+      list.appendChild(b);
+    }
+    $("overlay-map").classList.add("show");
+  }
+  drawMap() {
+    const d = this.mapData, c = this.mapCanvas, x = c.getContext("2d"), W2 = c.width, H = c.height;
+    const sx = (wx) => (wx + 700) / 1400 * W2, sz = (wz) => (wz + 700) / 1200 * H;
+    x.drawImage(this.mapBg, 0, 0);
+    for (const l of d.lots) {
+      x.fillStyle = l.zone === "cbd" ? "#b9dce6" : l.zone === "residential" ? "#d8cfc0" : l.zone === "mall" ? "#e6c88a" : l.zone === "port" ? "#9aa6ab" : "#cdb59b";
+      x.fillRect(sx(l.x - l.w / 2), sz(l.z - l.d / 2), Math.max(1.5, l.w / 1400 * W2), Math.max(1.5, l.d / 1200 * H));
+    }
+    x.fillStyle = "#f0c15a";
+    for (const t of d.dest) {
+      x.beginPath();
+      x.arc(sx(t.x), sz(t.z), 4, 0, 6.283);
+      x.fill();
+    }
+    x.save();
+    x.translate(sx(d.player.x), sz(d.player.z));
+    x.rotate(-d.player.yaw);
+    x.fillStyle = "#7fd6e0";
+    x.strokeStyle = "#06141a";
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(0, -8);
+    x.lineTo(6, 7);
+    x.lineTo(0, 3);
+    x.lineTo(-6, 7);
+    x.closePath();
+    x.stroke();
+    x.fill();
+    x.restore();
+  }
+  onMapTap(e) {
+    if (!this.mapData) return;
+    const r = this.mapCanvas.getBoundingClientRect(), W2 = this.mapCanvas.width, H = this.mapCanvas.height;
+    const px = (e.clientX - r.left) / r.width * W2, pz = (e.clientY - r.top) / r.height * H;
+    let best = null, bd = 28 * (W2 / r.width);
+    for (const t of this.mapData.dest) {
+      const dx = (t.x + 700) / 1400 * W2 - px, dz = (t.z + 700) / 1200 * H - pz, d = Math.hypot(dx, dz);
+      if (d < bd) {
+        bd = d;
+        best = t.id;
+      }
+    }
+    if (best) this.cb.onTravel(best);
+  }
+  hideMap() {
+    $("overlay-map").classList.remove("show");
+  }
   /* ───────────── 长按引爆 ───────────── */
   startDetonateHold() {
     if (this.holding) return;
@@ -4668,6 +4870,7 @@ var UI = class {
       L.push(`\u25A0 \u4E0A\u6B21\u574D\u584C ${k.seconds.toFixed(1)}s  \u95F4\u9694 avg ${f1(k.avg)}  P95 ${f1(k.p95)}  max ${f1(k.max)} ms`);
       L.push(`   \u7269\u7406\u6B65 P95 ${f1(k.physP95)}  max ${f1(k.physMax)} ms  \u5CF0\u503C\u521A\u4F53 ${k.peakBodies}  \u6863\u4F4D ${k.tier}${k.tierChanged ? " \u26A0\u671F\u95F4\u6362\u6863" : ""}`);
     } else if (!v.live) L.push("\u25A1 \u8FD8\u6CA1\u6709\u574D\u584C\u6570\u636E\uFF1A\u5E03\u96F7 \u2192 \u957F\u6309\u5F15\u7206");
+    L.push(v.extra);
     this.statsText.textContent = L.join("\n");
   }
 };
@@ -4776,6 +4979,7 @@ var Perf = class {
 // src/main.ts
 var DT = CONFIG.sim.dt;
 var $2 = (id) => document.getElementById(id);
+var nextTick = () => new Promise((r) => setTimeout(r, 0));
 function pickInitialTier() {
   const q = CONFIG.quality;
   if (q.initial !== "auto") return q.initial;
@@ -4802,6 +5006,7 @@ var tierName = pickInitialTier();
 var tierAuto = CONFIG.quality.initial === "auto";
 var tier = CONFIG.tiers[tierName];
 var dpr = 1;
+var resScale = 1;
 var tool = 0;
 var delayIdx = 1;
 var xray = false;
@@ -4816,20 +5021,26 @@ var lastT = 0;
 var skipFrame = true;
 var hoverTick = 0;
 var chargeUiT = 0;
+var uiT = 0;
+var interactT = 0;
+var drFrames = 0;
+var drT0 = 0;
+var drMs = 0;
+var interaction = null;
+var ridingBuilding = null;
 var collapseT = 0;
 var quiet = 0;
 var qFrames = 0;
 var qT0 = 0;
 var qStrikes = 0;
 var graceUntil = 0;
-var aimO = new THREE13.Vector3();
-var aimD = new THREE13.Vector3();
+var aimO = new THREE14.Vector3();
+var aimD = new THREE14.Vector3();
 function aimRay() {
   aimO.set(player.x, player.eyeY(), player.z);
   const cp = Math.cos(player.pitch);
   aimD.set(-Math.sin(player.yaw) * cp, Math.sin(player.pitch), -Math.cos(player.yaw) * cp);
 }
-var activeBuilding = () => world.activation.active();
 var targetBuilding = () => world.activation.nearest(player.x, player.z);
 function useTool() {
   if (!started) return;
@@ -4870,7 +5081,7 @@ function setTool(t) {
 }
 function setXray(on) {
   xray = on;
-  targetBuilding()?.setXray(on);
+  for (const b of world.activation.all()) b.setXray(on);
   ui.setXray(on);
 }
 function cycleDelay() {
@@ -4921,106 +5132,49 @@ var hooks = {
   onToast: (m) => ui.toast(m),
   onCabinDetached: () => ui.toast("\u7535\u68AF\u968F\u697C\u4F53\u8131\u79BB"),
   onCabinCrash: (sp, x, y, z) => {
-    addShake(x, y, z, Math.min(1.2, sp * 0.05));
-    ui.toast("\u7535\u68AF\u5760\u6BC1");
+    addShake(x, y, z, Math.min(1.2, Math.max(0.55, sp * 0.05)));
+    fx.dust.emit(x, y + 0.6, z, Math.round(40 * (tier.dust / 1400)), { speed: 4, size: 2.4, life: 5 });
+    ui.toast(`\u7535\u68AF\u5760\u6BC1\uFF08\u649E\u51FB ${sp.toFixed(0)} m/s\uFF09`, 2600);
   }
 };
-var liftPanel;
-var liftStatus;
-var liftCall;
-var liftTask;
-var liftFloorBtns = [];
-var liftKey = "";
-function liftBuilding() {
-  return world.buildingAt(player.x, player.z, 6);
+function computeInteraction() {
+  aimRay();
+  return findInteraction({ world, player, aim: aimD, eye: aimO, toast: (m) => ui.toast(m) });
 }
-function initLiftPanel() {
-  liftPanel = document.getElementById("lift-panel");
-  liftStatus = document.getElementById("lift-status");
-  liftCall = document.getElementById("lift-call");
-  liftTask = document.createElement("button");
-  liftTask.id = "lift-task";
-  liftTask.textContent = "\u63A5\u62C6\u9664\u4EFB\u52A1";
-  liftPanel.appendChild(liftTask);
-  liftCall.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    const b = liftBuilding();
-    if (!b) return;
-    b.elevator.pressHall(b.playerFloor(player.y));
-    ui.toast(`\u5DF2\u547C\u68AF \xB7 ${b.playerFloor(player.y) + 1} \u5C42`);
-  });
-  liftTask.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    const act = activeBuilding();
-    if (act) {
-      if (world.activation.finishActive()) {
-        ui.toast("\u4EFB\u52A1\u5B8C\u6210 \xB7 \u5E9F\u589F\u7559\u5728\u539F\u5730");
-        refreshChargeUi();
-      }
-      return;
-    }
-    const offer = world.activation.nearestOffer(player.x, player.z);
-    if (!offer) return;
-    const r = world.activation.activate(offer.lot.id);
-    if (r === "ok") {
-      ui.toast(`\u5DF2\u63A5\u4EFB\u52A1 \xB7 ${offer.lot.name}\uFF08\u53EF\u9524\u53EF\u5E03\u96F7\uFF09`, 3e3);
-      refreshChargeUi();
-    } else if (r === "busy") ui.toast("\u5DF2\u6709\u8FDB\u884C\u4E2D\u7684\u62C6\u9664\u4EFB\u52A1");
-  });
-  const floorsEl = document.getElementById("lift-floors");
-  floorsEl.innerHTML = "";
-  liftFloorBtns = [];
-  for (let f = 0; f < 14; f++) {
-    const btn = document.createElement("button");
-    btn.className = "lift-floor";
-    btn.textContent = String(f + 1);
-    btn.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      const b = liftBuilding();
-      if (!b) return;
-      if (b.isRiding) {
-        b.elevator.pressCar(f);
-        ui.toast(`\u7535\u68AF\u53BB ${f + 1} \u5C42`);
-      } else {
-        b.elevator.pressHall(b.playerFloor(player.y));
-        ui.toast("\u5148\u547C\u68AF\uFF0C\u8FDB\u8F7F\u53A2\u518D\u9009\u5C42");
-      }
-    });
-    floorsEl.appendChild(btn);
-    liftFloorBtns.push(btn);
-  }
-  liftPanel.classList.add("hide");
+function doAction() {
+  interaction = computeInteraction();
+  interaction?.run();
 }
-function refreshLiftPanel(force = false) {
-  if (!liftPanel) return;
-  const b = liftBuilding();
-  const offer = null;
-  const nearLift = !!b && (b.isRiding || Math.hypot(player.x - b.panelPos.x, player.z - b.panelPos.z) < 2.6 && Math.abs(player.y - b.elevator.y) < 2.2);
-  const show = nearLift;
-  const el = b?.elevator;
-  const key = `${show}|${nearLift}|${b?.lot.id ?? ""}|${b?.mode ?? ""}|${offer?.lot.id ?? ""}|${el?.displayFloor() ?? -1}|${el?.status ?? ""}|${el?.doorState ?? ""}|${b?.isRiding ?? false}|${b ? b.playerFloor(player.y) : -1}`;
-  if (!force && key === liftKey) return;
-  liftKey = key;
-  liftPanel.classList.toggle("hide", !show);
-  if (!show) return;
-  if (b && el) {
-    const st = el.status !== "ok" ? el.status === "jammed" ? "\u5361\u68AF" : el.status === "falling" ? "\u5760\u843D\u4E2D" : el.status === "detached" ? "\u968F\u697C\u8131\u79BB" : "\u5DF2\u5760\u6BC1" : el.doorState === "open" ? "\u95E8\u5F00" : el.doorState === "closed" && el.v !== 0 ? "\u8FD0\u884C\u4E2D" : "\u5F85\u547D";
-    liftStatus.textContent = `${b.lot.name} \xB7 \u7535\u68AF ${el.displayFloor() + 1} \u5C42 \xB7 ${st}`;
-    liftCall.style.display = nearLift && !b.isRiding ? "" : "none";
-    liftFloorBtns.forEach((btn, f) => {
-      btn.style.display = b.isRiding && f < b.layout.stories ? "" : "none";
-      btn.classList.toggle("active", !!(el.car[f] || el.hall[f]));
-    });
-  } else if (offer) {
-    liftStatus.textContent = offer.lot.name;
-    liftCall.style.display = "none";
-    liftFloorBtns.forEach((btn) => {
-      btn.style.display = "none";
-    });
+function openMap() {
+  ui.showMap({
+    dest: world.destinations.map((d) => ({ ...d, name: d.name.replace(/^任务 · /, "") })),
+    lots: world.plan.lots.map((l) => ({ x: l.x, z: l.z, w: l.w, d: l.d, zone: l.zone })),
+    player: { x: player.x, z: player.z, yaw: player.yaw },
+    height: (x, z) => world.sampleHeight(x, z)
+  });
+}
+function travel(id) {
+  const d = world.destinations.find((x) => x.id === id);
+  if (!d) return;
+  player.teleport(d.x, Math.max(0, world.sampleHeight(d.x, d.z)), d.z);
+  player.yaw = 0;
+  player.pitch = 0;
+  world.prewarm(d.x, d.z);
+  ui.hideMap();
+  ui.toast(`\u5DF2\u5230\u8FBE\uFF1A${d.name.replace(/^任务 · /, "")}`);
+}
+function updateElevatorHud() {
+  ridingBuilding = null;
+  for (const b of world.activation.all()) if (b.isRiding) {
+    ridingBuilding = b;
+    break;
   }
-  const act = activeBuilding();
-  liftTask.style.display = "none";
-  liftTask.textContent = act ? "\u5B8C\u6210\u4EFB\u52A1" : "\u63A5\u62C6\u9664\u4EFB\u52A1";
+  if (!ridingBuilding) {
+    ui.updateElevator(null);
+    return;
+  }
+  const e = ridingBuilding.elevator;
+  ui.updateElevator({ floors: e.floors, car: e.car, current: e.displayFloor(), dir: e.dir, status: e.status, door: e.door });
 }
 function newGame() {
   const sp = CONFIG.world.spawn;
@@ -5034,8 +5188,11 @@ function newGame() {
   simAcc = 0;
   kit.setMood(0);
   perf.collapseActive = false;
+  interaction = null;
+  ridingBuilding = null;
+  ui.setAction(null);
+  ui.updateElevator(null);
   refreshChargeUi();
-  refreshLiftPanel(true);
 }
 function restart() {
   for (const l of world.plan.lots) if (l.archetype) world.activation.reset(l.id);
@@ -5045,7 +5202,7 @@ function restart() {
 function resize() {
   const c = renderer.domElement;
   const w = Math.max(1, c.clientWidth), h = Math.max(1, c.clientHeight);
-  dpr = Math.min(devicePixelRatio || 1, tier.dprMax);
+  dpr = Math.min(devicePixelRatio || 1, tier.dprMax) * resScale;
   renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
   kit.resize(w, h);
@@ -5060,12 +5217,16 @@ function applyTier(name) {
   fx.dust.setCapacity(tier.dust);
   fx.bits.setCapacity(tier.bits);
   if (world) world.setTier(tier);
+  resScale = 1;
   resize();
   ui.setQuality(tier.label, tierAuto);
   graceUntil = performance.now() + CONFIG.quality.graceSec * 1e3;
   qFrames = 0;
   qT0 = performance.now();
   qStrikes = 0;
+  drFrames = 0;
+  drT0 = performance.now();
+  drMs = 0;
 }
 function cycleQuality() {
   const order = ["auto", "high", "mid", "low"];
@@ -5081,21 +5242,41 @@ function cycleQuality() {
     ui.toast(`\u753B\u8D28\uFF1A${CONFIG.tiers[next].label}`);
   }
 }
-function autoQuality(now) {
+function autoQuality(now, frameMs) {
   const Q = CONFIG.quality;
-  if (!tierAuto || !Q.autoDown) return;
   if (perf.collapseActive || now < graceUntil || !started) {
     qFrames = 0;
     qT0 = now;
+    drFrames = 0;
+    drT0 = now;
+    drMs = 0;
     return;
   }
+  if (tierAuto && Q.dynRes.enabled) {
+    drFrames++;
+    drMs += frameMs;
+    if ((now - drT0) / 1e3 >= Q.dynRes.evalSec) {
+      const avg = drMs / Math.max(1, drFrames);
+      drFrames = 0;
+      drMs = 0;
+      drT0 = now;
+      if (avg > Q.dynRes.downMs && resScale > Q.dynRes.min) {
+        resScale = Math.max(Q.dynRes.min, resScale - Q.dynRes.step);
+        resize();
+      } else if (avg < Q.dynRes.upMs && resScale < 1) {
+        resScale = Math.min(1, resScale + Q.dynRes.step);
+        resize();
+      }
+    }
+  }
+  if (!tierAuto || !Q.autoDown) return;
   qFrames++;
   const el = (now - qT0) / 1e3;
   if (el < Q.windowSec) return;
   const fps = qFrames / el;
   qFrames = 0;
   qT0 = now;
-  qStrikes = fps < Q.downFps ? qStrikes + 1 : 0;
+  qStrikes = fps < Q.downFps && resScale <= Q.dynRes.min + 1e-6 ? qStrikes + 1 : 0;
   if (qStrikes >= Q.strikes && tierName !== "low") {
     const next = tierName === "high" ? "mid" : "low";
     applyTier(next);
@@ -5120,7 +5301,6 @@ function frame(tNow) {
     const lk = input.takeLook();
     player.look(lk.x, lk.y);
     player.update(dt, input.move.x, input.move.y, input.sprint, world.walk);
-    refreshLiftPanel();
     if ((input.useHeld || ui.useHeld) && tool === 0) useTool();
   }
   shake = Math.max(0, shake - dt * CONFIG.look.shakeDecay * (0.35 + shake));
@@ -5142,9 +5322,9 @@ function frame(tNow) {
     solverMs += t.solver;
     physMs += t.physics;
     if (perf.collapseActive) {
-      perf.physSample(t.physics, activeBuilding()?.stats().bodies ?? 0);
+      perf.physSample(t.physics, targetBuilding()?.stats().bodies ?? 0);
       collapseT += DT;
-      quiet = activeBuilding()?.isActive() ? 0 : quiet + DT;
+      quiet = targetBuilding()?.isActive() ? 0 : quiet + DT;
       if (quiet >= CONFIG.sim.settleSeconds && collapseT > 1.5 || collapseT > CONFIG.sim.collapseTimeout) {
         const rep = perf.endCollapse(tier.label);
         if (rep) ui.toast(`\u574D\u584C\u7ED3\u675F \xB7 P95 ${rep.p95.toFixed(1)}ms \xB7 \u6700\u5927 ${rep.max.toFixed(1)}ms`, 3600);
@@ -5184,13 +5364,24 @@ function frame(tNow) {
   renderer.render(vm.scene, cam);
   perf.setStage("render", performance.now() - r0);
   perf.cpuSample(performance.now() - cpu0);
+  interactT -= dt;
+  if (started && interactT <= 0) {
+    interactT = 0.12;
+    interaction = computeInteraction();
+    ui.setAction(interaction ? interaction.label : null);
+  }
+  uiT -= dt;
+  if (uiT <= 0) {
+    uiT = 0.1;
+    updateElevatorHud();
+  }
   chargeUiT -= dt;
   if (chargeUiT <= 0) {
     refreshChargeUi();
     chargeUiT = 0.25;
   }
-  autoQuality(tNow);
-  const st = activeBuilding()?.stats() ?? { bodies: 0, awake: 0, charges: 0 }, live = perf.collapseLive();
+  autoQuality(tNow, raw);
+  const st = targetBuilding()?.stats() ?? { bodies: 0, awake: 0, charges: 0 }, live = perf.collapseLive();
   ui.updateStats({
     tierLabel: tier.label,
     auto: tierAuto,
@@ -5206,7 +5397,8 @@ function frame(tNow) {
     live,
     last: perf.lastCollapse,
     phase: `${collapseT.toFixed(1)}s`,
-    lag: lagging
+    lag: lagging,
+    extra: `\u4E16\u754C \u5730\u5F62\u5757 ${world.terrain.chunkCount} \xB7 \u5B9E\u666F\u697C ${world.activation.all().length} \u680B\u9ED8\u8BA4\u53EF\u62C6 \xB7 \u5206\u8FA8\u7387\xD7${resScale.toFixed(2)}`
   });
 }
 async function boot() {
@@ -5227,14 +5419,25 @@ async function boot() {
       input.requestLock();
       skipFrame = true;
     },
+    onAction: () => doAction(),
+    onMap: () => openMap(),
+    onTravel: (id) => travel(id),
+    onElevFloor: (f) => ridingBuilding?.elevator.pressCar(f),
+    onElevDoor: (open) => {
+      if (open) ridingBuilding?.elevator.pressOpen();
+      else ridingBuilding?.elevator.pressClose();
+    },
     onData: () => {
       const gl = renderer.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info");
       ui.showData(perf.report({
         "\u6863\u4F4D": `${tier.label}${tierAuto ? "(\u81EA\u52A8)" : ""}`,
         "DPR\u4E0A\u9650": tier.dprMax,
+        "\u5206\u8FA8\u7387\u7F29\u653E": resScale.toFixed(2),
         "\u5B9E\u9645DPR": dpr.toFixed(2),
         "\u6D3B\u8DC3\u521A\u4F53\u4E0A\u9650": tier.activeBodies,
         "\u6700\u5927\u8865\u6B65\u6570": tier.maxSubSteps,
+        "\u5730\u5F62\u53EF\u89C1\u8DDD\u79BB": tier.viewDist,
+        "IBL": tier.envMap ? "on" : "off",
         "\u6E32\u67D3\u5668": ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "n/a",
         "\u6C42\u89E3\u5668 designSF": CONFIG.solver.designSF
       }));
@@ -5244,27 +5447,43 @@ async function boot() {
 ${e.filename ?? ""}:${e.lineno ?? ""}`));
   window.addEventListener("unhandledrejection", (e) => ui.fatal(`\u672A\u5904\u7406\u7684\u5F02\u6B65\u9519\u8BEF\uFF1A${String(e.reason && e.reason.stack || e.reason)}`));
   ui.setLoading("\u52A0\u8F7D\u7269\u7406\u5F15\u64CE\u2026");
+  await nextTick();
   await RAPIER3.init();
-  ui.setLoading("\u6784\u5EFA\u573A\u666F\u2026");
+  ui.setLoading("\u521D\u59CB\u5316\u6E32\u67D3\u2026");
+  await nextTick();
   const canvas = $2("gl");
-  renderer = new THREE13.WebGLRenderer({ canvas, antialias: tier.antialias, powerPreference: "high-performance", alpha: false, stencil: false });
+  renderer = new THREE14.WebGLRenderer({ canvas, antialias: tier.antialias, powerPreference: "high-performance", alpha: false, stencil: false });
   renderer.info.autoReset = false;
   renderer.autoClear = false;
+  renderer.debug.checkShaderErrors = true;
+  renderer.debug.onShaderError = (gl, program) => {
+    try {
+      localStorage.setItem("ruin.noPatch", "1");
+    } catch {
+    }
+    ui.fatal(`\u7740\u8272\u5668\u7F16\u8BD1\u5931\u8D25\uFF0C\u5DF2\u5173\u95ED\u6750\u8D28\u8865\u4E01\uFF0C\u8BF7\u5237\u65B0\u91CD\u8BD5\u3002
+${String(gl.getProgramInfoLog(program)).slice(0, 600)}`);
+  };
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     ui.fatal("\u56FE\u5F62\u4E0A\u4E0B\u6587\u4E22\u5931\uFF08\u591A\u534A\u662F\u5185\u5B58\u4E0D\u8DB3\uFF09\u3002\u8BF7\u5237\u65B0\u9875\u9762\uFF1B\u5728\u624B\u673A\u4E0A\u53EF\u5148\u628A\u753B\u8D28\u964D\u5230\u300C\u4F4E\u300D\u3002");
   });
   const foot = buildLayout().footprint;
   kit = createSceneKit(renderer, tier, foot);
-  kit.captureEnv(renderer);
+  try {
+    kit.captureEnv(renderer);
+  } catch (e) {
+    console.warn("IBL \u6355\u83B7\u5931\u8D25\uFF0C\u9000\u56DE\u534A\u7403\u5149", e);
+  }
   mats = new MaterialKit(tier);
   vm = new ViewModel();
   const maxT = CONFIG.tiers.high;
   fx = { dust: new DustSystem(maxT.dust, tier.dust), bits: new Bits(maxT.bits, tier.bits), flash: new Flashes() };
   kit.scene.add(fx.dust.mesh, fx.bits.mesh, fx.flash.group);
+  ui.setLoading("\u751F\u6210\u6D77\u5C9B\u4E0E\u57CE\u5E02\u2026");
+  await nextTick();
   physics = new PhysicsWorld();
   world = new IslandWorld({ scene: kit.scene, fx, tier, hooks, physics, mats });
-  initLiftPanel();
   input = new Input(canvas, $2("touch-layer"), { base: $2("joy-base"), knob: $2("joy-knob") }, {
     onModeChange: (m) => ui.setMode(m),
     onUse: () => useTool(),
@@ -5274,6 +5493,8 @@ ${e.filename ?? ""}:${e.lineno ?? ""}`));
     onCycleDelay: () => cycleDelay(),
     onDetonate: (down) => down ? ui.startDetonateHold() : ui.stopDetonateHold(),
     onToggleStats: () => ui.toggleStats(),
+    onAction: () => doAction(),
+    onMap: () => openMap(),
     onLockChange: (locked) => {
       ui.setLocked(locked);
       if (started && !locked && input.mode === "desktop") ui.toast("\u70B9\u51FB\u753B\u9762\u91CD\u65B0\u9501\u5B9A\u9F20\u6807");
@@ -5287,7 +5508,7 @@ ${e.filename ?? ""}:${e.lineno ?? ""}`));
   document.addEventListener("visibilitychange", () => {
     skipFrame = true;
   });
-  window.__ruin = { player, world: () => world, building: () => activeBuilding() };
+  window.__ruin = { player, world: () => world, building: () => targetBuilding() };
   ui.setLoading(null);
   ui.showStart(true);
   requestAnimationFrame(frame);

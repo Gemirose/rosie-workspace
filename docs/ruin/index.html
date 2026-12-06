@@ -273,6 +273,45 @@ html.rot #overlay-start p { font-size: 13px; margin: 2px 0; }
 html.rot #overlay-start .how { margin-top: 8px; padding: 8px 12px; font-size: 13px; }
 html.rot #overlay-start .how li { margin: 1px 0; }
 html.rot #btn-start { margin-top: 12px; min-height: 50px; }
+
+/* ───────── v11：电梯情境交互 / 轿厢选层 / 地图快速旅行 ───────── */
+#btn-act {
+  position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 112px);
+  display: flex; align-items: center; gap: 8px; max-width: 52%; min-height: 50px; padding: 8px 16px; border-radius: 25px;
+  background: rgba(7,24,31,.88); border: 2px solid var(--gold); color: #ffe6a6; font-weight: 800; font-size: 15px;
+  box-shadow: 0 0 20px rgba(240,193,90,.28); white-space: nowrap;
+}
+#btn-act .k { font: 700 11px ui-monospace, Menlo, monospace; color: var(--dim); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+#elev-panel {
+  position: fixed; z-index: 5; display: none; right: calc(var(--sar) + 16px); top: 50%; transform: translateY(-50%);
+  width: 154px; padding: 8px; border-radius: 16px; background: rgba(7,24,31,.9); border: 1px solid var(--line);
+  max-height: 88%; overflow-y: auto; touch-action: pan-y;
+}
+#elev-panel.show { display: block; }
+#elev-disp { text-align: center; font: 700 22px ui-monospace, Menlo, monospace; color: #ffb347; background: #04100f; border-radius: 8px; padding: 4px 0; margin-bottom: 8px; }
+#elev-disp.bad { color: var(--danger); }
+#elev-grid { display: grid; grid-template-columns: repeat(3, 42px); gap: 6px; justify-content: center; }
+.ebtn { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line); background: #0a222b; color: var(--text); font-weight: 800; font-size: 15px; }
+.ebtn.lit { border-color: #ffb347; color: #ffb347; box-shadow: 0 0 10px rgba(255,179,71,.5); }
+.ebtn.here { background: #123c4a; }
+.erow { display: flex; gap: 6px; margin-top: 8px; }
+.erow button { flex: 1; min-height: 38px; padding: 0 4px; border-radius: 12px; border: 1px solid var(--line); background: #0a222b; font-weight: 700; font-size: 13px; }
+#overlay-map { display: none; z-index: 22; background: rgba(4,12,16,.94); }
+#overlay-map.show { display: flex; }
+#map-canvas { width: min(92%, 560px); height: auto; border-radius: 12px; border: 1px solid var(--line); touch-action: none; }
+#map-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: min(92%, 560px); max-height: 24%; overflow-y: auto; margin-top: 12px; touch-action: pan-y; }
+html.rot #btn-act { left: auto; right: calc(var(--sar) + 112px); transform: none; bottom: calc(var(--sab) + 16px); max-width: 38%; min-height: 52px; }
+html.rot #elev-panel { right: calc(var(--sar) + 104px); max-height: 94%; }
+html.rot #overlay-map { flex-direction: row; gap: 14px; }
+html.rot #map-canvas { width: min(54%, 500px); }
+html.rot #map-list { flex-direction: column; flex-wrap: nowrap; max-height: 86%; max-width: 34%; margin-top: 0; }
+@media (orientation: landscape) and (max-height: 560px) {
+  #btn-act { left: auto; right: calc(var(--sar) + 112px); transform: none; bottom: calc(var(--sab) + 16px); max-width: 38%; }
+  #elev-panel { right: calc(var(--sar) + 104px); max-height: 94%; }
+  #overlay-map { flex-direction: row; gap: 14px; }
+  #map-canvas { width: min(54%, 500px); }
+  #map-list { flex-direction: column; flex-wrap: nowrap; max-height: 86%; max-width: 34%; margin-top: 0; }
+}
 </style>
 </head>
 
@@ -288,6 +327,7 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
     <div id="crosshair"></div>
 
     <div id="topbar">
+      <button class="chipbtn" id="btn-map" aria-label="地图与快速旅行">地图</button>
       <button class="chipbtn" id="btn-xray" aria-label="结构透视">透视</button>
       <button class="chipbtn" id="btn-quality" aria-label="画质">画质</button>
       <button class="chipbtn" id="btn-data" aria-label="导出数据">数据</button>
@@ -322,13 +362,10 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
 
     <button class="touch-only" id="btn-use" aria-label="使用工具">使用</button>
 
-    <div id="lift-panel" class="hide">
-      <span id="lift-status">电梯 1 层</span>
-      <button id="lift-call" aria-label="呼梯">呼梯</button>
-      <div id="lift-floors"></div>
-    </div>
+    <button class="hide" id="btn-act" aria-label="交互"><span class="k desktop-only">E</span><span id="act-label"></span></button>
+    <div id="elev-panel"><div id="elev-disp">1</div><div id="elev-grid"></div><div class="erow"><button id="elev-open">◀▶ 开</button><button id="elev-close">▶◀ 关</button></div></div>
 
-    <div id="help" class="desktop-only"><b>WASD</b> 移动 · <b>左键</b> 使用 · <b>1/2</b> 工具 · <b>长按F</b> 引爆 · <b>X</b> 透视 · <b>T</b> 延时 · <b>G</b> 面板</div>
+    <div id="help" class="desktop-only"><b>WASD</b> 移动 · <b>左键</b> 使用 · <b>1/2</b> 工具 · <b>长按F</b> 引爆 · <b>X</b> 透视 · <b>T</b> 延时 · <b>G</b> 面板 · <b>E</b> 交互 · <b>M</b> 地图</div>
   </div>
 
   <div id="overlay-start" class="overlay hide">
@@ -339,12 +376,17 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
       <li class="touch-only">左半屏拖动 = 移动（推到底自动奔跑）；右半屏拖动 = 转向</li>
       <li class="desktop-only">点击进入后鼠标锁定：WASD 移动，鼠标转向</li>
       <li>用「锤」砸柱，或用「布雷」贴装药（可设延时，做差速起爆）</li>
-      <li>先退到地面上的<b style="color:var(--gold)">金色安全线外</b>，再<b>长按「引爆」</b></li>
+      <li>布雷后可直接<b>长按「引爆」</b>，不用退到安全线外</li>
       <li>两栋实景楼（老城 8 层 + 北边玻璃塔）都能进、能乘电梯；直接可锤可布雷拆楼；东边空中连廊有上下扶梯</li>
-      <li>左上角性能面板记录坍塌期的帧间隔 P95 / 最大值；「数据」可复制报告</li>
+      <li>「地图」可快速旅行；左上角性能面板记录坍塌期的帧间隔 P95 / 最大值；「数据」可复制报告</li>
     </ul>
     <button id="btn-start">进入</button>
     <p style="margin-top:14px;font-size:12px">iPhone：Safari 分享 → 添加到主屏幕，可全屏运行</p>
+  </div>
+
+  <div id="overlay-map" class="overlay scroll-ok">
+    <canvas id="map-canvas" width="320" height="274"></canvas>
+    <div><div id="map-list"></div><div class="row"><button class="chipbtn" id="btn-map-close">关闭</button></div></div>
   </div>
 
   <div id="overlay-data" class="overlay scroll-ok">
@@ -361,6 +403,6 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
   </div>
 
   </div>
-<script type="module" src="./game.js?v=10"></script>
+<script type="module" src="./game.js?v=11"></script>
 </body>
 </html>
