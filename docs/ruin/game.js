@@ -1,5 +1,5 @@
 // src/main.ts
-import * as THREE7 from "three";
+import * as THREE11 from "three";
 import * as RAPIER3 from "@dimforge/rapier3d-compat";
 
 // src/config.ts
@@ -919,18 +919,90 @@ function labelTexture(text) {
   x.fillText(text, 64, 34);
   return tex(c, false);
 }
+function normalFromHeight(h, size, strength) {
+  const [c, x] = mk(size, size), img = x.createImageData(size, size);
+  const at = (i, j) => h[(j + size) % size * size + (i + size) % size];
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const dx = at(i + 1, j - 1) + 2 * at(i + 1, j) + at(i + 1, j + 1) - (at(i - 1, j - 1) + 2 * at(i - 1, j) + at(i - 1, j + 1));
+    const dz = at(i - 1, j + 1) + 2 * at(i, j + 1) + at(i + 1, j + 1) - (at(i - 1, j - 1) + 2 * at(i, j - 1) + at(i + 1, j - 1));
+    let nx = -dx * strength, ny = -dz * strength, nz = 1;
+    const l = Math.hypot(nx, ny, nz);
+    nx /= l;
+    ny /= l;
+    nz /= l;
+    const k = (j * size + i) * 4;
+    img.data[k] = (nx * 0.5 + 0.5) * 255;
+    img.data[k + 1] = (ny * 0.5 + 0.5) * 255;
+    img.data[k + 2] = (nz * 0.5 + 0.5) * 255;
+    img.data[k + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  return tex(c, true, false);
+}
+function concreteNormal(size = 256) {
+  const r = rng(12), n1 = tileNoise(size, 8, r), n2 = tileNoise(size, 32, r), h = new Float32Array(size * size);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    let v = n1(i, j) * 0.6 + n2(i, j) * 0.4 + (r() - 0.5) * 0.15;
+    if (i < 2 || j < 2) v -= 0.5;
+    h[j * size + i] = v;
+  }
+  return normalFromHeight(h, size, 2.2);
+}
+function brickNormal(size = 256) {
+  const r = rng(24), n = tileNoise(size, 24, r), h = new Float32Array(size * size);
+  const rows = 10, cols = 4, bh = size / rows, bw = size / cols, m = Math.max(1, size / 128);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const row = Math.floor(j / bh), ox = row % 2 * bw / 2;
+    const fx2 = ((i - ox) % bw + bw) % bw, fy = j % bh;
+    const mortar = fx2 < m || fx2 > bw - m || fy < m || fy > bh - m;
+    h[j * size + i] = (mortar ? 0 : 0.8) + n(i, j) * 0.25;
+  }
+  return normalFromHeight(h, size, 3);
+}
+function metalTexture() {
+  const S = 128, [c, x] = mk(S, S), r = rng(61);
+  for (let j = 0; j < S; j++) {
+    const v = 150 + (r() - 0.5) * 40;
+    x.fillStyle = `rgb(${v * 0.92},${v},${v * 1.04})`;
+    x.fillRect(0, j, S, 1);
+  }
+  return tex(c);
+}
+function makeFloorDisplay() {
+  const [c, x] = mk(128, 64), t = tex(c, false);
+  const draw = (floor, dir, out) => {
+    x.fillStyle = "#04100f";
+    x.fillRect(0, 0, 128, 64);
+    x.font = "700 44px ui-monospace, Menlo, monospace";
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.fillStyle = out ? "#ff6a3d" : "#ffb347";
+    x.fillText(out ? "--" : String(floor + 1), 64, 34);
+    x.fillStyle = "#ffb347";
+    if (!out && dir !== 0) {
+      x.beginPath();
+      const y0 = dir > 0 ? 20 : 46, y1 = dir > 0 ? 32 : 34;
+      x.moveTo(14, y1);
+      x.lineTo(26, y1);
+      x.lineTo(20, y0);
+      x.closePath();
+      x.fill();
+    }
+    t.needsUpdate = true;
+  };
+  draw(0, 0, false);
+  return { tex: t, draw };
+}
 
 // src/scene.ts
 var C = (hex) => new THREE2.Color(hex);
 var PAL = {
-  fogCold: C("#4a7888"),
+  fogCold: C("#4f7d8c"),
   fogGold: C("#b58a54"),
   skyTopCold: C("#0c3446"),
   skyMidCold: C("#2a7a90"),
-  skyHorCold: C("#bfd8cf"),
   skyTopGold: C("#4a3a2c"),
   skyMidGold: C("#9a7448"),
-  skyHorGold: C("#e2b570"),
   sunCold: C("#ffd9a0"),
   sunGold: C("#ffa650"),
   hemiSkyCold: C("#6fb4c8"),
@@ -938,6 +1010,7 @@ var PAL = {
   hemiGround: C("#1b2a30"),
   rimCold: C("#6fb8d0")
 };
+var SUN_DIR = new THREE2.Vector3(-0.75, 0.42, 0.5).normalize();
 function createSceneKit(renderer2, tier2, foot) {
   const L = CONFIG.look;
   const FOG = L.fogDensity * 0.38;
@@ -950,24 +1023,18 @@ function createSceneKit(renderer2, tier2, foot) {
   renderer2.toneMappingExposure = L.exposure;
   renderer2.shadowMap.enabled = true;
   renderer2.shadowMap.type = THREE2.PCFSoftShadowMap;
-  const sunDir = new THREE2.Vector3(-0.75, 0.42, 0.5).normalize();
   const sun = new THREE2.DirectionalLight(PAL.sunCold.clone(), L.sunIntensity);
-  sun.position.copy(sunDir).multiplyScalar(180);
   sun.castShadow = tier2.shadows;
-  sun.shadow.camera.left = -tier2.shadowExtent;
-  sun.shadow.camera.right = tier2.shadowExtent;
-  sun.shadow.camera.top = tier2.shadowExtent;
-  sun.shadow.camera.bottom = -tier2.shadowExtent;
-  sun.shadow.camera.near = 20;
-  sun.shadow.camera.far = 420;
   sun.shadow.bias = -4e-4;
-  sun.shadow.normalBias = 0.03;
+  sun.shadow.normalBias = 0.04;
+  sun.shadow.camera.near = 10;
+  sun.shadow.camera.far = 520;
   scene.add(sun, sun.target);
-  const hemi = new THREE2.HemisphereLight(PAL.hemiSkyCold.clone(), PAL.hemiGround.clone(), L.hemiIntensity * 1.6);
-  const rim = new THREE2.DirectionalLight(PAL.rimCold.clone(), 0.55);
+  const hemi = new THREE2.HemisphereLight(PAL.hemiSkyCold.clone(), PAL.hemiGround.clone(), L.hemiIntensity);
+  const rim = new THREE2.DirectionalLight(PAL.rimCold.clone(), 0.5);
   rim.position.set(60, 30, -70);
   scene.add(hemi, rim);
-  const playerLight = new THREE2.PointLight("#9fd8e6", 16, 11, 2);
+  const playerLight = new THREE2.PointLight("#9fd8e6", 14, 10, 2);
   scene.add(playerLight);
   const skyMat = new THREE2.ShaderMaterial({
     side: THREE2.BackSide,
@@ -976,84 +1043,99 @@ function createSceneKit(renderer2, tier2, foot) {
     uniforms: {
       uTop: { value: PAL.skyTopCold.clone() },
       uMid: { value: PAL.skyMidCold.clone() },
-      uHor: { value: PAL.skyHorCold.clone() },
+      uFog: { value: PAL.fogCold.clone() },
       uSun: { value: new THREE2.Color("#ffcf8a") },
-      uSunDir: { value: sunDir.clone() },
-      uGold: { value: PAL.skyHorGold.clone() },
+      uSunDir: { value: SUN_DIR.clone() },
+      uGold: { value: C("#e2b570") },
       uMood: { value: 0 }
     },
     vertexShader: (
       /* glsl */
       `
       varying vec3 vDir;
-      void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`
+      void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`
     ),
     fragmentShader: (
       /* glsl */
       `
-      uniform vec3 uTop, uMid, uHor, uSun, uSunDir, uGold; uniform float uMood; varying vec3 vDir;
+      uniform vec3 uTop, uMid, uFog, uSun, uSunDir, uGold; uniform float uMood; varying vec3 vDir;
       void main(){
-        vec3 d = normalize(vDir); float h = clamp(d.y, -0.25, 1.0);
-        vec3 col = mix(uHor, uMid, smoothstep(0.0, 0.32, h));
-        col = mix(col, uTop, smoothstep(0.22, 0.95, h));
+        vec3 d = normalize(vDir); float h = clamp(d.y, -0.3, 1.0);
+        vec3 col = mix(uMid, uTop, smoothstep(0.18, 0.95, h));
+        col = mix(uFog, col, smoothstep(0.0, 0.32, h));                       // \u5730\u5E73\u7EBF = \u96FE\u8272
         float sd = max(dot(d, normalize(uSunDir)), 0.0);
         col += uSun * (pow(sd, 5.0) * 0.30 + pow(sd, 70.0) * 0.9);
-        col = mix(col, uHor * 0.7, smoothstep(0.0, -0.25, d.y));
-        col = mix(col, uGold, uMood * 0.6 * (1.0 - smoothstep(0.0, 0.7, h) * 0.55));
+        col = mix(col, uGold, uMood * 0.55 * (1.0 - smoothstep(0.0, 0.7, h) * 0.55));
+        col = mix(col, uFog, smoothstep(0.02, -0.18, d.y));                   // \u5730\u5E73\u7EBF\u4EE5\u4E0B = \u96FE\u8272
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
     )
   });
-  const sky = new THREE2.Mesh(new THREE2.SphereGeometry(1500, 24, 14), skyMat);
+  const skyGeo = new THREE2.SphereGeometry(450, 24, 14);
+  const sky = new THREE2.Mesh(skyGeo, skyMat);
   sky.frustumCulled = false;
   sky.renderOrder = -10;
   scene.add(sky);
-  const m = CONFIG.tools.safeMargin;
-  const sx0 = foot.minX - m, sx1 = foot.maxX + m, sz0 = foot.minZ - m, sz1 = foot.maxZ + m;
-  const dash = dashTexture();
-  const ribbon = (cx, cz, len, rotY) => {
-    const t = dash.clone();
-    t.needsUpdate = true;
-    t.repeat.set(len / 1.6, 1);
-    const r = new THREE2.Mesh(new THREE2.PlaneGeometry(len, 0.22), new THREE2.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.85, depthWrite: false }));
-    r.rotation.set(-Math.PI / 2, 0, rotY);
-    r.position.set(cx, 0.15, cz);
-    scene.add(r);
-  };
-  ribbon((sx0 + sx1) / 2, sz0, sx1 - sx0, 0);
-  ribbon((sx0 + sx1) / 2, sz1, sx1 - sx0, 0);
-  ribbon(sx0, (sz0 + sz1) / 2, sz1 - sz0, Math.PI / 2);
-  ribbon(sx1, (sz0 + sz1) / 2, sz1 - sz0, Math.PI / 2);
-  const tmp = new THREE2.Color();
-  const fog = scene.fog;
-  const u = skyMat.uniforms;
+  let iblOn = tier2.envMap;
+  function setIBL(on) {
+    iblOn = on;
+    hemi.intensity = on ? 0.2 : L.hemiIntensity * 1.6;
+    if (scene.environment) scene.environmentIntensity = L.envIntensity;
+  }
+  function captureEnv(r) {
+    if (!tier2.envMap) return;
+    const pm = new THREE2.PMREMGenerator(r);
+    const es = new THREE2.Scene();
+    es.add(new THREE2.Mesh(skyGeo, skyMat));
+    const rt = pm.fromScene(es, 0, 0.5, 1500);
+    scene.environment = rt.texture;
+    pm.dispose();
+    setIBL(true);
+  }
+  if (foot) {
+    const m = CONFIG.tools.safeMargin;
+    const sx0 = foot.minX - m, sx1 = foot.maxX + m, sz0 = foot.minZ - m, sz1 = foot.maxZ + m;
+    const dash = dashTexture();
+    const ribbon = (cx, cz, len, rotY) => {
+      const t = dash.clone();
+      t.needsUpdate = true;
+      t.repeat.set(len / 1.6, 1);
+      const r = new THREE2.Mesh(new THREE2.PlaneGeometry(len, 0.22), new THREE2.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.85, depthWrite: false }));
+      r.rotation.set(-Math.PI / 2, 0, rotY);
+      r.position.set(cx, 0.15, cz);
+      scene.add(r);
+    };
+    ribbon((sx0 + sx1) / 2, sz0, sx1 - sx0, 0);
+    ribbon((sx0 + sx1) / 2, sz1, sx1 - sx0, 0);
+    ribbon(sx0, (sz0 + sz1) / 2, sz1 - sz0, Math.PI / 2);
+    ribbon(sx1, (sz0 + sz1) / 2, sz1 - sz0, Math.PI / 2);
+  }
+  const fog = scene.fog, u = skyMat.uniforms;
   function setMood(k) {
     k = Math.max(0, Math.min(1, k));
     scene.background.copy(PAL.fogCold).lerp(PAL.fogGold, k);
     fog.color.copy(PAL.fogCold).lerp(PAL.fogGold, k);
-    fog.density = FOG * (1 + 0.9 * k);
+    fog.density = FOG * (1 + 1.1 * k);
+    u.uFog.value.copy(fog.color);
     sun.color.copy(PAL.sunCold).lerp(PAL.sunGold, k);
     sun.intensity = L.sunIntensity * (1 - 0.25 * k);
     hemi.color.copy(PAL.hemiSkyCold).lerp(PAL.hemiSkyGold, k);
     renderer2.toneMappingExposure = L.exposure * (1 - 0.08 * k);
     u.uTop.value.copy(PAL.skyTopCold).lerp(PAL.skyTopGold, k);
     u.uMid.value.copy(PAL.skyMidCold).lerp(PAL.skyMidGold, k);
-    u.uHor.value.copy(PAL.skyHorCold).lerp(PAL.skyHorGold, k * 0.7);
     u.uMood.value = k;
-    void tmp;
   }
   function applyTier2(t) {
+    tier2 = t;
     sun.castShadow = t.shadows;
-    const sc = sun.shadow.camera;
-    if (sc.right !== t.shadowExtent) {
-      sc.left = -t.shadowExtent;
-      sc.right = t.shadowExtent;
-      sc.top = t.shadowExtent;
-      sc.bottom = -t.shadowExtent;
-      sc.updateProjectionMatrix();
-    }
+    const e = t.shadowExtent;
+    sun.shadow.camera.left = -e;
+    sun.shadow.camera.right = e;
+    sun.shadow.camera.top = e;
+    sun.shadow.camera.bottom = -e;
+    sun.shadow.camera.updateProjectionMatrix();
     if (t.shadows && t.shadowMap !== sun.shadow.mapSize.x) {
       sun.shadow.mapSize.set(t.shadowMap, t.shadowMap);
       const sh = sun.shadow;
@@ -1063,8 +1145,8 @@ function createSceneKit(renderer2, tier2, foot) {
       }
     }
     playerLight.visible = t.playerLight;
+    setIBL(iblOn && t.envMap);
   }
-  applyTier2(tier2);
   function resize2(w, h) {
     camera.aspect = w / h;
     camera.fov = h > w ? CONFIG.camera.fovPortrait : CONFIG.camera.fovLandscape;
@@ -1072,12 +1154,16 @@ function createSceneKit(renderer2, tier2, foot) {
   }
   function follow(px, py, pz) {
     sky.position.copy(camera.position);
-    sun.position.set(px + sunDir.x * 180, py + sunDir.y * 180, pz + sunDir.z * 180);
-    sun.target.position.set(px, 0, pz);
-    playerLight.position.set(px, py + 0.2, pz);
+    const e = tier2.shadowExtent, texel = tier2.shadowMap > 0 ? 2 * e / tier2.shadowMap : 1;
+    const tx = Math.round(px / texel) * texel, tz = Math.round(pz / texel) * texel;
+    sun.target.position.set(tx, 0, tz);
+    sun.position.set(tx + SUN_DIR.x * 220, SUN_DIR.y * 220, tz + SUN_DIR.z * 220);
+    playerLight.position.set(px, py + 1.8, pz);
   }
+  applyTier2(tier2);
   setMood(0);
-  return { scene, camera, playerLight, setMood, applyTier: applyTier2, resize: resize2, follow };
+  setIBL(tier2.envMap);
+  return { scene, camera, sun, playerLight, setMood, applyTier: applyTier2, resize: resize2, follow, captureEnv, setIBL };
 }
 
 // src/viewmodel.ts
@@ -1306,6 +1392,24 @@ var DustSystem = class {
     this.level += count;
     this.dirty = true;
   }
+  /**
+   * 地面冲击波：沿圆环向外高速扩散、贴地、长寿命的大团扬尘。初速很大但被指数阻尼（位移 = v/k），
+   * 所以前沿一开始很快、随后迅速减速——和真实楼体落地时"一圈尘浪滚出去"的样子一致。
+   */
+  emitRing(x, y, z, radius, count, speed = 50, size = 5.5, life = 8) {
+    const t = this.now();
+    for (let i = 0; i < count; i++) {
+      const k = this.head;
+      this.head = (this.head + 1) % this.cap;
+      const a = i / count * 6.2832 + Math.random() * 0.3, sp = speed * (0.6 + Math.random() * 0.5);
+      this.aOrigin.setXYZ(k, x + Math.cos(a) * radius, y + 0.4 + Math.random() * 0.8, z + Math.sin(a) * radius);
+      this.aVel.setXYZ(k, Math.cos(a) * sp, 1 + Math.random() * 2, Math.sin(a) * sp);
+      this.aTime.setXY(k, t, life * (0.7 + Math.random() * 0.6));
+      this.aParams.setXYZ(k, size * (0.7 + Math.random() * 0.7), 1.8, Math.random());
+    }
+    this.level += count * 0.6;
+    this.dirty = true;
+  }
   update() {
     this.mat.uniforms.uTime.value = this.now();
     if (this.dirty) {
@@ -1365,7 +1469,7 @@ var Bits = class {
     this.mesh.count = this.cap;
     this.head %= this.cap;
   }
-  emit(x, y, z, n, speed = 5, size = 0.22) {
+  emit(x, y, z, n, speed = 5, size = 0.22, glass = false) {
     for (let i = 0; i < n; i++) {
       const k = this.head;
       this.head = (this.head + 1) % this.cap;
@@ -1385,7 +1489,9 @@ var Bits = class {
       this.sz[k] = size * (0.4 + Math.random() * 1.2);
       this.life[k] = 5 + Math.random() * 4;
       const v = 0.55 + Math.random() * 0.6;
-      this.mesh.setColorAt(k, this.col.setRGB(v, v * 0.98, v * 0.94));
+      if (glass) this.col.setRGB(v * 0.55, v * 1.05, v * 1.1);
+      else this.col.setRGB(v, v * 0.98, v * 0.94);
+      this.mesh.setColorAt(k, this.col);
     }
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
@@ -1810,10 +1916,11 @@ var ZERO_M = new THREE5.Matrix4().makeScale(0, 0, 0);
 var ONE = new THREE5.Vector3(1, 1, 1);
 var IDQ = new THREE5.Quaternion();
 var Building = class {
-  constructor(scene, fx2, tier2, hooks2) {
+  constructor(scene, fx2, tier2, hooks2, mats2) {
     this.scene = scene;
     this.fx = fx2;
     this.hooks = hooks2;
+    this.mats = mats2;
     this.layout = buildLayout();
     const L = this.layout;
     this.graph = new BuildingGraph(L.specs, L.stories);
@@ -1846,18 +1953,6 @@ var Building = class {
     this.nodeSlot = new Int32Array(n);
     this.hidden = new Uint8Array(n);
     this.tint = new Float32Array(n);
-    const concrete = concreteTexture(256), brick = brickTexture(256);
-    this.textures.push(concrete, brick);
-    const matConcrete = new THREE5.MeshStandardMaterial({ map: concrete, roughness: 0.92, metalness: 0 });
-    const matBrick = new THREE5.MeshStandardMaterial({ map: brick, roughness: 0.95, metalness: 0 });
-    const matGlass = new THREE5.MeshStandardMaterial({ color: "#7fb2c4", roughness: 0.18, metalness: 0.45, transparent: true, opacity: 0.55 });
-    const matMetal = new THREE5.MeshStandardMaterial({ color: "#5d6d75", roughness: 0.45, metalness: 0.7 });
-    const matLight = new THREE5.MeshBasicMaterial({ color: "#ffe9b8" });
-    const matByMat = [matConcrete, matBrick, matGlass, matMetal, matLight];
-    const xrayCol = new THREE5.MeshBasicMaterial({ color: 16777215 });
-    const xraySlab = new THREE5.MeshBasicMaterial({ color: "#3a93a8", wireframe: true, transparent: true, opacity: 0.2, depthWrite: false });
-    const xrayWall = new THREE5.MeshBasicMaterial({ color: "#c9a45e", wireframe: true, transparent: true, opacity: 0.1, depthWrite: false });
-    this.disposables.push(matConcrete, matBrick, matGlass, matMetal, matLight, xrayCol, xraySlab, xrayWall);
     const byKey = /* @__PURE__ */ new Map();
     for (let i = 0; i < n; i++) {
       const key = `${g.kind[i]}:${L.matOf[i]}:${Math.round(g.half[3 * i] * 100)}:${Math.round(g.half[3 * i + 1] * 100)}:${Math.round(g.half[3 * i + 2] * 100)}`;
@@ -1867,8 +1962,9 @@ var Building = class {
     for (const nodes of byKey.values()) {
       const i0 = nodes[0], kind = g.kind[i0];
       const geo = boxGeo(g.half[3 * i0] * 2, g.half[3 * i0 + 1] * 2, g.half[3 * i0 + 2] * 2);
-      const normal = matByMat[L.matOf[i0]] ?? matConcrete;
-      const xray2 = kind === 0 /* Column */ || kind === 2 /* Core */ ? xrayCol : kind === 5 /* Facade */ || kind === 6 /* Fixture */ ? xrayWall : xraySlab;
+      const pair = this.mats.pair(L.matOf[i0], L.style);
+      const normal = pair.normal;
+      const xray2 = kind === 0 /* Column */ || kind === 2 /* Core */ ? this.mats.xrayCol : pair.xray;
       const mesh = new THREE5.InstancedMesh(geo, normal, nodes.length);
       mesh.instanceMatrix.setUsage(THREE5.DynamicDrawUsage);
       mesh.frustumCulled = false;
@@ -1892,6 +1988,7 @@ var Building = class {
   scene;
   fx;
   hooks;
+  mats;
   layout;
   graph;
   solver;
@@ -2267,6 +2364,10 @@ var Building = class {
   floorAlive(s) {
     const g = this.graph;
     return (this.layout.slabsByStory[s] ?? []).some((n) => g.state[n] <= 1 /* Overloaded */);
+  }
+  /** 节点是否仍在结构上（电梯机房/井壁健康检查用） */
+  nodeAlive(i) {
+    return i >= 0 && this.graph.state[i] <= 1 /* Overloaded */;
   }
   /** 引爆安全检查：点是否在楼体投影外扩 margin 之外 */
   isSafe(x, z) {
@@ -3226,6 +3327,746 @@ var Perf = class {
   }
 };
 
+// src/materials.ts
+import * as THREE7 from "three";
+function patchesDisabled() {
+  try {
+    return localStorage.getItem("ruin.noPatch") === "1";
+  } catch {
+    return false;
+  }
+}
+function installGrime(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vWY; varying vec2 vWXZ;").replace("#include <begin_vertex>", `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec4 gw = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        #else
+          vec4 gw = modelMatrix * vec4(position, 1.0);
+        #endif
+        vWY = gw.y; vWXZ = gw.xz;`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vWY; varying vec2 vWXZ;").replace("#include <color_fragment>", `#include <color_fragment>
+        { float g = 1.0 - 0.34 * smoothstep(2.4, 0.0, vWY);
+          float st = 0.5 + 0.5 * sin(vWXZ.x * 2.9 + vWXZ.y * 2.1 + sin(vWXZ.y * 0.7) * 2.0);
+          g *= 1.0 - 0.07 * st * smoothstep(14.0, 0.0, vWY);
+          diffuseColor.rgb *= g; }`);
+  };
+  m.customProgramCacheKey = () => "ruin-grime-v1";
+}
+var MaterialKit = class {
+  concrete;
+  brick;
+  metal;
+  glassWindow;
+  glassCurtain;
+  light;
+  xrayCol = new THREE7.MeshBasicMaterial({ color: 16777215 });
+  xraySlab = new THREE7.MeshBasicMaterial({ color: "#3a93a8", wireframe: true, transparent: true, opacity: 0.2, depthWrite: false });
+  xrayWall = new THREE7.MeshBasicMaterial({ color: "#c9a45e", wireframe: true, transparent: true, opacity: 0.1, depthWrite: false });
+  tex = [];
+  lit;
+  constructor(tier2) {
+    const ct = concreteTexture(256), cn = concreteNormal(256), bt = brickTexture(256), bn = brickNormal(256), mt = metalTexture();
+    this.tex.push(ct, cn, bt, bn, mt);
+    const ns = new THREE7.Vector2(0.75, 0.75);
+    this.concrete = new THREE7.MeshStandardMaterial({ map: ct, normalMap: cn, normalScale: ns, roughness: 0.92, metalness: 0 });
+    this.brick = new THREE7.MeshStandardMaterial({ map: bt, normalMap: bn, normalScale: new THREE7.Vector2(1.1, 1.1), roughness: 0.95, metalness: 0 });
+    this.metal = new THREE7.MeshStandardMaterial({ map: mt, roughness: 0.34, metalness: 0.85 });
+    this.glassWindow = new THREE7.MeshStandardMaterial({ color: "#1d3c46", roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.55, depthWrite: false });
+    this.glassCurtain = new THREE7.MeshStandardMaterial({ color: "#2b6677", roughness: 0.07, metalness: 0.92 });
+    this.light = new THREE7.MeshStandardMaterial({ color: "#222a2e", emissive: new THREE7.Color("#ffe3ad"), emissiveIntensity: 2.4 });
+    this.lit = [this.concrete, this.brick, this.metal, this.glassWindow, this.glassCurtain];
+    if (tier2.patches && !patchesDisabled()) {
+      installGrime(this.concrete);
+      installGrime(this.brick);
+    }
+    this.setIBL(tier2.envMap);
+  }
+  /** 有 IBL 时反射强度拉高；没有（低档）则靠半球光，反射强度无意义 */
+  setIBL(on) {
+    const k = on ? 1 : 0;
+    this.concrete.envMapIntensity = 0.45 * k;
+    this.brick.envMapIntensity = 0.3 * k;
+    this.metal.envMapIntensity = 1.3 * k;
+    this.glassWindow.envMapIntensity = 1.5 * k;
+    this.glassCurtain.envMapIntensity = 1.9 * k;
+    for (const m of this.lit) m.needsUpdate = true;
+  }
+  /** 材质类 → (正常材质, 透视材质)。幕墙塔的玻璃用镜面，老楼的玻璃用半透明 */
+  pair(mat, style) {
+    switch (mat) {
+      case MAT.BRICK:
+        return { normal: this.brick, xray: this.xrayWall, dynColor: true };
+      case MAT.GLASS:
+        return { normal: style === "curtain" ? this.glassCurtain : this.glassWindow, xray: this.xrayWall, dynColor: false };
+      case MAT.METAL:
+        return { normal: this.metal, xray: this.xrayWall, dynColor: true };
+      case MAT.LIGHT:
+        return { normal: this.light, xray: this.xraySlab, dynColor: false };
+      default:
+        return { normal: this.concrete, xray: this.xraySlab, dynColor: true };
+    }
+  }
+  dispose() {
+    for (const m of [...this.lit, this.light, this.xrayCol, this.xraySlab, this.xrayWall]) m.dispose();
+    this.tex.forEach((t) => t.dispose());
+  }
+};
+
+// src/mech.ts
+import * as THREE10 from "three";
+
+// src/elevator.ts
+var Elevator = class {
+  floors;
+  floorY;
+  pitY;
+  y;
+  v = 0;
+  door = 0;
+  // 0 全关 … 1 全开
+  doorState = "closed";
+  status = "ok";
+  dir = 0;
+  car;
+  hall;
+  // 轿内选层 / 层站呼梯（单按钮集选）
+  crashSpeed = 0;
+  ev = {};
+  dwellT = 0;
+  cfg = CONFIG.elevator;
+  constructor(floorY, startFloor = 0) {
+    this.floors = floorY.length;
+    this.floorY = floorY;
+    this.pitY = floorY[0] - this.cfg.pit;
+    this.y = floorY[startFloor];
+    this.car = new Array(this.floors).fill(false);
+    this.hall = new Array(this.floors).fill(false);
+  }
+  /** 平层的楼层（容差内且速度≈0），否则 -1 */
+  levelFloor() {
+    if (Math.abs(this.v) > 0.05) return -1;
+    for (let f = 0; f < this.floors; f++) if (Math.abs(this.y - this.floorY[f]) <= this.cfg.levelTol) return f;
+    return -1;
+  }
+  /** 显示用楼层：最近的层 */
+  displayFloor() {
+    let best = 0, bd = 1e9;
+    for (let f = 0; f < this.floors; f++) {
+      const d = Math.abs(this.y - this.floorY[f]);
+      if (d < bd) {
+        bd = d;
+        best = f;
+      }
+    }
+    return best;
+  }
+  get operational() {
+    return this.status === "ok";
+  }
+  pending(f) {
+    return this.car[f] || this.hall[f];
+  }
+  anyPending() {
+    return this.car.some(Boolean) || this.hall.some(Boolean);
+  }
+  /* ───────────── 按键 ───────────── */
+  pressCar(f) {
+    this.request(f, true);
+  }
+  pressHall(f) {
+    this.request(f, false);
+  }
+  request(f, car) {
+    if (!this.operational || f < 0 || f >= this.floors) return;
+    const lvl = this.levelFloor();
+    if (f === lvl) {
+      if (this.doorState === "closed" || this.doorState === "closing") this.doorState = "opening";
+      else if (this.doorState === "open") this.dwellT = this.cfg.dwell;
+      return;
+    }
+    (car ? this.car : this.hall)[f] = true;
+  }
+  pressOpen() {
+    if (this.operational && this.levelFloor() >= 0) {
+      if (this.doorState === "open") this.dwellT = this.cfg.dwell;
+      else if (this.doorState !== "opening") this.doorState = "opening";
+    }
+  }
+  pressClose() {
+    if (this.operational && this.doorState === "open") this.dwellT = Math.min(this.dwellT, 0.25);
+  }
+  setStatus(s) {
+    if (this.status !== s) {
+      this.status = s;
+      this.ev.onStatus?.(s);
+    }
+  }
+  /* ───────────── 每个模拟步 ───────────── */
+  update(dt, health, doorBlocked) {
+    const C2 = this.cfg;
+    if (this.status === "detached" || this.status === "wrecked") return;
+    if (this.status === "falling") {
+      this.v -= 9.81 * dt;
+      this.y += this.v * dt;
+      if (this.y <= this.pitY) {
+        this.y = this.pitY;
+        this.crashSpeed = -this.v;
+        this.v = 0;
+        this.setStatus("wrecked");
+        this.ev.onCrash?.(this.crashSpeed);
+      }
+      return;
+    }
+    if (this.status === "jammed") return;
+    if (!health.machineOk) {
+      this.setStatus("falling");
+      return;
+    }
+    if (!health.shaftOk(this.displayFloor())) {
+      this.v = 0;
+      this.setStatus("jammed");
+      return;
+    }
+    switch (this.doorState) {
+      case "opening":
+        this.door = Math.min(1, this.door + dt / C2.doorTime);
+        if (this.door >= 1) {
+          this.doorState = "open";
+          this.dwellT = C2.dwell;
+        }
+        return;
+      case "open":
+        if (doorBlocked) this.dwellT = Math.max(this.dwellT, 1.2);
+        this.dwellT -= dt;
+        if (this.dwellT <= 0) this.doorState = "closing";
+        return;
+      case "closing":
+        if (doorBlocked) {
+          this.doorState = "opening";
+          return;
+        }
+        this.door = Math.max(0, this.door - dt / C2.doorTime);
+        if (this.door <= 0) this.doorState = "closed";
+        return;
+      case "closed":
+        break;
+    }
+    const lvl = this.levelFloor();
+    if (lvl >= 0 && this.pending(lvl)) {
+      this.car[lvl] = false;
+      this.hall[lvl] = false;
+      this.doorState = "opening";
+      return;
+    }
+    const target = this.chooseTarget();
+    if (target < 0) {
+      this.v = 0;
+      if (lvl < 0) this.snapToNearest();
+      return;
+    }
+    const ty = this.floorY[target], dist = ty - this.y, ad = Math.abs(dist);
+    const vDes = Math.sign(dist) * Math.min(C2.speed, Math.sqrt(2 * C2.accel * Math.max(0, ad - 2e-3)));
+    const dv = vDes - this.v, maxDv = C2.accel * dt;
+    this.v += Math.max(-maxDv, Math.min(maxDv, dv));
+    this.y += this.v * dt;
+    if (ad < 0.01 && Math.abs(this.v) < 0.12) {
+      this.y = ty;
+      this.v = 0;
+      this.car[target] = false;
+      this.hall[target] = false;
+      this.doorState = "opening";
+      this.ev.onArrive?.(target);
+    }
+  }
+  /** SCAN：继续当前方向服务前方请求；前方没有则反向；都没有则停靠 */
+  chooseTarget() {
+    const stopDist = this.v * this.v / (2 * this.cfg.accel);
+    const ahead = (dir) => {
+      let best = -1, bd = 1e9;
+      for (let f = 0; f < this.floors; f++) {
+        if (!this.pending(f)) continue;
+        const d = (this.floorY[f] - this.y) * dir;
+        if (d < -0.05) continue;
+        if (Math.abs(this.v) > 0.3 && d < stopDist - 0.05) continue;
+        if (d < bd) {
+          bd = d;
+          best = f;
+        }
+      }
+      return best;
+    };
+    if (this.dir === 0) {
+      let best = -1, bd = 1e9;
+      for (let f = 0; f < this.floors; f++) if (this.pending(f)) {
+        const d = Math.abs(this.floorY[f] - this.y);
+        if (d < bd) {
+          bd = d;
+          best = f;
+        }
+      }
+      if (best >= 0) this.dir = this.floorY[best] >= this.y ? 1 : -1;
+      return best;
+    }
+    let t = ahead(this.dir);
+    if (t < 0) {
+      this.dir = this.dir === 1 ? -1 : 1;
+      t = ahead(this.dir);
+    }
+    if (t < 0) this.dir = 0;
+    return t;
+  }
+  snapToNearest() {
+    const f = this.displayFloor();
+    if (Math.abs(this.y - this.floorY[f]) < 0.2) this.y += (this.floorY[f] - this.y) * 0.2;
+  }
+};
+
+// src/elevator-view.ts
+import * as THREE8 from "three";
+var ElevatorView = class {
+  constructor(L, mats2) {
+    this.L = L;
+    const E = CONFIG.elevator, n = L.floors;
+    this.floorAlive = new Array(n).fill(true);
+    const box = (w, h, d) => {
+      const g = new THREE8.BoxGeometry(w, h, d);
+      this.owned.push(g);
+      return g;
+    };
+    const mesh = (g, m, x, y, z) => {
+      const o = new THREE8.Mesh(g, m);
+      o.position.set(x, y, z);
+      o.castShadow = false;
+      this.cabin.add(o);
+      return o;
+    };
+    const hw = E.cabinHW, hd = E.cabinHD, H = E.cabinH, dark = new THREE8.MeshStandardMaterial({ color: "#1b2326", roughness: 0.6 });
+    this.owned.push(dark);
+    mesh(box(hw * 2, 0.06, hd * 2), dark, 0, -0.03, 0);
+    mesh(box(hw * 2, 0.05, hd * 2), mats2.metal, 0, H, 0);
+    mesh(box(hw * 1.4, 0.02, hd * 1.5), mats2.light, 0, H - 0.03, 0);
+    mesh(box(hw * 2, H, 0.05), mats2.metal, 0, H / 2, -hd);
+    mesh(box(0.05, H, hd * 2), mats2.metal, -hw, H / 2, 0);
+    mesh(box(0.05, H, hd * 2), mats2.metal, hw, H / 2, 0);
+    for (const s of [-1, 1]) {
+      const l = mesh(box(0.55, 2.1, 0.04), mats2.metal, s * 0.275, 1.05, hd);
+      this.leaf.push(l);
+    }
+    mesh(box(hw * 2, H - 2.1, 0.05), mats2.metal, 0, 2.1 + (H - 2.1) / 2, hd);
+    const dm = new THREE8.MeshBasicMaterial({ map: this.disp.tex });
+    this.owned.push(dm);
+    const dsp = new THREE8.Mesh(new THREE8.PlaneGeometry(0.34, 0.17), dm);
+    this.owned.push(dsp.geometry);
+    dsp.position.set(hw - 0.03, 1.95, 0.35);
+    dsp.rotation.y = -Math.PI / 2;
+    this.cabin.add(dsp);
+    this.group.add(this.cabin);
+    this.landing = new THREE8.InstancedMesh(box(0.55, 2.1, 0.05), mats2.metal, n * 2);
+    this.landing.instanceMatrix.setUsage(THREE8.DynamicDrawUsage);
+    this.landing.frustumCulled = false;
+    this.panels = new THREE8.InstancedMesh(box(0.13, 0.26, 0.04), new THREE8.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 1 }), n);
+    this.owned.push(this.panels.material);
+    this.panels.frustumCulled = false;
+    for (let f = 0; f < n; f++) {
+      this.panels.setMatrixAt(f, this.m4.makeTranslation(L.panel.x, L.floorY[f] + 1.2, L.panel.z));
+      this.panels.setColorAt(f, this.col.set("#40525a"));
+    }
+    this.group.add(this.landing, this.panels);
+    const top = L.floorY[n - 1] + E.cabinH + 1.2, bot = L.floorY[0] - E.pit;
+    const railM = new THREE8.MeshStandardMaterial({ color: "#59666b", roughness: 0.5, metalness: 0.7 });
+    this.owned.push(railM);
+    for (const sx of [-1, 1]) {
+      const r = new THREE8.Mesh(box(0.06, top - bot, 0.08), railM);
+      r.position.set(L.cx + sx * (L.hw - 0.06), (top + bot) / 2, L.cz);
+      this.rails.add(r);
+    }
+    this.cw = new THREE8.Mesh(box(0.7, 1.7, 0.22), dark);
+    this.cw.position.set(L.cx, 0, L.cz - L.hd + 0.3);
+    this.rails.add(this.cw);
+    this.group.add(this.rails);
+    this.update(null, null);
+  }
+  L;
+  group = new THREE8.Group();
+  floorAlive;
+  cabin = new THREE8.Group();
+  leaf = [];
+  landing;
+  panels;
+  rails = new THREE8.Group();
+  cw;
+  disp = makeFloorDisplay();
+  lastDisp = "";
+  lastLanding = "";
+  lastHall = "";
+  owned = [];
+  m4 = new THREE8.Matrix4();
+  p = new THREE8.Vector3();
+  q = new THREE8.Quaternion();
+  one = new THREE8.Vector3(1, 1, 1);
+  col = new THREE8.Color();
+  setFloorAlive(alive) {
+    this.floorAlive = alive;
+    this.lastLanding = "";
+    this.lastHall = "";
+  }
+  hideCabin() {
+    this.cabin.visible = false;
+  }
+  update(el, pose) {
+    if (!el) return;
+    const L = this.L, E = CONFIG.elevator, n = L.floors, intact = el.status === "ok" || el.status === "jammed";
+    if (pose) {
+      this.cabin.position.copy(pose.pos);
+      this.cabin.quaternion.copy(pose.quat);
+    } else {
+      this.cabin.position.set(L.cx, el.y, L.cz);
+      this.cabin.quaternion.identity();
+    }
+    for (let i = 0; i < 2; i++) this.leaf[i].position.x = (i === 0 ? -1 : 1) * (0.275 + el.door * 0.55);
+    this.rails.visible = intact;
+    this.cw.position.y = L.floorY[n - 1] + E.cabinH + 0.9 - el.y + L.floorY[0];
+    const key = `${el.displayFloor()}|${el.dir}|${el.status}`;
+    if (key !== this.lastDisp) {
+      this.lastDisp = key;
+      this.disp.draw(el.displayFloor(), el.dir, el.status !== "ok");
+    }
+    let lvl = -1;
+    if (intact) {
+      for (let f = 0; f < n; f++) if (Math.abs(el.y - L.floorY[f]) < 0.05) {
+        lvl = f;
+        break;
+      }
+    }
+    const lk = `${lvl}|${el.door.toFixed(3)}|${this.floorAlive.join("")}`;
+    if (lk !== this.lastLanding) {
+      this.lastLanding = lk;
+      for (let f = 0; f < n; f++) for (let i = 0; i < 2; i++) {
+        const d = f === lvl ? el.door : 0, s = i === 0 ? -1 : 1;
+        if (!this.floorAlive[f]) {
+          this.landing.setMatrixAt(f * 2 + i, this.m4.makeScale(0, 0, 0));
+          continue;
+        }
+        this.p.set(L.cx + s * (0.275 + d * 0.55), L.floorY[f] + 1.05, L.frontZ);
+        this.landing.setMatrixAt(f * 2 + i, this.m4.compose(this.p, this.q.identity(), this.one));
+      }
+      this.landing.instanceMatrix.needsUpdate = true;
+    }
+    const hk = el.hall.map(Number).join("") + el.status + this.floorAlive.join("");
+    if (hk !== this.lastHall) {
+      this.lastHall = hk;
+      for (let f = 0; f < n; f++) {
+        if (!this.floorAlive[f]) {
+          this.panels.setMatrixAt(f, this.m4.makeScale(0, 0, 0));
+          continue;
+        }
+        this.panels.setMatrixAt(f, this.m4.makeTranslation(L.panel.x, L.floorY[f] + 1.2, L.panel.z));
+        this.panels.setColorAt(f, this.col.set(el.status !== "ok" && el.status !== "detached" ? "#ff4a2a" : el.hall[f] ? "#ffb347" : "#40525a"));
+      }
+      this.panels.instanceMatrix.needsUpdate = true;
+      if (this.panels.instanceColor) this.panels.instanceColor.needsUpdate = true;
+    }
+  }
+  dispose() {
+    this.landing.dispose();
+    this.panels.dispose();
+    this.owned.forEach((o) => o.dispose());
+    this.disp.tex.dispose();
+  }
+};
+
+// src/escalator.ts
+var Escalator = class {
+  // 0..1：踏步循环相位（一个踏步间距为 1/steps）
+  constructor(s) {
+    this.s = s;
+    this.slope = s.rise / s.run;
+    this.len = Math.hypot(s.run, s.rise);
+    this.cosT = s.run / this.len;
+  }
+  s;
+  slope;
+  cosT;
+  len;
+  phase = 0;
+  /** 世界点 → 沿运行方向 t∈[0,run]、横向偏移 u */
+  local(x, z, out) {
+    const px = x - this.s.x0, pz = z - this.s.z0;
+    out.t = px * this.s.dx + pz * this.s.dz;
+    out.u = -px * this.s.dz + pz * this.s.dx;
+  }
+  tmp = { t: 0, u: 0 };
+  contains(x, z) {
+    this.local(x, z, this.tmp);
+    return this.tmp.t >= 0 && this.tmp.t <= this.s.run && Math.abs(this.tmp.u) <= this.s.width / 2;
+  }
+  /** 斜面高度；不在覆盖区返回 -Infinity */
+  surfaceY(x, z) {
+    this.local(x, z, this.tmp);
+    if (this.tmp.t < 0 || this.tmp.t > this.s.run || Math.abs(this.tmp.u) > this.s.width / 2) return -Infinity;
+    return this.s.y0 + this.tmp.t * this.slope;
+  }
+  /** 传送带给站立者的水平速度（写入 out） */
+  conveyor(x, z, out) {
+    if (!this.contains(x, z)) return;
+    const v = this.s.speed * this.cosT * (this.s.up ? 1 : -1);
+    out.x += this.s.dx * v;
+    out.z += this.s.dz * v;
+  }
+  update(dt) {
+    const stepLen = this.len / CONFIG.escalator.steps;
+    this.phase = (this.phase + this.s.speed * dt / stepLen) % 1;
+  }
+  /** 两侧扶手（挡板）矩形：沿运行方向的长条，用轴对齐包围盒近似（扶梯沿 x 或 z 轴摆放时精确） */
+  rails() {
+    const { x0, z0, dx, dz, run, width } = this.s, h = width / 2 + 0.12, o = 0.12;
+    const out = [];
+    for (const side of [-1, 1]) {
+      const cx = x0 + dx * run / 2 - dz * side * h, cz = z0 + dz * run / 2 + dx * side * h;
+      const hx = Math.abs(dx) * run / 2 + Math.abs(dz) * o, hz = Math.abs(dz) * run / 2 + Math.abs(dx) * o;
+      out.push({ minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz });
+    }
+    return out;
+  }
+};
+
+// src/escalator-view.ts
+import * as THREE9 from "three";
+var EscalatorView = class {
+  constructor(esc, mats2) {
+    this.esc = esc;
+    const S = esc.s, N = CONFIG.escalator.steps, tread = S.run / N, riser = S.rise / N;
+    const sin = S.rise / esc.len, cos = esc.cosT;
+    const f = new THREE9.Vector3(S.dx * cos, sin, S.dz * cos), up = new THREE9.Vector3(-S.dx * sin, cos, -S.dz * sin), side = new THREE9.Vector3().crossVectors(up, f);
+    this.q.setFromRotationMatrix(new THREE9.Matrix4().makeBasis(side, up, f));
+    const dark = new THREE9.MeshStandardMaterial({ color: "#202a2e", roughness: 0.55, metalness: 0.4 });
+    const glass = new THREE9.MeshStandardMaterial({ color: "#7fb8c4", roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.32, depthWrite: false });
+    this.owned.push(dark, glass);
+    const geoStep = new THREE9.BoxGeometry(S.width - 0.1, riser * 1.5, tread * 1.06);
+    this.owned.push(geoStep);
+    this.steps = new THREE9.InstancedMesh(geoStep, mats2.metal, N);
+    this.steps.instanceMatrix.setUsage(THREE9.DynamicDrawUsage);
+    this.steps.frustumCulled = false;
+    this.steps.castShadow = true;
+    this.group.add(this.steps);
+    const anchor = (t, u, h) => {
+      const base = new THREE9.Vector3(S.x0 + S.dx * t, S.y0 + t * (S.rise / S.run), S.z0 + S.dz * t);
+      return base.addScaledVector(side, u).addScaledVector(up, h);
+    };
+    const place = (geo, mat, t, u, h) => {
+      this.owned.push(geo);
+      const m = new THREE9.Mesh(geo, mat);
+      m.position.copy(anchor(t, u, h));
+      m.quaternion.copy(this.q);
+      m.castShadow = true;
+      this.group.add(m);
+      return m;
+    };
+    const mid = S.run / 2 * (esc.len / S.run);
+    void mid;
+    for (const sd of [-1, 1]) {
+      const u = sd * (S.width / 2 + 0.06);
+      place(new THREE9.BoxGeometry(0.06, 0.95, esc.len), glass, S.run / 2, u, 0.5);
+      place(new THREE9.BoxGeometry(0.1, 0.08, esc.len), dark, S.run / 2, u, 1);
+      place(new THREE9.BoxGeometry(0.14, 0.32, esc.len), dark, S.run / 2, u, -0.1);
+    }
+    for (const t of [0.15, S.run - 0.15]) place(new THREE9.BoxGeometry(S.width, 0.04, 0.3), mats2.metal, t, 0, 0.02);
+    this.update();
+  }
+  esc;
+  group = new THREE9.Group();
+  steps;
+  owned = [];
+  m4 = new THREE9.Matrix4();
+  p = new THREE9.Vector3();
+  one = new THREE9.Vector3(1, 1, 1);
+  q = new THREE9.Quaternion();
+  update() {
+    const S = this.esc.s, N = CONFIG.escalator.steps, tread = S.run / N, riser = S.rise / N, ph = this.esc.phase, dirSign = S.up ? 1 : -1;
+    for (let i = 0; i < N; i++) {
+      let t = ((i + dirSign * ph) % N + N) % N * tread + tread / 2;
+      t = Math.min(S.run, Math.max(0, t));
+      this.p.set(S.x0 + S.dx * t, S.y0 + t * (S.rise / S.run) - riser * 0.45, S.z0 + S.dz * t);
+      this.steps.setMatrixAt(i, this.m4.compose(this.p, this.q, this.one));
+    }
+    this.steps.instanceMatrix.needsUpdate = true;
+  }
+  dispose() {
+    this.steps.dispose();
+    this.owned.forEach((o) => o.dispose());
+  }
+};
+
+// src/mech.ts
+var ESC = { x0: 16, z0: 20, y0: 0, dx: 0, dz: -1, run: CONFIG.escalator.run, rise: CONFIG.escalator.rise, width: CONFIG.escalator.width, speed: CONFIG.escalator.speed, up: true };
+var PLAT = { minX: 14.4, maxX: 17.6, minZ: 9.8, maxZ: ESC.z0 - ESC.run, y: ESC.rise };
+var Mech = class {
+  constructor(mats2, toast) {
+    this.mats = mats2;
+    this.toast = toast;
+    this.escView = new EscalatorView(this.esc, mats2);
+    this.group.add(this.escView.group);
+    const pw = PLAT.maxX - PLAT.minX, pd = PLAT.maxZ - PLAT.minZ;
+    const plat = new THREE10.Mesh(new THREE10.BoxGeometry(pw, 0.25, pd), mats2.concrete);
+    plat.position.set((PLAT.minX + PLAT.maxX) / 2, PLAT.y - 0.125, (PLAT.minZ + PLAT.maxZ) / 2);
+    plat.castShadow = true;
+    plat.receiveShadow = true;
+    this.group.add(plat);
+    for (const [px, pz] of [[PLAT.minX + 0.3, PLAT.minZ + 0.3], [PLAT.maxX - 0.3, PLAT.minZ + 0.3]]) {
+      const post = new THREE10.Mesh(new THREE10.BoxGeometry(0.35, PLAT.y, 0.35), mats2.metal);
+      post.position.set(px, PLAT.y / 2, pz);
+      post.castShadow = true;
+      this.group.add(post);
+    }
+    this.panel = document.getElementById("lift-panel");
+    this.statusEl = document.getElementById("lift-status");
+    this.callBtn = document.getElementById("lift-call");
+    this.callBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      this.onCall();
+    });
+    const floorsEl = document.getElementById("lift-floors");
+    floorsEl.innerHTML = "";
+    for (let f = 0; f < 8; f++) {
+      const b = document.createElement("button");
+      b.className = "lift-floor";
+      b.textContent = String(f + 1);
+      b.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        this.onFloor(f);
+      });
+      floorsEl.appendChild(b);
+      this.floorBtns.push(b);
+    }
+    this.panel.classList.add("hide");
+  }
+  mats;
+  toast;
+  group = new THREE10.Group();
+  elevator;
+  elView = null;
+  esc = new Escalator(ESC);
+  escView;
+  panel;
+  statusEl;
+  callBtn;
+  floorBtns = [];
+  lastPanelKey = "";
+  playerFloor = 0;
+  inside = false;
+  onCall() {
+    if (!this.elevator) return;
+    this.elevator.pressHall(this.playerFloor);
+    this.toast(`\u5DF2\u547C\u68AF \xB7 ${this.playerFloor + 1} \u5C42`);
+  }
+  onFloor(f) {
+    if (!this.elevator) return;
+    if (this.inside) {
+      this.elevator.pressCar(f);
+      this.toast(`\u7535\u68AF\u53BB ${f + 1} \u5C42`);
+    } else {
+      this.elevator.pressHall(this.playerFloor);
+      this.toast("\u5148\u547C\u68AF\uFF0C\u8FDB\u8F7F\u53A2\u518D\u9009\u5C42");
+    }
+  }
+  /** 每局重开：按新楼的布局重建电梯 */
+  reset(building2) {
+    if (this.elView) {
+      this.group.remove(this.elView.group);
+      this.elView.dispose();
+    }
+    const L = building2.layout.elevator;
+    this.elevator = new Elevator(L.floorY, 0);
+    this.elevator.ev = {
+      onArrive: (f) => this.toast(`\u7535\u68AF\u5230\u8FBE ${f + 1} \u5C42`),
+      onStatus: (s) => {
+        if (s === "jammed") this.toast("\u7535\u68AF\u5361\u68AF\u4E86\uFF08\u4E95\u9053\u635F\u6BC1\uFF09");
+        else if (s === "falling") this.toast("\u7535\u68AF\u5931\u53BB\u7275\u5F15\uFF0C\u6B63\u5728\u5760\u843D\uFF01");
+        else if (s === "wrecked") this.toast("\u7535\u68AF\u5760\u6BC1");
+      }
+    };
+    this.elView = new ElevatorView(L, this.mats);
+    this.group.add(this.elView.group);
+    this.lastPanelKey = "";
+  }
+  inCabin(x, z, building2) {
+    const L = building2.layout.elevator, E = CONFIG.elevator;
+    return Math.abs(x - L.cx) < E.cabinHW && Math.abs(z - L.cz) < E.cabinHD;
+  }
+  update(dt, player2, building2) {
+    const L = building2.layout.elevator;
+    const el = this.elevator;
+    this.inside = this.inCabin(player2.x, player2.z, building2) && Math.abs(player2.y - el.y) < 1.2;
+    this.playerFloor = Math.max(0, Math.min(L.floors - 1, Math.round(player2.y / building2.layout.storyH)));
+    const doorBlocked = Math.abs(player2.x - L.cx) < L.doorW / 2 + 0.2 && Math.abs(player2.z - L.frontZ) < 0.55 && Math.abs(player2.y - el.y) < 1.2;
+    el.update(dt, {
+      machineOk: building2.nodeAlive(L.machineNode),
+      shaftOk: (f) => building2.nodeAlive(L.anchor[Math.max(0, Math.min(L.floors - 1, f))])
+    }, doorBlocked);
+    this.elView?.setFloorAlive(L.anchor.map((n) => building2.nodeAlive(n)));
+    this.elView?.update(el, null);
+    this.esc.update(dt);
+    this.escView.update();
+    this.refreshPanel(player2, building2);
+  }
+  refreshPanel(player2, building2) {
+    const L = building2.layout.elevator, el = this.elevator;
+    const nearFront = Math.hypot(player2.x - L.cx, player2.z - (L.frontZ + 0.8)) < 3.2 && Math.abs(player2.y - this.playerFloor * building2.layout.storyH) < 1.6;
+    const show = this.inside || nearFront;
+    const key = `${show}|${this.inside}|${el.displayFloor()}|${el.status}|${el.doorState}|${this.playerFloor}`;
+    if (key === this.lastPanelKey) return;
+    this.lastPanelKey = key;
+    this.panel.classList.toggle("hide", !show);
+    if (!show) return;
+    const st = el.status !== "ok" ? el.status === "jammed" ? "\u5361\u68AF" : el.status === "falling" ? "\u5760\u843D\u4E2D" : "\u5DF2\u5760\u6BC1" : el.doorState === "open" ? "\u95E8\u5F00" : el.doorState === "closed" && el.v !== 0 ? "\u8FD0\u884C\u4E2D" : "\u5F85\u547D";
+    this.statusEl.textContent = `\u7535\u68AF ${el.displayFloor() + 1} \u5C42 \xB7 ${st}`;
+    this.callBtn.style.display = this.inside ? "none" : "";
+    this.floorBtns.forEach((b, f) => b.classList.toggle("active", el.car[f] || el.hall[f]));
+  }
+  /* ───────── WalkEnv 接线 ───────── */
+  walls(x, z, feetY, out, building2) {
+    const L = building2.layout.elevator, E = CONFIG.elevator, el = this.elevator;
+    const sameLevel = Math.abs(feetY - el.y) < 1.8;
+    if (sameLevel && (el.status === "ok" || el.status === "jammed")) {
+      const hw = E.cabinHW, hd = E.cabinHD, t = 0.09;
+      out.push({ minX: L.cx - hw - t, maxX: L.cx + hw + t, minZ: L.cz - hd - t, maxZ: L.cz - hd + t });
+      out.push({ minX: L.cx - hw - t, maxX: L.cx - hw + t, minZ: L.cz - hd, maxZ: L.cz + hd });
+      out.push({ minX: L.cx + hw - t, maxX: L.cx + hw + t, minZ: L.cz - hd, maxZ: L.cz + hd });
+      const open = el.door * L.doorW / 2;
+      out.push({ minX: L.cx - hw, maxX: L.cx - open, minZ: L.cz + hd - t, maxZ: L.cz + hd + t });
+      out.push({ minX: L.cx + open, maxX: L.cx + hw, minZ: L.cz + hd - t, maxZ: L.cz + hd + t });
+    }
+    const lvl = el.levelFloor();
+    const myFloor = Math.round(feetY / building2.layout.storyH);
+    const doorUsable = lvl === myFloor && el.door > 0.65 && el.status === "ok";
+    if (!doorUsable && Math.abs(feetY - myFloor * building2.layout.storyH) < 1.8) {
+      out.push({ minX: L.cx - L.doorW / 2, maxX: L.cx + L.doorW / 2, minZ: L.frontZ - 0.16, maxZ: L.frontZ + 0.16 });
+    }
+    if (feetY < PLAT.y + 0.6) for (const r of this.esc.rails()) out.push(r);
+    void x;
+    void z;
+  }
+  groundY(x, z, feetY) {
+    let g = -Infinity;
+    const sy = this.esc.surfaceY(x, z);
+    if (sy > -Infinity && sy <= feetY + CONFIG.player.step + 0.05) g = Math.max(g, sy);
+    if (x >= PLAT.minX && x <= PLAT.maxX && z >= PLAT.minZ && z <= PLAT.maxZ && PLAT.y <= feetY + CONFIG.player.step + 0.05) g = Math.max(g, PLAT.y);
+    return g;
+  }
+  conveyor(x, z, feetY, out) {
+    const sy = this.esc.surfaceY(x, z);
+    if (sy > -Infinity && Math.abs(feetY - sy) < 0.4) this.esc.conveyor(x, z, out);
+  }
+  ride(x, z, feetY, building2) {
+    const el = this.elevator;
+    if (el.status === "wrecked" || el.status === "detached") return null;
+    if (!this.inCabin(x, z, building2)) return null;
+    if (Math.abs(feetY - el.y) > 1) return null;
+    return el.y;
+  }
+};
+
 // src/main.ts
 var DT = CONFIG.sim.dt;
 var $2 = (id) => document.getElementById(id);
@@ -3246,6 +4087,8 @@ var kit;
 var vm;
 var fx;
 var building;
+var mats;
+var mech;
 var player = new Player();
 var input;
 var perf = new Perf();
@@ -3273,8 +4116,8 @@ var qFrames = 0;
 var qT0 = 0;
 var qStrikes = 0;
 var graceUntil = 0;
-var aimO = new THREE7.Vector3();
-var aimD = new THREE7.Vector3();
+var aimO = new THREE11.Vector3();
+var aimD = new THREE11.Vector3();
 function aimRay() {
   aimO.set(player.x, player.eyeY(), player.z);
   const cp = Math.cos(player.pitch);
@@ -3363,8 +4206,9 @@ var hooks = {
   onToast: (m) => ui.toast(m)
 };
 var walkEnv = {
-  walls: (_x, _z, feetY, out) => {
+  walls: (x, z, feetY, out) => {
     for (const b of building.aliveBlockers(feetY)) out.push(b);
+    mech.walls(x, z, feetY, out, building);
   },
   groundY: (x, z, feetY) => {
     let g = heightAt(x, z);
@@ -3375,16 +4219,15 @@ var walkEnv = {
         if (top <= feetY + CONFIG.player.step + 0.01 && building.floorAlive(st)) g = Math.max(g, top);
       }
     }
-    return g;
+    return Math.max(g, mech.groundY(x, z, feetY));
   },
-  conveyor: () => {
-  },
-  ride: () => null,
-  /* 电梯逻辑已就绪（elevator.ts），场景接线待下一轮 */
+  conveyor: (x, z, feetY, out) => mech.conveyor(x, z, feetY, out),
+  ride: (x, z, feetY) => mech.ride(x, z, feetY, building),
   passable: (x, z) => isWalkable(x, z)
 };
 function newGame() {
-  building = new Building(kit.scene, fx, tier, hooks);
+  building = new Building(kit.scene, fx, tier, hooks, mats);
+  mech.reset(building);
   const sp = CONFIG.world.spawn;
   player.teleport(sp.x, heightAt(sp.x, sp.z), sp.z);
   player.yaw = 0;
@@ -3395,6 +4238,7 @@ function newGame() {
   simAcc = 0;
   kit.setMood(0);
   perf.collapseActive = false;
+  mech.update(0, player, building);
   refreshChargeUi();
 }
 function restart() {
@@ -3415,6 +4259,8 @@ function applyTier(name) {
   tierName = name;
   tier = CONFIG.tiers[name];
   kit.applyTier(tier);
+  kit.setIBL(tier.envMap);
+  mats.setIBL(tier.envMap);
   fx.dust.setCapacity(tier.dust);
   fx.bits.setCapacity(tier.bits);
   if (building) building.setTier(tier);
@@ -3477,6 +4323,7 @@ function frame(tNow) {
     input.update();
     const lk = input.takeLook();
     player.look(lk.x, lk.y);
+    mech.update(dt, player, building);
     player.update(dt, input.move.x, input.move.y, input.sprint, walkEnv);
     if ((input.useHeld || ui.useHeld) && tool === 0) useTool();
   }
@@ -3602,7 +4449,7 @@ ${e.filename ?? ""}:${e.lineno ?? ""}`));
   await RAPIER3.init();
   ui.setLoading("\u6784\u5EFA\u573A\u666F\u2026");
   const canvas = $2("gl");
-  renderer = new THREE7.WebGLRenderer({ canvas, antialias: tier.antialias, powerPreference: "high-performance", alpha: false, stencil: false });
+  renderer = new THREE11.WebGLRenderer({ canvas, antialias: tier.antialias, powerPreference: "high-performance", alpha: false, stencil: false });
   renderer.info.autoReset = false;
   renderer.autoClear = false;
   canvas.addEventListener("webglcontextlost", (e) => {
@@ -3611,6 +4458,10 @@ ${e.filename ?? ""}:${e.lineno ?? ""}`));
   });
   const foot = buildLayout().footprint;
   kit = createSceneKit(renderer, tier, foot);
+  kit.captureEnv(renderer);
+  mats = new MaterialKit(tier);
+  mech = new Mech(mats, (m) => ui.toast(m));
+  kit.scene.add(mech.group);
   vm = new ViewModel();
   const maxT = CONFIG.tiers.high;
   fx = { dust: new DustSystem(maxT.dust, tier.dust), bits: new Bits(maxT.bits, tier.bits), flash: new Flashes() };
@@ -3638,6 +4489,7 @@ ${e.filename ?? ""}:${e.lineno ?? ""}`));
   document.addEventListener("visibilitychange", () => {
     skipFrame = true;
   });
+  window.__ruin = { player, mech: () => mech, building: () => building };
   ui.setLoading(null);
   ui.showStart(true);
   requestAnimationFrame(frame);

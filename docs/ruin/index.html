@@ -193,6 +193,22 @@ body[data-input="touch"] .desktop-only { display: none !important; }
   #topbar { left: auto; max-width: 52%; }
 }
 
+
+/* ───────── 电梯呼梯/选层面板（靠近电梯或在轿厢内出现） ───────── */
+#lift-panel {
+  position: fixed; z-index: 4; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--sab) + 14px + 82px + 64px);
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 16px;
+  border: 1px solid var(--line); background: var(--panel); pointer-events: auto;
+}
+#lift-status { font-weight: 700; color: var(--cyan); white-space: nowrap; font-size: 13px; }
+#lift-call { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--gold); color: var(--gold); background: transparent; font-weight: 800; }
+#lift-floors { display: flex; gap: 6px; }
+.lift-floor { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(10,34,43,.8); font-weight: 800; }
+.lift-floor.active { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 12px rgba(240,193,90,.4); }
+html.rot #lift-panel { bottom: calc(var(--sab) + 12px); max-width: 62%; }
+@media (orientation: landscape) and (max-height: 560px) { #lift-panel { bottom: calc(var(--sab) + 12px); max-width: 62%; } }
+
 /* ───────── 全屏覆盖层 ───────── */
 .overlay {
   position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -306,6 +322,12 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
 
     <button class="touch-only" id="btn-use" aria-label="使用工具">使用</button>
 
+    <div id="lift-panel" class="hide">
+      <span id="lift-status">电梯 1 层</span>
+      <button id="lift-call" aria-label="呼梯">呼梯</button>
+      <div id="lift-floors"></div>
+    </div>
+
     <div id="help" class="desktop-only"><b>WASD</b> 移动 · <b>左键</b> 使用 · <b>1/2</b> 工具 · <b>长按F</b> 引爆 · <b>X</b> 透视 · <b>T</b> 延时 · <b>G</b> 面板</div>
   </div>
 
@@ -318,6 +340,7 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
       <li class="desktop-only">点击进入后鼠标锁定：WASD 移动，鼠标转向</li>
       <li>用「锤」砸柱，或用「布雷」贴装药（可设延时，做差速起爆）</li>
       <li>先退到地面上的<b style="color:var(--gold)">金色安全线外</b>，再<b>长按「引爆」</b></li>
+      <li>楼里有电梯（走近点「呼梯」，进轿厢选层）；楼前广场东侧有扶梯，站上去会被带着走</li>
       <li>左上角性能面板记录坍塌期的帧间隔 P95 / 最大值；「数据」可复制报告</li>
     </ul>
     <button id="btn-start">进入</button>
@@ -338,6 +361,6 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
   </div>
 
   </div>
-<script type="module" src="./game.js?v=4"></script>
+<script type="module" src="./game.js?v=5"></script>
 </body>
 </html>
