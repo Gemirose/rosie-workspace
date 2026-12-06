@@ -1521,7 +1521,7 @@ import * as THREE5 from "three";
 import * as RAPIER2 from "@dimforge/rapier3d-compat";
 
 // src/rigid-bridge.ts
-import RAPIER from "@dimforge/rapier3d-compat";
+import * as RAPIER from "@dimforge/rapier3d-compat";
 var ZERO = { x: 0, y: 0, z: 0 };
 var add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 var sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -2387,6 +2387,10 @@ var Input = class {
     __publicField(this, "lookId", -1);
     __publicField(this, "lastX", 0);
     __publicField(this, "lastY", 0);
+    /* 外壳在竖屏时把整个画面旋转 90°（默认横屏，用户自然把手机横过来）；
+       触摸的原始坐标是竖屏坐标系，这里统一换算回画面坐标系。
+       是否旋转只认外壳脚本开关的 html.rot，避免 CSS 与输入各判一次、偶尔不一致。 */
+    __publicField(this, "lastRot", document.documentElement.classList.contains("rot"));
     this.mode = matchMedia("(pointer: coarse)").matches ? "touch" : "desktop";
     const I = CONFIG.input;
     for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault());
@@ -2394,6 +2398,13 @@ var Input = class {
       if (!e.target.closest(".scroll-ok")) e.preventDefault();
     }, { passive: false });
     document.addEventListener("contextmenu", (e) => e.preventDefault());
+    addEventListener("resize", () => {
+      const r = this.rotated();
+      if (r !== this.lastRot) {
+        this.lastRot = r;
+        this.resetTouch();
+      }
+    });
     layer.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse") {
         this.setMode("desktop");
@@ -2461,6 +2472,7 @@ var Input = class {
     };
     layer.addEventListener("pointerup", release);
     layer.addEventListener("pointercancel", release);
+    layer.addEventListener("lostpointercapture", release);
     document.addEventListener("pointerlockchange", () => {
       this.locked = document.pointerLockElement === canvas;
       if (!this.locked) this.useHeld = false;
@@ -2517,16 +2529,21 @@ var Input = class {
       hooks2.onDetonate(false);
     });
   }
-  /* 外壳在竖屏时把整个画面旋转 90°（默认横屏，用户自然把手机横过来）；
-     触摸的原始坐标是竖屏坐标系，这里统一换算回画面坐标系。 */
   rotated() {
-    return matchMedia("(orientation: portrait) and (pointer: coarse)").matches;
+    return document.documentElement.classList.contains("rot");
   }
   mapPt(e) {
-    return this.rotated() ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY };
+    const vw = document.documentElement.clientWidth || innerWidth;
+    return this.rotated() ? { x: e.clientY, y: vw - e.clientX } : { x: e.clientX, y: e.clientY };
   }
   mapDelta(rdx, rdy) {
     return this.rotated() ? { x: rdy, y: -rdx } : { x: rdx, y: rdy };
+  }
+  resetTouch() {
+    this.joyId = this.lookId = -1;
+    this.move.x = this.move.y = 0;
+    this.sprint = false;
+    this.joy.base.classList.remove("on");
   }
   setMode(m) {
     if (m === this.mode) return;
