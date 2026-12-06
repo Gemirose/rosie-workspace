@@ -1,54 +1,33 @@
-var __defProp = Object.defineProperty;
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
-
 // src/main.ts
-import * as THREE6 from "three";
+import * as THREE7 from "three";
 import * as RAPIER3 from "@dimforge/rapier3d-compat";
 
 // src/config.ts
 var CONFIG = {
   /* ───────── 画质分档 ───────── */
   tiers: {
-    high: { label: "\u9AD8", dprMax: 2, antialias: true, shadows: true, shadowMap: 2048, dust: 2400, bits: 420, activeBodies: 400, maxSubSteps: 4, playerLight: true, skyline: true },
-    mid: { label: "\u4E2D", dprMax: 1.5, antialias: false, shadows: true, shadowMap: 1024, dust: 1300, bits: 220, activeBodies: 280, maxSubSteps: 3, playerLight: true, skyline: true },
-    low: { label: "\u4F4E", dprMax: 1, antialias: false, shadows: false, shadowMap: 0, dust: 600, bits: 90, activeBodies: 160, maxSubSteps: 2, playerLight: false, skyline: false }
+    high: { label: "\u9AD8", dprMax: 2, antialias: true, shadows: true, shadowMap: 2048, shadowExtent: 90, dust: 2600, bits: 460, activeBodies: 400, maxSubSteps: 4, playerLight: true, viewDist: 760, envMap: true, patches: true, props: true, proxyDist: 1100 },
+    mid: { label: "\u4E2D", dprMax: 1.5, antialias: false, shadows: true, shadowMap: 1024, shadowExtent: 70, dust: 1400, bits: 240, activeBodies: 280, maxSubSteps: 3, playerLight: true, viewDist: 560, envMap: true, patches: true, props: true, proxyDist: 800 },
+    low: { label: "\u4F4E", dprMax: 1, antialias: false, shadows: false, shadowMap: 0, shadowExtent: 50, dust: 650, bits: 100, activeBodies: 160, maxSubSteps: 2, playerLight: false, viewDist: 380, envMap: false, patches: true, props: false, proxyDist: 520 }
   },
   quality: {
     initial: "auto",
     desktopDefault: "high",
     mobileDefault: "mid",
     lowEndDefault: "low",
-    // 手机且 deviceMemory<=2 或 CPU 核数<=4
-    /** 自动降档：滑动窗口内平均 FPS 低于阈值，连续 strikes 次 → 降一档（只降不升；坍塌测量期间不动） */
     autoDown: true,
     downFps: 38,
     windowSec: 2,
     strikes: 2,
-    graceSec: 5
-    // 开局/切档后多久内不评估（着色器编译会卡）
+    graceSec: 6,
+    /** 动态分辨率：在档位之内再微调 DPR（0.65~1.0 倍），比直接降档平滑 */
+    dynRes: { enabled: true, min: 0.65, step: 0.05, downMs: 24, upMs: 15, evalSec: 1 }
   },
   /* ───────── 模拟 ───────── */
-  sim: {
-    dt: 1 / 60,
-    gravity: -9.81,
-    solverIterations: 8,
-    // Rapier numSolverIterations；越大越稳越贵
-    settleSeconds: 1,
-    // 全部睡眠后再等多久才算"坍塌结束"
-    collapseTimeout: 45
-  },
-  /* ───────── 求解器（structure-solver.ts） ───────── */
-  solver: {
-    designSF: 2.2,
-    // 设计安全系数：越小楼越脆
-    rStable: 0.8,
-    // makeConfig 默认的 rStable 在 SF<3 时 >1，必须显式给
-    uWarn: 0.7,
-    uCreep: 0.9,
-    crushHold: 0.35
-  },
-  /* ───────── 桥接层（rigid-bridge.ts）；activeBodies 由画质档覆盖 ───────── */
+  sim: { dt: 1 / 60, gravity: -9.81, solverIterations: 8, settleSeconds: 1, collapseTimeout: 45 },
+  /* ───────── 求解器 ───────── */
+  solver: { designSF: 2.2, rStable: 0.8, uWarn: 0.7, uCreep: 0.9, crushHold: 0.35 },
+  /* ───────── 桥接层 ───────── */
   bridge: {
     crushDrop: 0.25,
     omegaBase: 0.05,
@@ -61,7 +40,7 @@ var CONFIG = {
     impactMinForce: 2e5,
     scatter: 2.5
   },
-  /* ───────── 建筑（layout.ts） ───────── */
+  /* ───────── 建筑通用参数；各原型在 archetypes 里覆盖 ───────── */
   building: {
     stories: 8,
     nx: 5,
@@ -74,13 +53,62 @@ var CONFIG = {
     sillH: 1,
     headerH: 0.9,
     doorBays: [1, 2],
-    // 正面（+z）底层留门的开间序号
-    density: { concrete: 2500, wall: 1800 },
-    hp: { column: 3e3, slab: 6e3, wall: 450 },
+    density: {
+      concrete: 2500,
+      wall: 1800,
+      glass: 25
+      /* kg/m² */
+    },
+    hp: { column: 3e3, slab: 6e3, wall: 450, core: 5e3, pane: 45, light: 40 },
     preDamagedLines: [0],
-    // 底层这些柱列（x 方向序号）开局就被侵蚀 → 最近的"弱点"
-    preDamagedHp: 0.4
+    preDamagedHp: 0.4,
+    style: "brick",
+    coreCell: [2, 1]
+    // 核心筒所在的开间格（bx, bz）
   },
+  /** 可激活（可拆）建筑原型。新增原型 = 在这里加一项 + layout.ts 里已有的参数化生成器 */
+  archetypes: {
+    oldtown8: { name: "\u8001\u57CE 8 \u5C42\u7816\u6DF7\u697C", stories: 8, storyH: 3.6, style: "brick", preDamagedLines: [0] },
+    tower14: { name: "CBD 14 \u5C42\u73BB\u7483\u5854", stories: 14, storyH: 3.8, style: "curtain", preDamagedLines: [0, 4] }
+  },
+  /* ───────── 开放世界（海岛） ───────── */
+  world: {
+    seed: 20260,
+    seaLevel: -1.6,
+    island: { cx: 20, cz: -120, rx: 640, rz: 520 },
+    plateau: { x0: -300, x1: 300, z0: -400, z1: 170, blend: 90 },
+    // CBD 台地：y=0 的平地，物理地面也是它
+    grid: { pitch: 110, street: 18, blockHalf: 46 },
+    // 街区间距 / 路宽 / 街区半宽
+    terrain: { chunk: 96, res: [36, 18, 8], lodDist: [170, 360], perFrame: 1, skirt: 4 },
+    lod: { dormantIn: 300, dormantOut: 380, interactRange: 36, maxActive: 1 },
+    spawn: { x: 0, z: 34 },
+    waterTexRes: 512,
+    bounds: 760,
+    wadeDepth: 1,
+    // 比海平面再深多少就走不进去
+    maxSlope: 1
+    // 可攀爬坡度（高度/水平距离）
+  },
+  /* ───────── 电梯（真实逻辑） ───────── */
+  elevator: {
+    speed: 2.6,
+    accel: 1.15,
+    doorTime: 1.2,
+    dwell: 3.4,
+    levelTol: 0.015,
+    hw: 1.15,
+    hd: 1.3,
+    wallT: 0.25,
+    // 井道内半宽/半深、井壁厚
+    doorW: 1.1,
+    cabinHW: 0.95,
+    cabinHD: 1.05,
+    cabinH: 2.3,
+    pit: 1.2
+  },
+  /** 扶梯：沿斜面速度（米/秒）；站在上面的玩家被带着走 */
+  escalator: { speed: 0.55, width: 1.1, rise: 3.8, run: 6.6, steps: 30 },
   /* ───────── 工具 ───────── */
   tools: {
     reach: 5,
@@ -90,41 +118,26 @@ var CONFIG = {
     chargeRadius: 3.6,
     chargeEnergy: 5200,
     delays: [0, 0.4, 0.8, 1.2, 2],
-    // 差速起爆可选延时（秒）
     holdToDetonate: 0.7,
-    // 长按多久才引爆（防误触）
     requireSafeDistance: true,
     safeMargin: 7
-    // 离楼体投影多远算安全
   },
   /* ───────── 玩家 / 相机 ───────── */
-  player: { eye: 1.65, radius: 0.32, walk: 3.4, sprint: 5.6, accel: 16, bounds: 62, spawnZ: 24 },
-  camera: { fovLandscape: 68, fovPortrait: 84, near: 0.06, far: 520 },
+  player: { eye: 1.65, radius: 0.32, walk: 3.4, sprint: 5.8, accel: 16, step: 0.45, evacSeconds: 1.4 },
+  camera: { fovLandscape: 68, fovPortrait: 84, near: 0.08, far: 2200 },
   /* ───────── 输入 ───────── */
-  input: {
-    lookSensTouch: 42e-4,
-    // 弧度 / 像素
-    lookSensMouse: 22e-4,
-    joyRadius: 58,
-    // 虚拟摇杆最大位移(px)
-    joyDead: 0.1,
-    joySprintAt: 0.92,
-    // 推到这个比例以上自动奔跑
-    touchLeftFrac: 0.45,
-    // 屏幕左侧多大比例归摇杆
-    pitchLimit: 1.45
-  },
+  input: { lookSensTouch: 42e-4, lookSensMouse: 22e-4, joyRadius: 58, joyDead: 0.1, joySprintAt: 0.92, touchLeftFrac: 0.45, pitchLimit: 1.45 },
   /* ───────── 视觉 ───────── */
   look: {
     exposure: 1,
     sunIntensity: 3,
-    hemiIntensity: 0.85,
-    fogDensity: 0.0105,
+    hemiIntensity: 0.55,
+    envIntensity: 1,
+    fogDensity: 42e-4,
     moodDecaySec: 9,
-    // 爆破后"暖金浑浊"褪回冷净的时间
-    shakeDecay: 3.2
+    shakeDecay: 3.2,
+    dustWave: true
   },
-  /* ───────── 性能面板 ───────── */
   perf: { window: 600, panelHz: 4 }
 };
 
@@ -182,30 +195,30 @@ function newStory(level) {
   };
 }
 var BuildingGraph = class {
+  n;
+  // 静态（生成时一次写入；联机时双方用同一 seed 生成，不需要传输）
+  kind;
+  story;
+  pos;
+  // xyz × n
+  half;
+  // xyz × n
+  mass;
+  cap0;
+  hp0;
+  // 动态
+  hp;
+  state;
+  soft;
+  // 刚度软化 minSoft..1（只降不升，相当于塑性屈服）
+  overload;
+  // 0..1，到 1 构件压溃
+  load;
+  // 最近一次求解得到的轴力（N），给结构透视着色
+  block;
+  // 所属刚体块 id，-1 = 仍在结构上
+  stories = [];
   constructor(specs, storyCount) {
-    __publicField(this, "n");
-    // 静态（生成时一次写入；联机时双方用同一 seed 生成，不需要传输）
-    __publicField(this, "kind");
-    __publicField(this, "story");
-    __publicField(this, "pos");
-    // xyz × n
-    __publicField(this, "half");
-    // xyz × n
-    __publicField(this, "mass");
-    __publicField(this, "cap0");
-    __publicField(this, "hp0");
-    // 动态
-    __publicField(this, "hp");
-    __publicField(this, "state");
-    __publicField(this, "soft");
-    // 刚度软化 minSoft..1（只降不升，相当于塑性屈服）
-    __publicField(this, "overload");
-    // 0..1，到 1 构件压溃
-    __publicField(this, "load");
-    // 最近一次求解得到的轴力（N），给结构透视着色
-    __publicField(this, "block");
-    // 所属刚体块 id，-1 = 仍在结构上
-    __publicField(this, "stories", []);
     const n = specs.length;
     this.n = n;
     this.kind = new Uint8Array(n);
@@ -258,16 +271,14 @@ var BuildingGraph = class {
   }
 };
 var Scratch = class {
-  constructor() {
-    __publicField(this, "fx", new Float64Array(0));
-    __publicField(this, "fz", new Float64Array(0));
-    __publicField(this, "fw", new Float64Array(0));
-    __publicField(this, "fl", new Float64Array(0));
-    __publicField(this, "fo", new Int32Array(0));
-    __publicField(this, "fa", new Uint8Array(0));
-    __publicField(this, "idx", new Int32Array(0));
-    __publicField(this, "hull", new Int32Array(0));
-  }
+  fx = new Float64Array(0);
+  fz = new Float64Array(0);
+  fw = new Float64Array(0);
+  fl = new Float64Array(0);
+  fo = new Int32Array(0);
+  fa = new Uint8Array(0);
+  idx = new Int32Array(0);
+  hull = new Int32Array(0);
   ensure(n) {
     if (this.fx.length >= n) return;
     const c = Math.max(n, 256);
@@ -318,15 +329,15 @@ function hullMargin(sc, k, cx, cz, out) {
   out.margin = best;
 }
 var capEff = (g, i, cfg) => g.cap0[i] * (1 - cfg.damageCapLoss * g.damage(i));
-function solveStory(g, s, W, Wx, Wz, cfg, sc, out) {
+function solveStory(g, s, W2, Wx, Wz, cfg, sc, out) {
   const st = g.stories[s];
   out.mode = 0 /* None */;
   out.maxUtil = 0;
   out.margin = Infinity;
   out.ratio = 1;
   out.tx = out.tz = out.px = out.pz = 0;
-  if (W <= 1) return;
-  const cx = Wx / W, cz = Wz / W;
+  if (W2 <= 1) return;
+  const cx = Wx / W2, cz = Wz / W2;
   out.cx = cx;
   out.cz = cz;
   sc.ensure(4 * st.supports.length);
@@ -352,7 +363,7 @@ function solveStory(g, s, W, Wx, Wz, cfg, sc, out) {
     out.mode = 1 /* Crush */;
     return;
   }
-  out.ratio = capSum / W / cfg.designSF;
+  out.ratio = capSum / W2 / cfg.designSF;
   const hk = convexHull(sc, nf);
   hullMargin(sc, hk, cx, cz, out);
   if (out.margin < cfg.minHullMargin) {
@@ -378,12 +389,12 @@ function solveStory(g, s, W, Wx, Wz, cfg, sc, out) {
     }
     const det = Ixx * Izz - Ixz * Ixz;
     if (!(Ixx * Izz > 0) || !(det > 1e-9 * Ixx * Izz)) break;
-    const mxp = W * (cx - xc), mzp = W * (cz - zc);
-    const a = W / K;
+    const mxp = W2 * (cx - xc), mzp = W2 * (cz - zc);
+    const a = W2 / K;
     const b = (mxp * Izz - mzp * Ixz) / det;
     const c = (mzp * Ixx - mxp * Ixz) / det;
     let tension = 0;
-    const tol = -1e-4 * (W / active);
+    const tol = -1e-4 * (W2 / active);
     for (let j = 0; j < nf; j++) if (sc.fa[j]) {
       const f = sc.fw[j] * (a + b * (sc.fx[j] - xc) + c * (sc.fz[j] - zc));
       sc.fl[j] = f;
@@ -426,23 +437,25 @@ function calibrate(g, cfg = DEFAULT_CFG) {
 }
 var StructureSolver = class {
   constructor(g, cfg = DEFAULT_CFG) {
-    __publicField(this, "g", g);
-    __publicField(this, "cfg", cfg);
-    __publicField(this, "sc", new Scratch());
-    __publicField(this, "res", newResult());
-    __publicField(this, "queue", []);
-    __publicField(this, "events", []);
-    __publicField(this, "sufM");
-    __publicField(this, "sufMx");
-    __publicField(this, "sufMz");
-    __publicField(this, "aggDirty", true);
-    __publicField(this, "tick", 0);
+    this.g = g;
+    this.cfg = cfg;
     const S = g.stories.length;
     this.sufM = new Float64Array(S + 1);
     this.sufMx = new Float64Array(S + 1);
     this.sufMz = new Float64Array(S + 1);
     this.refreshSuffix();
   }
+  g;
+  cfg;
+  sc = new Scratch();
+  res = newResult();
+  queue = [];
+  events = [];
+  sufM;
+  sufMx;
+  sufMz;
+  aggDirty = true;
+  tick = 0;
   /* ---- 对外：伤害入口（工具层调用，只在房主执行） ---- */
   markDirty(s) {
     const st = this.g.stories[s];
@@ -539,12 +552,12 @@ var StructureSolver = class {
     const dt = st.dtAccum;
     st.dtAccum = 0;
     st.lastVisit = ++this.tick;
-    const W = this.sufM[s] * G;
-    solveStory(g, s, W, this.sufMx[s] * G, this.sufMz[s] * G, cfg, this.sc, res);
+    const W2 = this.sufM[s] * G;
+    solveStory(g, s, W2, this.sufMx[s] * G, this.sufMz[s] * G, cfg, this.sc, res);
     st.ratio = res.ratio;
     st.margin = res.margin;
     st.maxUtil = res.maxUtil;
-    if (W > 1 && res.ratio < cfg.rFail) st.crushHold += dt;
+    if (W2 > 1 && res.ratio < cfg.rFail) st.crushHold += dt;
     else st.crushHold = Math.max(0, st.crushHold - dt);
     let mode = res.mode;
     if (mode === 0 /* None */ && st.crushHold >= cfg.crushHold) mode = 1 /* Crush */;
@@ -635,81 +648,117 @@ var StructureSolver = class {
 };
 
 // src/layout.ts
-function buildLayout(b = CONFIG.building) {
+var MAT = { CONCRETE: 0, BRICK: 1, GLASS: 2, METAL: 3, LIGHT: 4 };
+function buildLayout(arch = "oldtown8", origin = { x: 0, z: 0 }) {
+  const b = { ...CONFIG.building, ...CONFIG.archetypes[arch] };
+  const E = CONFIG.elevator;
   const { stories, nx, nz, bay, storyH: h, slabT, colSize: cs, wallT, sillH, headerH } = b;
-  const xs = (i) => (i - (nx - 1) / 2) * bay;
-  const zs = (i) => (i - (nz - 1) / 2) * bay;
+  const xs = (i) => origin.x + (i - (nx - 1) / 2) * bay;
+  const zs = (i) => origin.z + (i - (nz - 1) / 2) * bay;
   const colH = h - slabT;
-  const specs = [];
-  const colId = [];
-  const facade = [];
-  const blockers = [];
+  const specs = [], matOf = [];
+  const push = (s, m) => {
+    specs.push(s);
+    matOf.push(m);
+    return specs.length - 1;
+  };
+  const colId = [], slabsByStory = [], facade = [], blockersByStory = [];
+  const slabLights = [];
   const wallLen = bay - cs;
+  const [bx, bz] = b.coreCell;
+  const cellX0 = xs(bx), cellX1 = xs(bx + 1), cellZ0 = zs(bz), cellZ1 = zs(bz + 1);
+  const ecx = (cellX0 + cellX1) / 2, ecz = (cellZ0 + cellZ1) / 2;
+  const wt = E.wallT, hw = E.hw, hd = E.hd, dw = E.doorW / 2;
+  const jw = (hw + wt - dw) / 2;
+  const frontZ = ecz + hd + wt / 2;
+  const anchor = [], coreNodes = [];
+  let machineNode = -1;
   for (let s = 0; s < stories; s++) {
-    const y0 = s * h;
+    const y0 = s * h, cy = y0 + colH / 2;
     colId.push([]);
+    slabsByStory.push([]);
+    blockersByStory.push([]);
+    const bl = blockersByStory[s];
     for (let ix = 0; ix < nx; ix++) {
       colId[s].push([]);
       for (let iz = 0; iz < nz; iz++) {
-        colId[s][ix].push(specs.length);
-        specs.push({
-          kind: 0 /* Column */,
-          story: s,
-          x: xs(ix),
-          y: y0 + colH / 2,
-          z: zs(iz),
-          hx: cs / 2,
-          hy: colH / 2,
-          hz: cs / 2,
-          mass: cs * cs * colH * b.density.concrete,
-          hp: b.hp.column
-        });
-        if (s === 0) blockers.push({ minX: xs(ix) - cs / 2, maxX: xs(ix) + cs / 2, minZ: zs(iz) - cs / 2, maxZ: zs(iz) + cs / 2, nodes: [colId[0][ix][iz]] });
+        const id = push({ kind: 0 /* Column */, story: s, x: xs(ix), y: cy, z: zs(iz), hx: cs / 2, hy: colH / 2, hz: cs / 2, mass: cs * cs * colH * b.density.concrete, hp: b.hp.column }, MAT.CONCRETE);
+        colId[s][ix].push(id);
+        bl.push({ minX: xs(ix) - cs / 2, maxX: xs(ix) + cs / 2, minZ: zs(iz) - cs / 2, maxZ: zs(iz) + cs / 2, nodes: [id], story: s });
       }
     }
-    for (let ix = 0; ix < nx - 1; ix++) for (let iz = 0; iz < nz - 1; iz++) {
-      specs.push({
+    const slabRect = (x0, x1, z0, z1) => {
+      const id = push({
         kind: 4 /* Slab */,
         story: s,
-        x: (xs(ix) + xs(ix + 1)) / 2,
+        x: (x0 + x1) / 2,
         y: y0 + h - slabT / 2,
-        z: (zs(iz) + zs(iz + 1)) / 2,
-        hx: bay / 2,
+        z: (z0 + z1) / 2,
+        hx: (x1 - x0) / 2,
         hy: slabT / 2,
-        hz: bay / 2,
-        mass: bay * bay * slabT * b.density.concrete,
+        hz: (z1 - z0) / 2,
+        mass: (x1 - x0) * (z1 - z0) * slabT * b.density.concrete,
         hp: b.hp.slab
-      });
+      }, MAT.CONCRETE);
+      slabsByStory[s].push(id);
+      return id;
+    };
+    for (let ix = 0; ix < nx - 1; ix++) for (let iz = 0; iz < nz - 1; iz++) {
+      const x0 = xs(ix), x1 = xs(ix + 1), z0 = zs(iz), z1 = zs(iz + 1);
+      if (ix === bx && iz === bz) {
+        const ox0 = ecx - hw - wt, ox1 = ecx + hw + wt, oz0 = ecz - hd - wt, oz1 = ecz + hd + wt;
+        slabRect(x0, ox0, z0, z1);
+        slabRect(ox1, x1, z0, z1);
+        slabRect(ox0, ox1, z0, oz0);
+        slabRect(ox0, ox1, oz1, z1);
+      } else {
+        const sid = slabRect(x0, x1, z0, z1);
+        const lid = push({ kind: 6 /* Fixture */, story: s, x: (x0 + x1) / 2, y: y0 + h - slabT - 0.05, z: (z0 + z1) / 2, hx: 1.6, hy: 0.03, hz: 0.07, mass: 12, hp: b.hp.light }, MAT.LIGHT);
+        slabLights.push([sid, lid]);
+      }
     }
+    const core = (x, z, hx, hz) => {
+      const id = push({ kind: 2 /* Core */, story: s, x, y: cy, z, hx, hy: colH / 2, hz, mass: 4 * hx * hz * colH * b.density.concrete, hp: b.hp.core }, MAT.CONCRETE);
+      coreNodes.push(id);
+      bl.push({ minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz, nodes: [id], story: s });
+      return id;
+    };
+    anchor.push(core(ecx, ecz - hd - wt / 2, hw + wt, wt / 2));
+    core(ecx - hw - wt / 2, ecz, wt / 2, hd);
+    core(ecx + hw + wt / 2, ecz, wt / 2, hd);
+    core(ecx - dw - jw, frontZ, jw, wt / 2);
+    core(ecx + dw + jw, frontZ, jw, wt / 2);
+    const headTop = y0 + colH, headBot = y0 + 2.1;
+    coreNodes.push(push({ kind: 3 /* Beam */, story: s, x: ecx, y: (headTop + headBot) / 2, z: frontZ, hx: dw, hy: (headTop - headBot) / 2, hz: wt / 2, mass: 2 * dw * (headTop - headBot) * wt * b.density.concrete, hp: b.hp.core }, MAT.CONCRETE));
     const addWall = (side, k) => {
       const alongX = side === "n" || side === "s";
       const ca = alongX ? colId[s][k][side === "n" ? nz - 1 : 0] : colId[s][side === "e" ? nx - 1 : 0][k];
       const cb = alongX ? colId[s][k + 1][side === "n" ? nz - 1 : 0] : colId[s][side === "e" ? nx - 1 : 0][k + 1];
       const cx = alongX ? (xs(k) + xs(k + 1)) / 2 : side === "e" ? xs(nx - 1) : xs(0);
       const cz = alongX ? side === "n" ? zs(nz - 1) : zs(0) : (zs(k) + zs(k + 1)) / 2;
-      const hx = alongX ? wallLen / 2 : wallT / 2, hz = alongX ? wallT / 2 : wallLen / 2;
       const door = s === 0 && side === "n" && b.doorBays.includes(k);
+      const hx = alongX ? wallLen / 2 : wallT / 2, hz = alongX ? wallT / 2 : wallLen / 2;
+      const phx = alongX ? wallLen / 2 : 0.03, phz = alongX ? 0.03 : wallLen / 2;
       const ids = [];
-      const part = (p, hgt, yc) => {
-        const id = specs.length;
+      const part = (p, kind, hgt, yc, mat, ex, ez, mass, hp) => {
+        const id = push({ kind, story: s, x: cx, y: yc, z: cz, hx: ex, hy: hgt / 2, hz: ez, mass, hp }, mat);
         ids.push(id);
-        specs.push({
-          kind: 5 /* Facade */,
-          story: s,
-          x: cx,
-          y: yc,
-          z: cz,
-          hx,
-          hy: hgt / 2,
-          hz,
-          mass: wallLen * hgt * wallT * b.density.wall,
-          hp: b.hp.wall
-        });
         facade.push({ node: id, story: s, side, part: p, colA: ca, colB: cb });
       };
-      if (!door) part("sill", sillH, y0 + sillH / 2);
-      part("header", headerH, y0 + colH - headerH / 2);
-      if (s === 0 && !door) blockers.push({ minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz, nodes: ids });
+      const wmass = (hgt) => wallLen * hgt * wallT * b.density.wall;
+      if (b.style === "brick") {
+        const gap = colH - sillH - headerH;
+        if (!door) {
+          part("sill", 5 /* Facade */, sillH, y0 + sillH / 2, MAT.BRICK, hx, hz, wmass(sillH), b.hp.wall);
+          part("pane", 6 /* Fixture */, gap, y0 + sillH + gap / 2, MAT.GLASS, phx, phz, wallLen * gap * b.density.glass, b.hp.pane);
+        }
+        part("header", 5 /* Facade */, headerH, y0 + colH - headerH / 2, MAT.BRICK, hx, hz, wmass(headerH), b.hp.wall);
+      } else if (!door) {
+        const sp = 0.9, gh = colH - sp;
+        part("spandrel", 5 /* Facade */, sp, y0 + sp / 2, MAT.METAL, hx, hz, wallLen * sp * 0.3 * 400, b.hp.wall);
+        part("pane", 6 /* Fixture */, gh, y0 + sp + gh / 2, MAT.GLASS, phx, phz, wallLen * gh * b.density.glass, b.hp.pane);
+      }
+      if (!door) bl.push({ minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz, nodes: ids, story: s });
     };
     for (let k = 0; k < nx - 1; k++) {
       addWall("n", k);
@@ -720,17 +769,42 @@ function buildLayout(b = CONFIG.building) {
       addWall("w", k);
     }
   }
+  machineNode = push({ kind: 5 /* Facade */, story: stories - 1, x: ecx, y: stories * h + 1.3, z: ecz, hx: hw + wt, hy: 1.3, hz: hd + wt, mass: 6e3, hp: 900 }, MAT.CONCRETE);
   const preDamaged = [];
   for (const ix of b.preDamagedLines) for (let iz = 0; iz < nz; iz++) preDamaged.push(colId[0][ix][iz]);
   return {
+    arch,
+    style: b.style,
+    origin,
     specs,
+    matOf,
     stories,
+    storyH: h,
+    slabT,
     colId,
+    slabsByStory,
+    slabLights,
     facade,
-    blockers,
+    blockersByStory,
     preDamaged,
     height: stories * h,
-    footprint: { minX: xs(0) - cs / 2, maxX: xs(nx - 1) + cs / 2, minZ: zs(0) - cs / 2, maxZ: zs(nz - 1) + cs / 2 }
+    footprint: { minX: xs(0) - cs / 2, maxX: xs(nx - 1) + cs / 2, minZ: zs(0) - cs / 2, maxZ: zs(nz - 1) + cs / 2 },
+    elevator: {
+      cx: ecx,
+      cz: ecz,
+      hw,
+      hd,
+      wallT: wt,
+      doorW: E.doorW,
+      floors: stories,
+      floorY: Array.from({ length: stories }, (_, k) => k * h),
+      frontZ,
+      panel: { x: ecx + dw + jw * 0.55, z: ecz + hd + wt + 0.03 },
+      anchor,
+      machineNode,
+      coreNodes
+    },
+    floorY: (k) => k * h
   };
 }
 
@@ -808,55 +882,6 @@ function brickTexture(size = 256) {
   x.putImageData(img, 0, 0);
   return tex(c);
 }
-function roadTexture() {
-  const W = 1024, H = 128, [c, x] = mk(W, H), r = rng(5);
-  x.fillStyle = "#262d33";
-  x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 5e3; i++) {
-    x.fillStyle = `rgba(${r() < 0.5 ? "255,255,255" : "0,0,0"},${r() * 0.06})`;
-    x.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2);
-  }
-  const ppm = W / 120;
-  x.fillStyle = "rgba(220,206,160,0.85)";
-  x.fillRect(0, 6, W, 2);
-  x.fillRect(0, H - 8, W, 2);
-  for (let px = 0; px < W; px += 6 * ppm) x.fillRect(px, H / 2 - 1.5, 3 * ppm, 3);
-  x.fillStyle = "rgba(214,222,226,0.8)";
-  for (let k = -5; k <= 5; k++) x.fillRect(W / 2 + k * 0.9 * ppm - 0.2 * ppm, 14, 0.5 * ppm, H - 28);
-  return tex(c);
-}
-function groundTexture() {
-  const S = 256, [c, x] = mk(S, S), r = rng(77), n = tileNoise(S, 8, r);
-  const img = x.createImageData(S, S);
-  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-    const v = 0.8 + 0.14 * n(i, j) + (r() - 0.5) * 0.1, k = (j * S + i) * 4;
-    img.data[k] = img.data[k + 1] = img.data[k + 2] = 255 * v;
-    img.data[k + 3] = 255;
-  }
-  x.putImageData(img, 0, 0);
-  return tex(c);
-}
-function skylineTexture() {
-  const W = 2048, H = 256, [c, x] = mk(W, H), r = rng(3);
-  const layer = (color, minH, maxH, win) => {
-    let px = -20;
-    while (px < W) {
-      const w = 26 + r() * 60, h = minH + r() * (maxH - minH);
-      x.fillStyle = color;
-      x.fillRect(px, H - h, w, h);
-      for (let wy = H - h + 8; wy < H - 6; wy += 9) for (let wx = px + 5; wx < px + w - 5; wx += 8)
-        if (r() < win) {
-          x.fillStyle = `rgba(240,196,118,${0.35 + r() * 0.5})`;
-          x.fillRect(wx, wy, 3, 4);
-        }
-      px += w + r() * 10;
-    }
-  };
-  layer("#1d4553", 90, 230, 0.05);
-  layer("#143543", 50, 150, 0.04);
-  layer("#0d2a36", 20, 80, 0.02);
-  return tex(c);
-}
 function windowsTexture() {
   const S = 128, [c, x] = mk(S, S), r = rng(41);
   x.fillStyle = "#21404c";
@@ -915,8 +940,9 @@ var PAL = {
 };
 function createSceneKit(renderer2, tier2, foot) {
   const L = CONFIG.look;
+  const FOG = L.fogDensity * 0.38;
   const scene = new THREE2.Scene();
-  scene.fog = new THREE2.FogExp2(PAL.fogCold.clone(), L.fogDensity);
+  scene.fog = new THREE2.FogExp2(PAL.fogCold.clone(), FOG);
   scene.background = PAL.fogCold.clone();
   const camera = new THREE2.PerspectiveCamera(CONFIG.camera.fovLandscape, 1, CONFIG.camera.near, CONFIG.camera.far);
   camera.rotation.order = "YXZ";
@@ -926,18 +952,18 @@ function createSceneKit(renderer2, tier2, foot) {
   renderer2.shadowMap.type = THREE2.PCFSoftShadowMap;
   const sunDir = new THREE2.Vector3(-0.75, 0.42, 0.5).normalize();
   const sun = new THREE2.DirectionalLight(PAL.sunCold.clone(), L.sunIntensity);
-  sun.position.copy(sunDir).multiplyScalar(120);
+  sun.position.copy(sunDir).multiplyScalar(180);
   sun.castShadow = tier2.shadows;
-  sun.shadow.camera.left = -34;
-  sun.shadow.camera.right = 34;
-  sun.shadow.camera.top = 34;
-  sun.shadow.camera.bottom = -34;
+  sun.shadow.camera.left = -tier2.shadowExtent;
+  sun.shadow.camera.right = tier2.shadowExtent;
+  sun.shadow.camera.top = tier2.shadowExtent;
+  sun.shadow.camera.bottom = -tier2.shadowExtent;
   sun.shadow.camera.near = 20;
-  sun.shadow.camera.far = 260;
+  sun.shadow.camera.far = 420;
   sun.shadow.bias = -4e-4;
   sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
-  const hemi = new THREE2.HemisphereLight(PAL.hemiSkyCold.clone(), PAL.hemiGround.clone(), L.hemiIntensity);
+  const hemi = new THREE2.HemisphereLight(PAL.hemiSkyCold.clone(), PAL.hemiGround.clone(), L.hemiIntensity * 1.6);
   const rim = new THREE2.DirectionalLight(PAL.rimCold.clone(), 0.55);
   rim.position.set(60, 30, -70);
   scene.add(hemi, rim);
@@ -980,93 +1006,10 @@ function createSceneKit(renderer2, tier2, foot) {
       }`
     )
   });
-  const sky = new THREE2.Mesh(new THREE2.SphereGeometry(450, 24, 14), skyMat);
+  const sky = new THREE2.Mesh(new THREE2.SphereGeometry(1500, 24, 14), skyMat);
   sky.frustumCulled = false;
   sky.renderOrder = -10;
   scene.add(sky);
-  const skyTex = skylineTexture();
-  skyTex.repeat.set(1, 1);
-  const skyline = new THREE2.Mesh(
-    new THREE2.CylinderGeometry(400, 400, 120, 48, 1, true),
-    new THREE2.MeshBasicMaterial({ map: skyTex, side: THREE2.BackSide, transparent: true, depthWrite: false, fog: true })
-  );
-  skyline.position.y = 50;
-  skyline.frustumCulled = false;
-  skyline.renderOrder = -9;
-  scene.add(skyline);
-  const blocks = new THREE2.Group();
-  const winTex = windowsTexture();
-  const rnd = /* @__PURE__ */ (() => {
-    let a = 99;
-    return () => (a = a * 16807 % 2147483647) / 2147483647;
-  })();
-  const spots = [
-    // x, z, w(=d), h
-    [-48, -16, 20, 38],
-    [-46, 14, 16, 26],
-    [-70, -2, 18, 52],
-    [50, -12, 22, 44],
-    [52, 12, 14, 24],
-    [74, 0, 18, 58],
-    [-20, -52, 26, 40],
-    [14, -56, 22, 56],
-    [40, -48, 18, 30],
-    [-36, -60, 20, 34],
-    [-86, 30, 20, 40],
-    [88, 34, 20, 36]
-  ];
-  for (const [x, z, w, h] of spots) {
-    const t = winTex.clone();
-    t.needsUpdate = true;
-    t.repeat.set(w / 6, h / 7);
-    const m2 = new THREE2.Mesh(
-      new THREE2.BoxGeometry(w, h, w * (0.8 + rnd() * 0.4)),
-      new THREE2.MeshStandardMaterial({ map: t, roughness: 0.9, metalness: 0 })
-    );
-    m2.position.set(x, h / 2, z);
-    m2.castShadow = true;
-    m2.receiveShadow = true;
-    blocks.add(m2);
-  }
-  scene.add(blocks);
-  const gtex = groundTexture();
-  gtex.repeat.set(120, 120);
-  const ground = new THREE2.Mesh(new THREE2.PlaneGeometry(900, 900), new THREE2.MeshStandardMaterial({ map: gtex, color: "#2f3a42", roughness: 0.95 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
-  const padTex = groundTexture();
-  padTex.repeat.set(16, 14);
-  const pad = new THREE2.Mesh(new THREE2.BoxGeometry(52, 0.12, 40), new THREE2.MeshStandardMaterial({ map: padTex, color: "#5d6d76", roughness: 0.9 }));
-  pad.position.set(0, 0.06, -4);
-  pad.receiveShadow = true;
-  scene.add(pad);
-  const walkTex = groundTexture();
-  walkTex.repeat.set(60, 2);
-  const mkWalk = (z) => {
-    const w = new THREE2.Mesh(new THREE2.BoxGeometry(160, 0.16, 4), new THREE2.MeshStandardMaterial({ map: walkTex, color: "#6f8088", roughness: 0.9 }));
-    w.position.set(0, 0.08, z);
-    w.receiveShadow = true;
-    scene.add(w);
-  };
-  mkWalk(18);
-  mkWalk(36);
-  const rtex = roadTexture();
-  const road = new THREE2.Mesh(new THREE2.PlaneGeometry(120, 14), new THREE2.MeshStandardMaterial({ map: rtex, roughness: 0.92 }));
-  road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.02, 27);
-  road.receiveShadow = true;
-  scene.add(road);
-  const lampXs = [-48, -24, 0, 24, 48];
-  const poles = new THREE2.InstancedMesh(new THREE2.CylinderGeometry(0.1, 0.14, 7, 8), new THREE2.MeshStandardMaterial({ color: "#2b3a42", roughness: 0.7 }), lampXs.length);
-  const heads = new THREE2.InstancedMesh(new THREE2.SphereGeometry(0.34, 10, 8), new THREE2.MeshBasicMaterial({ color: "#cdeff5", fog: false }), lampXs.length);
-  const m4 = new THREE2.Matrix4();
-  lampXs.forEach((x, i) => {
-    poles.setMatrixAt(i, m4.makeTranslation(x, 3.5, 18));
-    heads.setMatrixAt(i, m4.makeTranslation(x, 7.1, 18));
-  });
-  poles.castShadow = true;
-  scene.add(poles, heads);
   const m = CONFIG.tools.safeMargin;
   const sx0 = foot.minX - m, sx1 = foot.maxX + m, sz0 = foot.minZ - m, sz1 = foot.maxZ + m;
   const dash = dashTexture();
@@ -1090,7 +1033,7 @@ function createSceneKit(renderer2, tier2, foot) {
     k = Math.max(0, Math.min(1, k));
     scene.background.copy(PAL.fogCold).lerp(PAL.fogGold, k);
     fog.color.copy(PAL.fogCold).lerp(PAL.fogGold, k);
-    fog.density = L.fogDensity * (1 + 0.9 * k);
+    fog.density = FOG * (1 + 0.9 * k);
     sun.color.copy(PAL.sunCold).lerp(PAL.sunGold, k);
     sun.intensity = L.sunIntensity * (1 - 0.25 * k);
     hemi.color.copy(PAL.hemiSkyCold).lerp(PAL.hemiSkyGold, k);
@@ -1103,6 +1046,14 @@ function createSceneKit(renderer2, tier2, foot) {
   }
   function applyTier2(t) {
     sun.castShadow = t.shadows;
+    const sc = sun.shadow.camera;
+    if (sc.right !== t.shadowExtent) {
+      sc.left = -t.shadowExtent;
+      sc.right = t.shadowExtent;
+      sc.top = t.shadowExtent;
+      sc.bottom = -t.shadowExtent;
+      sc.updateProjectionMatrix();
+    }
     if (t.shadows && t.shadowMap !== sun.shadow.mapSize.x) {
       sun.shadow.mapSize.set(t.shadowMap, t.shadowMap);
       const sh = sun.shadow;
@@ -1112,8 +1063,6 @@ function createSceneKit(renderer2, tier2, foot) {
       }
     }
     playerLight.visible = t.playerLight;
-    skyline.visible = t.skyline;
-    blocks.visible = t.skyline;
   }
   applyTier2(tier2);
   function resize2(w, h) {
@@ -1123,7 +1072,8 @@ function createSceneKit(renderer2, tier2, foot) {
   }
   function follow(px, py, pz) {
     sky.position.copy(camera.position);
-    skyline.position.set(camera.position.x, 50, camera.position.z);
+    sun.position.set(px + sunDir.x * 180, py + sunDir.y * 180, pz + sunDir.z * 180);
+    sun.target.position.set(px, 0, pz);
     playerLight.position.set(px, py + 0.2, pz);
   }
   setMood(0);
@@ -1134,16 +1084,16 @@ function createSceneKit(renderer2, tier2, foot) {
 import * as THREE3 from "three";
 var ease = (t) => t * t * (3 - 2 * t);
 var ViewModel = class {
+  scene = new THREE3.Scene();
+  root = new THREE3.Group();
+  tools = [];
+  swingT = -1;
+  pending = null;
+  punchT = -1;
+  holdShake = 0;
+  time = 0;
+  current = 0;
   constructor() {
-    __publicField(this, "scene", new THREE3.Scene());
-    __publicField(this, "root", new THREE3.Group());
-    __publicField(this, "tools", []);
-    __publicField(this, "swingT", -1);
-    __publicField(this, "pending", null);
-    __publicField(this, "punchT", -1);
-    __publicField(this, "holdShake", 0);
-    __publicField(this, "time", 0);
-    __publicField(this, "current", 0);
     const key = new THREE3.DirectionalLight("#ffd9a0", 2.2);
     key.position.set(-1, 1.4, 1);
     const fill = new THREE3.HemisphereLight("#7cc4d6", "#1b2a30", 0.9);
@@ -1243,21 +1193,21 @@ var ViewModel = class {
 // src/dust.ts
 import * as THREE4 from "three";
 var DustSystem = class {
+  mesh;
+  geo = new THREE4.InstancedBufferGeometry();
+  aOrigin;
+  aVel;
+  aTime;
+  aParams;
+  mat;
+  cap;
+  max;
+  head = 0;
+  dirty = false;
+  t0 = performance.now();
+  /** 近期发射量累计，main 取走后换算成"浑浊度"情绪 */
+  level = 0;
   constructor(maxCap, cap) {
-    __publicField(this, "mesh");
-    __publicField(this, "geo", new THREE4.InstancedBufferGeometry());
-    __publicField(this, "aOrigin");
-    __publicField(this, "aVel");
-    __publicField(this, "aTime");
-    __publicField(this, "aParams");
-    __publicField(this, "mat");
-    __publicField(this, "cap");
-    __publicField(this, "max");
-    __publicField(this, "head", 0);
-    __publicField(this, "dirty", false);
-    __publicField(this, "t0", performance.now());
-    /** 近期发射量累计，main 取走后换算成"浑浊度"情绪 */
-    __publicField(this, "level", 0);
     this.max = maxCap;
     this.cap = Math.min(cap, maxCap);
     const base = new THREE4.PlaneGeometry(1, 1);
@@ -1369,32 +1319,32 @@ var DustSystem = class {
   }
 };
 var Bits = class {
+  mesh;
+  max;
+  cap;
+  head = 0;
+  px;
+  py;
+  pz;
+  vx;
+  vy;
+  vz;
+  rx;
+  ry;
+  rz;
+  wx;
+  wy;
+  wz;
+  sz;
+  life;
+  m = new THREE4.Matrix4();
+  e = new THREE4.Euler();
+  q = new THREE4.Quaternion();
+  p = new THREE4.Vector3();
+  s = new THREE4.Vector3();
+  col = new THREE4.Color();
+  mapTex;
   constructor(maxCap, cap) {
-    __publicField(this, "mesh");
-    __publicField(this, "max");
-    __publicField(this, "cap");
-    __publicField(this, "head", 0);
-    __publicField(this, "px");
-    __publicField(this, "py");
-    __publicField(this, "pz");
-    __publicField(this, "vx");
-    __publicField(this, "vy");
-    __publicField(this, "vz");
-    __publicField(this, "rx");
-    __publicField(this, "ry");
-    __publicField(this, "rz");
-    __publicField(this, "wx");
-    __publicField(this, "wy");
-    __publicField(this, "wz");
-    __publicField(this, "sz");
-    __publicField(this, "life");
-    __publicField(this, "m", new THREE4.Matrix4());
-    __publicField(this, "e", new THREE4.Euler());
-    __publicField(this, "q", new THREE4.Quaternion());
-    __publicField(this, "p", new THREE4.Vector3());
-    __publicField(this, "s", new THREE4.Vector3());
-    __publicField(this, "col", new THREE4.Color());
-    __publicField(this, "mapTex");
     this.max = maxCap;
     this.cap = Math.min(cap, maxCap);
     const f = () => new Float32Array(maxCap);
@@ -1483,10 +1433,10 @@ var Bits = class {
   }
 };
 var Flashes = class {
+  group = new THREE4.Group();
+  items = [];
+  tex = radialTexture();
   constructor(n = 6) {
-    __publicField(this, "group", new THREE4.Group());
-    __publicField(this, "items", []);
-    __publicField(this, "tex", radialTexture());
     for (let i = 0; i < n; i++) {
       const s = new THREE4.Sprite(new THREE4.SpriteMaterial({ map: this.tex, color: "#ffd28a", blending: THREE4.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
       s.visible = false;
@@ -1546,27 +1496,11 @@ var DEFAULT_BRIDGE = {
   scatter: 2.5
 };
 var RigidBridge = class {
-  constructor(world, solver, cfg = DEFAULT_BRIDGE, rng2 = Math.random) {
-    __publicField(this, "world", world);
-    __publicField(this, "solver", solver);
-    __publicField(this, "cfg", cfg);
-    __publicField(this, "rng", rng2);
-    __publicField(this, "eq", new RAPIER.EventQueue(true));
-    /** 粒子/尘埃特效钩子：节点永久消失时调用（渲染层在这里生成碎玻璃、扬尘） */
-    __publicField(this, "onDebris");
-    __publicField(this, "fixed");
-    __publicField(this, "nodeCol", /* @__PURE__ */ new Map());
-    // 节点 → 静态碰撞体
-    __publicField(this, "handleNode", /* @__PURE__ */ new Map());
-    // 碰撞体句柄 → 节点
-    __publicField(this, "chunks", /* @__PURE__ */ new Map());
-    // 活跃动态块
-    __publicField(this, "frozen", /* @__PURE__ */ new Map());
-    // 已冻结成静态碎石的块
-    __publicField(this, "handleChunk", /* @__PURE__ */ new Map());
-    __publicField(this, "pendingFracture", /* @__PURE__ */ new Map());
-    // chunkId → 本步最大接触力
-    __publicField(this, "nextId", 1);
+  constructor(world, solver, cfg = DEFAULT_BRIDGE, rng3 = Math.random) {
+    this.world = world;
+    this.solver = solver;
+    this.cfg = cfg;
+    this.rng = rng3;
     const g = solver.g;
     this.fixed = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     for (let i = 0; i < g.n; i++) {
@@ -1577,6 +1511,28 @@ var RigidBridge = class {
       this.handleNode.set(c.handle, i);
     }
   }
+  world;
+  solver;
+  cfg;
+  rng;
+  eq = new RAPIER.EventQueue(true);
+  /** 粒子/尘埃特效钩子：节点永久消失时调用（渲染层在这里生成碎玻璃、扬尘） */
+  onDebris;
+  /** 新刚体块诞生（整块脱离 / 拆分出子块）时调用；parent 为 null 表示整块首次脱离。电梯轿厢靠它跟着结构块走 */
+  onChunk;
+  fixed;
+  nodeCol = /* @__PURE__ */ new Map();
+  // 节点 → 静态碰撞体
+  handleNode = /* @__PURE__ */ new Map();
+  // 碰撞体句柄 → 节点
+  chunks = /* @__PURE__ */ new Map();
+  // 活跃动态块
+  frozen = /* @__PURE__ */ new Map();
+  // 已冻结成静态碎石的块
+  handleChunk = /* @__PURE__ */ new Map();
+  pendingFracture = /* @__PURE__ */ new Map();
+  // chunkId → 本步最大接触力
+  nextId = 1;
   /* ───────── 入口 1：消费求解器事件 ───────── */
   onSolverEvent(ev) {
     if (ev.t === "gone") {
@@ -1637,6 +1593,7 @@ var RigidBridge = class {
       this.handleChunk.set(col.handle, chunk);
     }
     this.chunks.set(id, chunk);
+    this.onChunk?.(chunk, parent);
     return chunk;
   }
   /**
@@ -1681,11 +1638,16 @@ var RigidBridge = class {
     return out;
   }
   /* ───────── 入口 2：每步物理 + 接触力事件 ───────── */
+  /** 单楼独立运行时用；开放世界里改用 PhysicsWorld.step()（共享一次 world.step） */
   step() {
     this.world.step(this.eq);
     this.eq.drainContactForceEvents((ev) => {
       this.onForce(ev.collider1(), ev.collider2(), ev.totalForceMagnitude());
     });
+    this.flush();
+  }
+  /** 处理本步累积的拆块请求与刚体预算回收 */
+  flush() {
     for (const [id, F] of this.pendingFracture) {
       const c = this.chunks.get(id);
       if (c) this.fracture(c, F);
@@ -1693,6 +1655,7 @@ var RigidBridge = class {
     this.pendingFracture.clear();
     this.reclaim();
   }
+  /** 由 PhysicsWorld 在事件分发时调用（多栋楼共享一个世界时，每个桥接层只认自己的碰撞体句柄） */
   onForce(a, b, F) {
     const cfg = this.cfg;
     for (const [x, y] of [[a, b], [b, a]]) {
@@ -1791,8 +1754,29 @@ var RigidBridge = class {
   forEachChunk(cb) {
     for (const c of this.chunks.values()) cb(c, c.body.translation(), c.body.rotation(), c.body.isSleeping());
   }
+  /** 含已冻结的碎石块：烘焙成"废墟"时需要全部最终位姿 */
+  forEachChunkAll(cb) {
+    for (const c of this.chunks.values()) cb(c, c.body.translation(), c.body.rotation());
+    for (const c of this.frozen.values()) cb(c, c.body.translation(), c.body.rotation());
+  }
+  getChunk(id) {
+    return this.chunks.get(id) ?? this.frozen.get(id);
+  }
   get activeBodies() {
     return this.chunks.size;
+  }
+  /** 移除本楼在物理世界里的全部东西（静态碰撞体、动态/冻结块、固定刚体），用于"完成任务/重置" */
+  dispose() {
+    for (const c of this.nodeCol.values()) this.world.removeCollider(c, false);
+    this.nodeCol.clear();
+    this.handleNode.clear();
+    for (const c of this.chunks.values()) this.world.removeRigidBody(c.body);
+    for (const c of this.frozen.values()) this.world.removeRigidBody(c.body);
+    this.chunks.clear();
+    this.frozen.clear();
+    this.handleChunk.clear();
+    this.pendingFracture.clear();
+    this.world.removeRigidBody(this.fixed);
   }
 };
 
@@ -1827,53 +1811,9 @@ var ONE = new THREE5.Vector3(1, 1, 1);
 var IDQ = new THREE5.Quaternion();
 var Building = class {
   constructor(scene, fx2, tier2, hooks2) {
-    __publicField(this, "scene", scene);
-    __publicField(this, "fx", fx2);
-    __publicField(this, "hooks", hooks2);
-    __publicField(this, "layout");
-    __publicField(this, "graph");
-    __publicField(this, "solver");
-    __publicField(this, "world");
-    __publicField(this, "bridge");
-    __publicField(this, "root", new THREE5.Group());
-    __publicField(this, "simTime", 0);
-    __publicField(this, "lastEventTime", -99);
-    __publicField(this, "times", { solver: 0, physics: 0 });
-    __publicField(this, "groups", []);
-    __publicField(this, "nodeGroup");
-    __publicField(this, "nodeSlot");
-    __publicField(this, "hidden");
-    __publicField(this, "tint");
-    __publicField(this, "dirty");
-    __publicField(this, "columns", []);
-    __publicField(this, "facadeByColumn", /* @__PURE__ */ new Map());
-    __publicField(this, "charges", []);
-    __publicField(this, "chargesArmed", false);
-    __publicField(this, "labelCache", /* @__PURE__ */ new Map());
-    __publicField(this, "textures", []);
-    __publicField(this, "disposables", []);
-    __publicField(this, "blockerCache", []);
-    __publicField(this, "goneCause", "debris");
-    __publicField(this, "dustScale", 1);
-    __publicField(this, "dmgLoss");
-    // 每帧临时对象（避免 GC）
-    __publicField(this, "m4", new THREE5.Matrix4());
-    __publicField(this, "q", new THREE5.Quaternion());
-    __publicField(this, "v3", new THREE5.Vector3());
-    __publicField(this, "v3b", new THREE5.Vector3());
-    __publicField(this, "col", new THREE5.Color());
-    // 渲染态
-    __publicField(this, "xray", false);
-    __publicField(this, "hover", -1);
-    __publicField(this, "colorT", 0);
-    __publicField(this, "time", 0);
-    __publicField(this, "trickleT", 0);
-    __publicField(this, "sleepDone", /* @__PURE__ */ new Set());
-    __publicField(this, "prevSpeed", /* @__PURE__ */ new Map());
-    __publicField(this, "lastImpact", /* @__PURE__ */ new Map());
-    __publicField(this, "awake", 0);
-    __publicField(this, "shaking", /* @__PURE__ */ new Set());
-    __publicField(this, "shakeTmp", /* @__PURE__ */ new Set());
+    this.scene = scene;
+    this.fx = fx2;
+    this.hooks = hooks2;
     this.layout = buildLayout();
     const L = this.layout;
     this.graph = new BuildingGraph(L.specs, L.stories);
@@ -1891,7 +1831,7 @@ var Building = class {
     this.world.timestep = CONFIG.sim.dt;
     const ip = this.world.integrationParameters;
     if ("numSolverIterations" in ip) ip.numSolverIterations = CONFIG.sim.solverIterations;
-    this.world.createCollider(RAPIER2.ColliderDesc.cuboid(300, 1, 300).setTranslation(0, -1, 0).setFriction(0.9));
+    this.world.createCollider(RAPIER2.ColliderDesc.cuboid(320, 1, 330).setTranslation(0, -1, -115).setFriction(0.9));
     this.bridge = new RigidBridge(this.world, this.solver, { ...DEFAULT_BRIDGE, ...CONFIG.bridge, maxActiveBodies: tier2.activeBodies });
     this.bridge.onDebris = (n2) => this.dissolveNode(n2);
     this.dustScale = tier2.dust / CONFIG.tiers.mid.dust;
@@ -1910,21 +1850,25 @@ var Building = class {
     this.textures.push(concrete, brick);
     const matConcrete = new THREE5.MeshStandardMaterial({ map: concrete, roughness: 0.92, metalness: 0 });
     const matBrick = new THREE5.MeshStandardMaterial({ map: brick, roughness: 0.95, metalness: 0 });
+    const matGlass = new THREE5.MeshStandardMaterial({ color: "#7fb2c4", roughness: 0.18, metalness: 0.45, transparent: true, opacity: 0.55 });
+    const matMetal = new THREE5.MeshStandardMaterial({ color: "#5d6d75", roughness: 0.45, metalness: 0.7 });
+    const matLight = new THREE5.MeshBasicMaterial({ color: "#ffe9b8" });
+    const matByMat = [matConcrete, matBrick, matGlass, matMetal, matLight];
     const xrayCol = new THREE5.MeshBasicMaterial({ color: 16777215 });
     const xraySlab = new THREE5.MeshBasicMaterial({ color: "#3a93a8", wireframe: true, transparent: true, opacity: 0.2, depthWrite: false });
     const xrayWall = new THREE5.MeshBasicMaterial({ color: "#c9a45e", wireframe: true, transparent: true, opacity: 0.1, depthWrite: false });
-    this.disposables.push(matConcrete, matBrick, xrayCol, xraySlab, xrayWall);
+    this.disposables.push(matConcrete, matBrick, matGlass, matMetal, matLight, xrayCol, xraySlab, xrayWall);
     const byKey = /* @__PURE__ */ new Map();
     for (let i = 0; i < n; i++) {
-      const key = `${g.kind[i]}:${Math.round(g.half[3 * i] * 100)}:${Math.round(g.half[3 * i + 1] * 100)}:${Math.round(g.half[3 * i + 2] * 100)}`;
+      const key = `${g.kind[i]}:${L.matOf[i]}:${Math.round(g.half[3 * i] * 100)}:${Math.round(g.half[3 * i + 1] * 100)}:${Math.round(g.half[3 * i + 2] * 100)}`;
       (byKey.get(key) ?? byKey.set(key, []).get(key)).push(i);
       this.tint[i] = 0.9 + i * 2654435761 % 1e3 / 1e3 * 0.18;
     }
     for (const nodes of byKey.values()) {
       const i0 = nodes[0], kind = g.kind[i0];
       const geo = boxGeo(g.half[3 * i0] * 2, g.half[3 * i0 + 1] * 2, g.half[3 * i0 + 2] * 2);
-      const normal = kind === 5 /* Facade */ ? matBrick : matConcrete;
-      const xray2 = kind === 0 /* Column */ ? xrayCol : kind === 5 /* Facade */ ? xrayWall : xraySlab;
+      const normal = matByMat[L.matOf[i0]] ?? matConcrete;
+      const xray2 = kind === 0 /* Column */ || kind === 2 /* Core */ ? xrayCol : kind === 5 /* Facade */ || kind === 6 /* Fixture */ ? xrayWall : xraySlab;
       const mesh = new THREE5.InstancedMesh(geo, normal, nodes.length);
       mesh.instanceMatrix.setUsage(THREE5.DynamicDrawUsage);
       mesh.frustumCulled = false;
@@ -1945,6 +1889,53 @@ var Building = class {
     scene.add(this.root);
     this.updateColors(true);
   }
+  scene;
+  fx;
+  hooks;
+  layout;
+  graph;
+  solver;
+  world;
+  bridge;
+  root = new THREE5.Group();
+  simTime = 0;
+  lastEventTime = -99;
+  times = { solver: 0, physics: 0 };
+  groups = [];
+  nodeGroup;
+  nodeSlot;
+  hidden;
+  tint;
+  dirty;
+  columns = [];
+  facadeByColumn = /* @__PURE__ */ new Map();
+  charges = [];
+  chargesArmed = false;
+  labelCache = /* @__PURE__ */ new Map();
+  textures = [];
+  disposables = [];
+  blockerCache = [];
+  goneCause = "debris";
+  dustScale = 1;
+  dmgLoss;
+  // 每帧临时对象（避免 GC）
+  m4 = new THREE5.Matrix4();
+  q = new THREE5.Quaternion();
+  v3 = new THREE5.Vector3();
+  v3b = new THREE5.Vector3();
+  col = new THREE5.Color();
+  // 渲染态
+  xray = false;
+  hover = -1;
+  colorT = 0;
+  time = 0;
+  trickleT = 0;
+  sleepDone = /* @__PURE__ */ new Set();
+  prevSpeed = /* @__PURE__ */ new Map();
+  lastImpact = /* @__PURE__ */ new Map();
+  awake = 0;
+  shaking = /* @__PURE__ */ new Set();
+  shakeTmp = /* @__PURE__ */ new Set();
   /* ───────────────────────── 画质 ───────────────────────── */
   setTier(t) {
     this.bridge.cfg.maxActiveBodies = t.activeBodies;
@@ -2215,7 +2206,7 @@ var Building = class {
   }
   nodeColor(i, out) {
     const g = this.graph, t = this.tint[i];
-    if (this.xray && g.kind[i] === 0 /* Column */) {
+    if (this.xray && (g.kind[i] === 0 /* Column */ || g.kind[i] === 2 /* Core */)) {
       if (g.state[i] > 1 /* Overloaded */) {
         out.setRGB(0.16, 0.2, 0.24);
         return;
@@ -2240,7 +2231,7 @@ var Building = class {
   updateColors(all) {
     for (let gi = 0; gi < this.groups.length; gi++) {
       const G2 = this.groups[gi];
-      if (this.xray && G2.kind !== 0 /* Column */ && !all) continue;
+      if (this.xray && G2.kind !== 0 /* Column */ && G2.kind !== 2 /* Core */ && !all) continue;
       for (let s = 0; s < G2.nodes.length; s++) {
         this.nodeColor(G2.nodes[s], this.col);
         G2.mesh.setColorAt(s, this.col);
@@ -2258,16 +2249,24 @@ var Building = class {
     this.updateColors(true);
   }
   /* ───────────────────────── 查询 ───────────────────────── */
-  aliveBlockers() {
+  /** 玩家脚下楼层的存活障碍（柱/墙/核心筒）；feetY 决定取哪一层 */
+  aliveBlockers(feetY) {
     const g = this.graph, out = this.blockerCache;
     out.length = 0;
-    for (const b of this.layout.blockers) {
+    const L = this.layout;
+    const story = Math.max(0, Math.min(L.stories - 1, Math.floor((feetY + CONFIG.player.step) / L.storyH)));
+    for (const b of L.blockersByStory[story]) {
       for (const n of b.nodes) if (g.state[n] <= 1 /* Overloaded */) {
         out.push(b);
         break;
       }
     }
     return out;
+  }
+  /** 第 s 层顶部楼板是否还有存活部分（玩家站立面判断用） */
+  floorAlive(s) {
+    const g = this.graph;
+    return (this.layout.slabsByStory[s] ?? []).some((n) => g.state[n] <= 1 /* Overloaded */);
   }
   /** 引爆安全检查：点是否在楼体投影外扩 margin 之外 */
   isSafe(x, z) {
@@ -2288,109 +2287,433 @@ var Building = class {
     this.disposables.forEach((d) => d.dispose());
     this.textures.forEach((t) => t.dispose());
     this.labelCache.forEach((t) => t.dispose());
+    this.bridge.dispose();
     this.world.free();
   }
 };
 
 // src/player.ts
 var Player = class {
-  constructor() {
-    __publicField(this, "x", 0);
-    __publicField(this, "z", CONFIG.player.spawnZ);
-    __publicField(this, "y", CONFIG.player.eye);
-    __publicField(this, "yaw", 0);
-    __publicField(this, "pitch", 0);
-    __publicField(this, "vx", 0);
-    __publicField(this, "vz", 0);
-    /** 行走相位与速度，给视角晃动和手持模型用 */
-    __publicField(this, "walkPhase", 0);
-    __publicField(this, "speed", 0);
-  }
-  reset() {
-    this.x = 0;
-    this.z = CONFIG.player.spawnZ;
-    this.yaw = 0;
-    this.pitch = 0;
-    this.vx = this.vz = 0;
-    this.speed = 0;
+  x = 0;
+  y = 0;
+  z = 0;
+  // y = 脚下高度
+  yaw = 0;
+  pitch = 0;
+  vy = 0;
+  grounded = true;
+  riding = false;
+  walkPhase = 0;
+  speed = 0;
+  vx = 0;
+  vz = 0;
+  walls = [];
+  conv = { x: 0, z: 0 };
+  teleport(x, y, z) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    this.vx = this.vz = this.vy = 0;
+    this.riding = false;
+    this.grounded = true;
   }
   look(dx, dy) {
     this.yaw -= dx;
     this.pitch = Math.max(-CONFIG.input.pitchLimit, Math.min(CONFIG.input.pitchLimit, this.pitch - dy));
   }
-  update(dt, mx, my, sprint, blockers) {
-    const P = CONFIG.player;
+  update(dt, mx, my, sprint, env) {
+    const P = CONFIG.player, M = CONFIG.world;
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
-    const wantSpeed = sprint ? P.sprint : P.walk;
-    const len = Math.hypot(mx, my);
-    const k = len > 1 ? 1 / len : 1;
-    const tx = (mx * cy - my * sy) * k * wantSpeed;
-    const tz = (-mx * sy - my * cy) * k * wantSpeed;
+    const want = sprint && !this.riding ? P.sprint : P.walk;
+    const len = Math.hypot(mx, my), k = len > 1 ? 1 / len : 1;
+    const tx = (mx * cy - my * sy) * k * want, tz = (-mx * sy - my * cy) * k * want;
     const a = Math.min(1, P.accel * dt);
     this.vx += (tx - this.vx) * a;
     this.vz += (tz - this.vz) * a;
-    this.x += this.vx * dt;
-    this.z += this.vz * dt;
+    this.conv.x = 0;
+    this.conv.z = 0;
+    if (this.grounded) env.conveyor(this.x, this.z, this.y, this.conv);
+    const ox = this.x, oz = this.z, oy = this.y;
+    this.x += (this.vx + this.conv.x) * dt;
+    this.z += (this.vz + this.conv.z) * dt;
     const r = P.radius;
-    for (let it = 0; it < 3; it++) for (const b of blockers) {
+    this.walls.length = 0;
+    env.walls(this.x, this.z, this.y, this.walls);
+    for (let it = 0; it < 3; it++) for (const b of this.walls) {
       const cx = Math.max(b.minX, Math.min(this.x, b.maxX)), cz = Math.max(b.minZ, Math.min(this.z, b.maxZ));
-      let dx = this.x - cx, dz = this.z - cz;
-      const d2 = dx * dx + dz * dz;
+      const dx = this.x - cx, dz = this.z - cz, d2 = dx * dx + dz * dz;
       if (d2 >= r * r) continue;
       if (d2 > 1e-8) {
         const d = Math.sqrt(d2), push = (r - d) / d;
         this.x += dx * push;
         this.z += dz * push;
       } else {
-        const l = this.x - b.minX, rr = b.maxX - this.x, t = this.z - b.minZ, bt = b.maxZ - this.z;
-        const m = Math.min(l, rr, t, bt);
+        const l = this.x - b.minX, rr = b.maxX - this.x, t = this.z - b.minZ, bt = b.maxZ - this.z, m = Math.min(l, rr, t, bt);
         if (m === l) this.x = b.minX - r;
         else if (m === rr) this.x = b.maxX + r;
         else if (m === t) this.z = b.minZ - r;
         else this.z = b.maxZ + r;
       }
-      dx = 0;
-      dz = 0;
     }
-    const B = P.bounds;
-    this.x = Math.max(-B, Math.min(B, this.x));
-    this.z = Math.max(-B, Math.min(B, this.z));
+    const hd = Math.hypot(this.x - ox, this.z - oz);
+    let g = env.groundY(this.x, this.z, this.y);
+    if (!env.passable(this.x, this.z) || this.grounded && g - this.y > P.step * 0.6 + M.maxSlope * hd) {
+      this.x = ox;
+      this.z = oz;
+      this.vx = this.vz = 0;
+      g = env.groundY(this.x, this.z, this.y);
+    }
+    const ride = env.ride(this.x, this.z, this.y);
+    if (ride !== null) {
+      this.y = ride;
+      this.vy = 0;
+      this.grounded = true;
+      this.riding = true;
+    } else {
+      this.riding = false;
+      if (this.grounded && this.y - g <= 0.35 && this.y - g >= -P.step) {
+        this.y = g;
+        this.vy = 0;
+      } else {
+        this.grounded = false;
+        this.vy -= 9.81 * dt;
+        this.y += this.vy * dt;
+        if (this.y <= g) {
+          this.y = g;
+          this.vy = 0;
+          this.grounded = true;
+        }
+      }
+    }
+    if (this.y < -60) {
+      this.y = oy;
+      this.vy = 0;
+    }
     this.speed = Math.hypot(this.vx, this.vz);
     this.walkPhase += this.speed * dt * 2.1;
   }
-  /** 视角晃动后的眼睛高度 */
   eyeY() {
-    return this.y + Math.sin(this.walkPhase * 2) * 0.035 * Math.min(1, this.speed / 3);
+    return this.y + CONFIG.player.eye + Math.sin(this.walkPhase * 2) * 0.035 * Math.min(1, this.speed / 3);
   }
 };
+
+// src/world/island.ts
+var W = CONFIG.world;
+function hash2(ix, iz, seed) {
+  let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(seed, 2147483647);
+  h = Math.imul(h ^ h >>> 13, 1274126177);
+  return ((h ^ h >>> 16) >>> 0) / 4294967296;
+}
+var sm = (t) => t * t * (3 - 2 * t);
+function vnoise(x, z, seed = W.seed) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx2 = sm(x - ix), fz = sm(z - iz);
+  const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed), c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed);
+  return (a + (b - a) * fx2) * (1 - fz) + (c + (d - c) * fx2) * fz;
+}
+function fbm(x, z, oct = 4, seed = W.seed) {
+  let s = 0, a = 0.5, f = 1, n = 0;
+  for (let i = 0; i < oct; i++) {
+    s += vnoise(x * f, z * f, seed + i * 31) * a;
+    n += a;
+    a *= 0.5;
+    f *= 2.03;
+  }
+  return s / n;
+}
+var smoothstep = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+var mix = (a, b, t) => a + (b - a) * t;
+function plateauMask(x, z) {
+  const P = W.plateau;
+  const dx = Math.max(P.x0 - x, 0, x - P.x1), dz = Math.max(P.z0 - z, 0, z - P.z1);
+  return 1 - smoothstep(0, P.blend, Math.hypot(dx, dz));
+}
+var SEA_FLOOR = -30;
+function heightAt(x, z) {
+  const I = W.island;
+  const warp = (fbm(x * 35e-4, z * 35e-4, 3, W.seed + 7) - 0.5) * 0.16;
+  const t = Math.hypot((x - I.cx) / I.rx, (z - I.cz) / I.rz) + warp;
+  const shore = smoothstep(0.7, 0.96, t);
+  const hill = Math.pow(fbm(x * 65e-4, z * 65e-4, 4, W.seed + 3), 2.2) * 34;
+  const westNorth = smoothstep(0.1, 0.9, (-(x - I.cx) * 0.6 - (z - I.cz) * 0.4) / 420 + 0.5);
+  const inland = 2.6 + hill * (0.35 + 0.65 * westNorth);
+  let h = mix(inland, SEA_FLOOR, shore);
+  h += (fbm(x * 0.03, z * 0.03, 2, W.seed + 11) - 0.5) * 0.8 * (1 - shore);
+  const m = plateauMask(x, z);
+  return mix(h, 0, m);
+}
+function surfaceAt(x, z, h, slope) {
+  if (plateauMask(x, z) > 0.98) return 3;
+  if (slope > 0.75) return 2;
+  if (h < 1.6) return 0;
+  if (h > 24 && slope > 0.45) return 2;
+  return 1;
+}
+function isWalkable(x, z) {
+  return heightAt(x, z) > W.seaLevel - W.wadeDepth && Math.abs(x) < W.bounds && Math.abs(z) < W.bounds;
+}
+
+// src/world/world-view.ts
+import * as THREE6 from "three";
+
+// src/world/cityplan.ts
+function rng2(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = a + 1831565813 >>> 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+var ZONES = {
+  "0,0": "oldtown",
+  "-1,0": "oldtown",
+  "1,0": "plaza",
+  "2,0": "residential",
+  "-2,0": "residential",
+  "0,-1": "cbd",
+  "-1,-1": "cbd",
+  "1,-1": "cbd",
+  "2,-1": "mall",
+  "-2,-1": "residential",
+  "0,-2": "cbd",
+  "-1,-2": "cbd",
+  "1,-2": "cbd",
+  "2,-2": "residential",
+  "-2,-2": "residential",
+  "0,-3": "cbd",
+  "-1,-3": "cbd",
+  "1,-3": "cbd",
+  "2,-3": "park",
+  "-2,-3": "park",
+  "0,1": "park",
+  "-1,1": "park",
+  "1,1": "port",
+  "2,1": "port",
+  "-2,1": "port"
+};
+function buildCityPlan() {
+  const G2 = CONFIG.world.grid, A = CONFIG.archetypes;
+  const lots = [], blocks = [];
+  const roads2 = [];
+  let n = 0;
+  const add2 = (l) => lots.push({ id: `L${n++}`, ...l });
+  for (let ix = -2; ix <= 2; ix++) for (let iz = -3; iz <= 1; iz++) {
+    const zone = ZONES[`${ix},${iz}`] ?? "park";
+    const cx = ix * G2.pitch, cz = iz * G2.pitch;
+    blocks.push({ ix, iz, x: cx, z: cz, zone });
+    const r = rng2(CONFIG.world.seed + ix * 97 + iz * 211);
+    const H = G2.blockHalf - 4;
+    if (ix === 0 && iz === 0) {
+      add2({ zone, x: 0, z: 0, w: 25, d: 19, floors: 8, storyH: A.oldtown8.storyH, style: "brick", seed: 1, archetype: "oldtown8", name: A.oldtown8.name });
+      for (const [dx, dz, w, d] of [[-34, -26, 22, 20], [34, -26, 22, 20], [-34, 28, 22, 18], [34, 28, 22, 18]])
+        add2({ zone, x: dx, z: dz, w, d, floors: 3 + Math.floor(r() * 3), storyH: 3.4, style: "brick", seed: Math.floor(r() * 1e6), archetype: null, name: "\u8001\u57CE\u4E34\u8857\u697C" });
+      continue;
+    }
+    if (ix === 0 && iz === -1) {
+      add2({ zone, x: cx, z: cz, w: 25, d: 19, floors: 14, storyH: A.tower14.storyH, style: "glass", seed: 2, archetype: "tower14", name: A.tower14.name });
+      for (const [dx, dz] of [[-32, -28], [32, -28], [-32, 28], [32, 28]])
+        add2({ zone, x: cx + dx, z: cz + dz, w: 20, d: 18, floors: 6 + Math.floor(r() * 6), storyH: 3.8, style: "glass", seed: Math.floor(r() * 1e6), archetype: null, name: "\u5199\u5B57\u697C" });
+      continue;
+    }
+    switch (zone) {
+      case "cbd": {
+        const core = 1 - (Math.abs(ix) * 0.35 + Math.abs(iz + 2) * 0.25);
+        for (const [dx, dz] of [[-26, -26], [26, -26], [-26, 26], [26, 26]]) {
+          const fl = Math.round(16 + 34 * core * r() + 8 * r());
+          add2({ zone, x: cx + dx, z: cz + dz, w: 30 + r() * 8, d: 30 + r() * 8, floors: fl, storyH: 3.9, style: "glass", seed: Math.floor(r() * 1e6), archetype: null, name: `\u5199\u5B57\u697C ${fl}F` });
+        }
+        break;
+      }
+      case "mall":
+        add2({ zone, x: cx, z: cz, w: 78, d: 62, floors: 5, storyH: 6, style: "concrete", seed: 5, archetype: null, name: "\u6D77\u6E2F\u8D2D\u7269\u4E2D\u5FC3" });
+        break;
+      case "residential":
+        for (const [dx, dz] of [[-24, -22], [24, -22], [-24, 24], [24, 24]])
+          add2({ zone, x: cx + dx, z: cz + dz, w: 16 + r() * 8, d: 22 + r() * 10, floors: 10 + Math.floor(r() * 10), storyH: 3, style: "resi", seed: Math.floor(r() * 1e6), archetype: null, name: "\u4F4F\u5B85\u697C" });
+        break;
+      case "port":
+        add2({ zone, x: cx - 24, z: cz - 20, w: 52, d: 26, floors: 2, storyH: 7, style: "concrete", seed: Math.floor(r() * 1e6), archetype: null, name: "\u4ED3\u5E93" });
+        break;
+      case "plaza":
+      case "park":
+      case "oldtown":
+      default:
+        if (zone === "oldtown") for (const [dx, dz] of [[-24, -24], [24, -24], [-24, 24], [24, 24]])
+          add2({ zone, x: cx + dx, z: cz + dz, w: 24, d: 20, floors: 3 + Math.floor(r() * 3), storyH: 3.4, style: "brick", seed: Math.floor(r() * 1e6), archetype: null, name: "\u8001\u57CE\u4E34\u8857\u697C" });
+    }
+    void H;
+  }
+  const P = CONFIG.world.plateau;
+  for (let k = -2.5; k <= 2.5; k++) roads2.push({ x0: k * G2.pitch, z0: P.z0, x1: k * G2.pitch, z1: P.z1, horizontal: false });
+  for (let k = -3.5; k <= 1.5; k++) roads2.push({ x0: P.x0, z0: k * G2.pitch, x1: P.x1, z1: k * G2.pitch, horizontal: true });
+  return { lots, blocks, roads: roads2, spawn: { ...CONFIG.world.spawn } };
+}
+
+// src/world/world-view.ts
+var SURFACE_COLORS = ["#c4b28e", "#4f7358", "#6d787e", "#5d6a72"].map((c) => new THREE6.Color(c));
+function terrain() {
+  const I = CONFIG.world.island;
+  const W2 = 1750, D = 1550, SX = 196, SZ = 174;
+  const geo = new THREE6.PlaneGeometry(W2, D, SX, SZ);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.getAttribute("position");
+  const heights = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) + I.cx, z = pos.getZ(i) + I.cz;
+    heights[i] = heightAt(x, z);
+    pos.setXYZ(i, x, heights[i], z);
+  }
+  const colors = new Float32Array(pos.count * 3);
+  const c = new THREE6.Color();
+  const stepX = W2 / SX, stepZ = D / SZ, row = SX + 1;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), h = heights[i];
+    const ix = i % row, iz = Math.floor(i / row);
+    const dx = heights[iz * row + Math.min(SX, ix + 1)] - heights[iz * row + Math.max(0, ix - 1)];
+    const dz = heights[Math.min(SZ, iz + 1) * row + ix] - heights[Math.max(0, iz - 1) * row + ix];
+    const slope = Math.hypot(dx / (2 * stepX), dz / (2 * stepZ));
+    c.copy(SURFACE_COLORS[surfaceAt(x, z, h, slope)]);
+    if (h < CONFIG.world.seaLevel) c.multiplyScalar(Math.max(0.25, 1 + (h - CONFIG.world.seaLevel) * 0.06));
+    const jitter = 0.94 + i * 2654435761 % 1e3 / 1e3 * 0.12;
+    colors[i * 3] = c.r * jitter;
+    colors[i * 3 + 1] = c.g * jitter;
+    colors[i * 3 + 2] = c.b * jitter;
+  }
+  geo.setAttribute("color", new THREE6.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const mesh = new THREE6.Mesh(geo, new THREE6.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }));
+  mesh.receiveShadow = true;
+  return mesh;
+}
+function sea() {
+  const I = CONFIG.world.island;
+  const mesh = new THREE6.Mesh(
+    new THREE6.CircleGeometry(2400, 48),
+    new THREE6.MeshStandardMaterial({ color: "#1c4a5c", roughness: 0.22, metalness: 0.35, transparent: true, opacity: 0.9 })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(I.cx, CONFIG.world.seaLevel, I.cz);
+  return mesh;
+}
+var STYLE_MAT = {
+  glass: { color: "#86aebc", repeat: [8, 26], roughness: 0.32, metalness: 0.4 },
+  brick: { color: "#a0715c", repeat: [5, 4], roughness: 0.95, metalness: 0 },
+  concrete: { color: "#939da4", repeat: [7, 6], roughness: 0.9, metalness: 0.05 },
+  resi: { color: "#aca69c", repeat: [6, 14], roughness: 0.92, metalness: 0 }
+};
+function cityLots(plan) {
+  const group = new THREE6.Group();
+  const lots = plan.lots.filter((l) => !(l.archetype === "oldtown8" && l.x === 0 && l.z === 0));
+  const m4 = new THREE6.Matrix4(), q = new THREE6.Quaternion(), p = new THREE6.Vector3(), s = new THREE6.Vector3();
+  const col = new THREE6.Color();
+  const unitBox = new THREE6.BoxGeometry(1, 1, 1);
+  for (const style of Object.keys(STYLE_MAT)) {
+    const list = lots.filter((l) => l.style === style);
+    if (!list.length) continue;
+    const spec = STYLE_MAT[style];
+    const tex2 = windowsTexture();
+    tex2.repeat.set(spec.repeat[0], spec.repeat[1]);
+    const mat = new THREE6.MeshStandardMaterial({ map: tex2, color: spec.color, roughness: spec.roughness, metalness: spec.metalness });
+    const mesh = new THREE6.InstancedMesh(unitBox, mat, list.length);
+    list.forEach((l, i) => {
+      const h = l.floors * l.storyH;
+      p.set(l.x, h / 2 + 0.04, l.z);
+      s.set(l.w, h, l.d);
+      mesh.setMatrixAt(i, m4.compose(p, q, s));
+      const t = 0.82 + l.seed * 2654435761 % 1e3 / 1e3 * 0.3;
+      mesh.setColorAt(i, col.setRGB(t, t, t));
+    });
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  const roofs = new THREE6.InstancedMesh(unitBox, new THREE6.MeshStandardMaterial({ color: "#39434a", roughness: 0.95 }), lots.length);
+  lots.forEach((l, i) => {
+    p.set(l.x, l.floors * l.storyH + 0.3, l.z);
+    s.set(l.w + 0.6, 0.55, l.d + 0.6);
+    roofs.setMatrixAt(i, m4.compose(p, q, s));
+  });
+  roofs.castShadow = true;
+  group.add(roofs);
+  const pads = new THREE6.InstancedMesh(unitBox, new THREE6.MeshStandardMaterial({ color: "#68757d", roughness: 0.95 }), plan.blocks.length);
+  plan.blocks.forEach((b, i) => {
+    p.set(b.x, 0.02, b.z);
+    s.set(CONFIG.world.grid.blockHalf * 2, 0.08, CONFIG.world.grid.blockHalf * 2);
+    pads.setMatrixAt(i, m4.compose(p, q, s));
+  });
+  pads.receiveShadow = true;
+  group.add(pads);
+  return group;
+}
+function roads(plan) {
+  const group = new THREE6.Group();
+  const m4 = new THREE6.Matrix4(), q = new THREE6.Quaternion(), p = new THREE6.Vector3(), s = new THREE6.Vector3();
+  const unitBox = new THREE6.BoxGeometry(1, 1, 1);
+  const street = CONFIG.world.grid.street;
+  const bands = new THREE6.InstancedMesh(unitBox, new THREE6.MeshStandardMaterial({ color: "#343e46", roughness: 0.94 }), plan.roads.length);
+  plan.roads.forEach((r, i) => {
+    const len = Math.hypot(r.x1 - r.x0, r.z1 - r.z0);
+    p.set((r.x0 + r.x1) / 2, 0.035, (r.z0 + r.z1) / 2);
+    s.set(r.horizontal ? len : street, 0.07, r.horizontal ? street : len);
+    bands.setMatrixAt(i, m4.compose(p, q, s));
+  });
+  bands.receiveShadow = true;
+  group.add(bands);
+  const dashes = [];
+  for (const r of plan.roads) {
+    const len = Math.hypot(r.x1 - r.x0, r.z1 - r.z0);
+    for (let d = 6; d < len - 3; d += 12) dashes.push({ x: r.x0 + (r.x1 - r.x0) * d / len, z: r.z0 + (r.z1 - r.z0) * d / len, horizontal: r.horizontal });
+  }
+  const dashMesh = new THREE6.InstancedMesh(unitBox, new THREE6.MeshBasicMaterial({ color: "#b9c6c0" }), dashes.length);
+  dashes.forEach((d, i) => {
+    p.set(d.x, 0.08, d.z);
+    s.set(d.horizontal ? 3 : 0.28, 0.02, d.horizontal ? 0.28 : 3);
+    dashMesh.setMatrixAt(i, m4.compose(p, q, s));
+  });
+  group.add(dashMesh);
+  return group;
+}
+function trees(plan) {
+  const spots = [];
+  let a = CONFIG.world.seed;
+  const rnd = () => (a = a * 16807 % 2147483647) / 2147483647;
+  for (const b of plan.blocks) {
+    if (b.zone !== "park" && b.zone !== "plaza") continue;
+    for (let i = 0; i < 42; i++) spots.push([b.x + (rnd() - 0.5) * 84, b.z + (rnd() - 0.5) * 84]);
+  }
+  const mesh = new THREE6.InstancedMesh(
+    new THREE6.ConeGeometry(1.6, 5.2, 7),
+    new THREE6.MeshStandardMaterial({ color: "#33503f", roughness: 1 }),
+    spots.length
+  );
+  const m4 = new THREE6.Matrix4(), q = new THREE6.Quaternion(), p = new THREE6.Vector3(), s = new THREE6.Vector3();
+  spots.forEach(([x, z], i) => {
+    const k = 0.8 + rnd() * 0.7;
+    p.set(x, heightAt(x, z) + 2.6 * k, z);
+    s.set(k, k, k);
+    mesh.setMatrixAt(i, m4.compose(p, q, s));
+  });
+  mesh.castShadow = true;
+  return mesh;
+}
+function createWorldView() {
+  const plan = buildCityPlan();
+  const group = new THREE6.Group();
+  group.add(terrain(), sea(), cityLots(plan), roads(plan), trees(plan));
+  return { group, plan };
+}
 
 // src/input.ts
 var Input = class {
   constructor(canvas, layer, joy, hooks2) {
-    __publicField(this, "canvas", canvas);
-    __publicField(this, "layer", layer);
-    __publicField(this, "joy", joy);
-    __publicField(this, "hooks", hooks2);
-    __publicField(this, "mode");
-    /** 移动向量：x 右为正，y 前为正，长度 0..1 */
-    __publicField(this, "move", { x: 0, y: 0 });
-    __publicField(this, "sprint", false);
-    /** 鼠标左键/空格按住（锤可连击） */
-    __publicField(this, "useHeld", false);
-    __publicField(this, "locked", false);
-    __publicField(this, "keys", /* @__PURE__ */ new Set());
-    __publicField(this, "lookX", 0);
-    __publicField(this, "lookY", 0);
-    __publicField(this, "joyId", -1);
-    __publicField(this, "joyOx", 0);
-    __publicField(this, "joyOy", 0);
-    __publicField(this, "lookId", -1);
-    __publicField(this, "lastX", 0);
-    __publicField(this, "lastY", 0);
-    /* 外壳在竖屏时把整个画面旋转 90°（默认横屏，用户自然把手机横过来）；
-       触摸的原始坐标是竖屏坐标系，这里统一换算回画面坐标系。
-       是否旋转只认外壳脚本开关的 html.rot，避免 CSS 与输入各判一次、偶尔不一致。 */
-    __publicField(this, "lastRot", document.documentElement.classList.contains("rot"));
+    this.canvas = canvas;
+    this.layer = layer;
+    this.joy = joy;
+    this.hooks = hooks2;
     this.mode = matchMedia("(pointer: coarse)").matches ? "touch" : "desktop";
     const I = CONFIG.input;
     for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault());
@@ -2529,6 +2852,30 @@ var Input = class {
       hooks2.onDetonate(false);
     });
   }
+  canvas;
+  layer;
+  joy;
+  hooks;
+  mode;
+  /** 移动向量：x 右为正，y 前为正，长度 0..1 */
+  move = { x: 0, y: 0 };
+  sprint = false;
+  /** 鼠标左键/空格按住（锤可连击） */
+  useHeld = false;
+  locked = false;
+  keys = /* @__PURE__ */ new Set();
+  lookX = 0;
+  lookY = 0;
+  joyId = -1;
+  joyOx = 0;
+  joyOy = 0;
+  lookId = -1;
+  lastX = 0;
+  lastY = 0;
+  /* 外壳在竖屏时把整个画面旋转 90°（默认横屏，用户自然把手机横过来）；
+     触摸的原始坐标是竖屏坐标系，这里统一换算回画面坐标系。
+     是否旋转只认外壳脚本开关的 html.rot，避免 CSS 与输入各判一次、偶尔不一致。 */
+  lastRot = document.documentElement.classList.contains("rot");
   rotated() {
     return document.documentElement.classList.contains("rot");
   }
@@ -2587,19 +2934,7 @@ var $ = (id) => {
 var f1 = (x) => x.toFixed(1).padStart(5);
 var UI = class {
   constructor(cb) {
-    __publicField(this, "cb", cb);
-    /** 触摸"使用"大按钮是否按住（和鼠标左键并列，main 里取或） */
-    __publicField(this, "useHeld", false);
-    __publicField(this, "toastEl", $("toast"));
-    __publicField(this, "toastTimer", 0);
-    __publicField(this, "statsEl", $("stats"));
-    __publicField(this, "statsText", $("stats-text"));
-    __publicField(this, "lastStats", 0);
-    __publicField(this, "holdRaf", 0);
-    __publicField(this, "holdStart", 0);
-    __publicField(this, "holding", false);
-    __publicField(this, "tools", [$("tool-0"), $("tool-1")]);
-    __publicField(this, "boom", $("tool-boom"));
+    this.cb = cb;
     this.tools.forEach((el, i) => el.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       cb.onTool(i);
@@ -2674,6 +3009,19 @@ var UI = class {
       cb.onStart();
     });
   }
+  cb;
+  /** 触摸"使用"大按钮是否按住（和鼠标左键并列，main 里取或） */
+  useHeld = false;
+  toastEl = $("toast");
+  toastTimer = 0;
+  statsEl = $("stats");
+  statsText = $("stats-text");
+  lastStats = 0;
+  holdRaf = 0;
+  holdStart = 0;
+  holding = false;
+  tools = [$("tool-0"), $("tool-1")];
+  boom = $("tool-boom");
   /* ───────────── 状态显示 ───────────── */
   setTool(t) {
     this.tools.forEach((el, i) => el.classList.toggle("active", i === t));
@@ -2792,21 +3140,19 @@ function pctl(src, n) {
   return { n, avg, p95: q(0.95), p99: q(0.99), max: a[n - 1], fps: avg > 0 ? 1e3 / avg : 0 };
 }
 var Perf = class {
-  constructor() {
-    __publicField(this, "ring", new Float32Array(CONFIG.perf.window));
-    __publicField(this, "head", 0);
-    __publicField(this, "count", 0);
-    /** 各阶段 CPU 耗时（毫秒，指数滑动平均） */
-    __publicField(this, "stage", { input: 0, solver: 0, physics: 0, sync: 0, render: 0, cpu: 0 });
-    __publicField(this, "cpuMax", 0);
-    __publicField(this, "cFrames", []);
-    __publicField(this, "cPhys", []);
-    __publicField(this, "collapseActive", false);
-    __publicField(this, "cStart", 0);
-    __publicField(this, "cPeak", 0);
-    __publicField(this, "cTierChanged", false);
-    __publicField(this, "lastCollapse", null);
-  }
+  ring = new Float32Array(CONFIG.perf.window);
+  head = 0;
+  count = 0;
+  /** 各阶段 CPU 耗时（毫秒，指数滑动平均） */
+  stage = { input: 0, solver: 0, physics: 0, sync: 0, render: 0, cpu: 0 };
+  cpuMax = 0;
+  cFrames = [];
+  cPhys = [];
+  collapseActive = false;
+  cStart = 0;
+  cPeak = 0;
+  cTierChanged = false;
+  lastCollapse = null;
   frame(ms) {
     this.ring[this.head] = ms;
     this.head = (this.head + 1) % this.ring.length;
@@ -2927,8 +3273,8 @@ var qFrames = 0;
 var qT0 = 0;
 var qStrikes = 0;
 var graceUntil = 0;
-var aimO = new THREE6.Vector3();
-var aimD = new THREE6.Vector3();
+var aimO = new THREE7.Vector3();
+var aimD = new THREE7.Vector3();
 function aimRay() {
   aimO.set(player.x, player.eyeY(), player.z);
   const cp = Math.cos(player.pitch);
@@ -3016,9 +3362,33 @@ var hooks = {
   },
   onToast: (m) => ui.toast(m)
 };
+var walkEnv = {
+  walls: (_x, _z, feetY, out) => {
+    for (const b of building.aliveBlockers(feetY)) out.push(b);
+  },
+  groundY: (x, z, feetY) => {
+    let g = heightAt(x, z);
+    const L = building.layout, f = L.footprint;
+    if (x > f.minX && x < f.maxX && z > f.minZ && z < f.maxZ) {
+      for (let st = 0; st < L.stories; st++) {
+        const top = L.floorY(st + 1);
+        if (top <= feetY + CONFIG.player.step + 0.01 && building.floorAlive(st)) g = Math.max(g, top);
+      }
+    }
+    return g;
+  },
+  conveyor: () => {
+  },
+  ride: () => null,
+  /* 电梯逻辑已就绪（elevator.ts），场景接线待下一轮 */
+  passable: (x, z) => isWalkable(x, z)
+};
 function newGame() {
   building = new Building(kit.scene, fx, tier, hooks);
-  player.reset();
+  const sp = CONFIG.world.spawn;
+  player.teleport(sp.x, heightAt(sp.x, sp.z), sp.z);
+  player.yaw = 0;
+  player.pitch = 0;
   setXray(false);
   setTool(0);
   mood = moodShown = shake = 0;
@@ -3107,7 +3477,7 @@ function frame(tNow) {
     input.update();
     const lk = input.takeLook();
     player.look(lk.x, lk.y);
-    player.update(dt, input.move.x, input.move.y, input.sprint, building.aliveBlockers());
+    player.update(dt, input.move.x, input.move.y, input.sprint, walkEnv);
     if ((input.useHeld || ui.useHeld) && tool === 0) useTool();
   }
   shake = Math.max(0, shake - dt * CONFIG.look.shakeDecay * (0.35 + shake));
@@ -3232,7 +3602,7 @@ ${e.filename ?? ""}:${e.lineno ?? ""}`));
   await RAPIER3.init();
   ui.setLoading("\u6784\u5EFA\u573A\u666F\u2026");
   const canvas = $2("gl");
-  renderer = new THREE6.WebGLRenderer({ canvas, antialias: tier.antialias, powerPreference: "high-performance", alpha: false, stencil: false });
+  renderer = new THREE7.WebGLRenderer({ canvas, antialias: tier.antialias, powerPreference: "high-performance", alpha: false, stencil: false });
   renderer.info.autoReset = false;
   renderer.autoClear = false;
   canvas.addEventListener("webglcontextlost", (e) => {
@@ -3245,6 +3615,7 @@ ${e.filename ?? ""}:${e.lineno ?? ""}`));
   const maxT = CONFIG.tiers.high;
   fx = { dust: new DustSystem(maxT.dust, tier.dust), bits: new Bits(maxT.bits, tier.bits), flash: new Flashes() };
   kit.scene.add(fx.dust.mesh, fx.bits.mesh, fx.flash.group);
+  kit.scene.add(createWorldView().group);
   input = new Input(canvas, $2("touch-layer"), { base: $2("joy-base"), knob: $2("joy-knob") }, {
     onModeChange: (m) => ui.setMode(m),
     onUse: () => useTool(),
