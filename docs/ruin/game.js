@@ -81,7 +81,7 @@ var CONFIG = {
     grid: { pitch: 110, street: 18, blockHalf: 46 },
     // 街区间距 / 路宽 / 街区半宽
     terrain: { chunk: 96, res: [36, 18, 8], lodDist: [170, 360], perFrame: 1, skirt: 4 },
-    lod: { dormantIn: 300, dormantOut: 380, interactRange: 36, maxActive: 1 },
+    lod: { dormantIn: 300, dormantOut: 380, interactRange: 36, maxActive: 99 },
     spawn: { x: 0, z: 34 },
     waterTexRes: 512,
     bounds: 760,
@@ -3255,7 +3255,9 @@ var Activation = class {
   makeDormant(l) {
     const b = new Building(this.env, { id: l.id, x: l.x, z: l.z, archetype: l.archetype, name: l.name });
     this.buildings.set(l.id, b);
-    this.states.set(l.id, "dormant");
+    b.activate();
+    this.states.set(l.id, "active");
+    this.activeId = l.id;
     this.scenery.setLotVisible(l.id, false);
   }
   makeProxy(l) {
@@ -3305,6 +3307,17 @@ var Activation = class {
     this.buildings.delete(id);
     if (this.activeId === id) this.activeId = null;
     this.makeDormant(l);
+  }
+  nearest(px, pz) {
+    let best = null, bd = 1e9;
+    for (const b of this.buildings.values()) {
+      const f = b.layout.footprint, dx = Math.max(f.minX - px, 0, px - f.maxX), dz = Math.max(f.minZ - pz, 0, pz - f.maxZ), d = Math.hypot(dx, dz);
+      if (d < bd) {
+        bd = d;
+        best = b;
+      }
+    }
+    return best;
   }
   active() {
     return this.activeId ? this.buildings.get(this.activeId) ?? null : null;
@@ -4817,6 +4830,7 @@ function aimRay() {
   aimD.set(-Math.sin(player.yaw) * cp, Math.sin(player.pitch), -Math.cos(player.yaw) * cp);
 }
 var activeBuilding = () => world.activation.active();
+var targetBuilding = () => world.activation.nearest(player.x, player.z);
 function useTool() {
   if (!started) return;
   const T2 = CONFIG.tools;
@@ -4826,21 +4840,15 @@ function useTool() {
     nextHammer = t + T2.hammerCooldown;
     vm.swing(() => {
       aimRay();
-      const b = activeBuilding();
-      if (!b) {
-        ui.toast("\u5148\u9760\u8FD1\u4E00\u680B\u697C\u63A5\u62C6\u9664\u4EFB\u52A1");
-        return;
-      }
+      const b = targetBuilding();
+      if (!b) return;
       const p = b.pick(aimO, aimD, T2.reach);
       if (p) b.hammer(p);
     });
   } else {
     aimRay();
-    const b = activeBuilding();
-    if (!b) {
-      ui.toast("\u5148\u9760\u8FD1\u4E00\u680B\u697C\u63A5\u62C6\u9664\u4EFB\u52A1");
-      return;
-    }
+    const b = targetBuilding();
+    if (!b) return;
     const p = b.pick(aimO, aimD, T2.reach);
     if (!p) {
       ui.toast("\u9760\u8FD1\u4E00\u70B9\uFF0C\u5BF9\u51C6\u67F1\u5B50\u3001\u697C\u677F\u6216\u5899");
@@ -4862,7 +4870,7 @@ function setTool(t) {
 }
 function setXray(on) {
   xray = on;
-  activeBuilding()?.setXray(on);
+  targetBuilding()?.setXray(on);
   ui.setXray(on);
 }
 function cycleDelay() {
@@ -4871,16 +4879,13 @@ function cycleDelay() {
   ui.toast(`\u65B0\u88C5\u836F\u5EF6\u65F6 ${CONFIG.tools.delays[delayIdx].toFixed(1)} \u79D2`);
 }
 function refreshChargeUi() {
-  const b = activeBuilding();
+  const b = targetBuilding();
   ui.setCharges(b?.chargeCount ?? 0, CONFIG.tools.maxCharges, CONFIG.tools.delays[delayIdx], b?.armed ?? false);
 }
 function detonate() {
   if (!started) return;
-  const b = activeBuilding();
-  if (!b) {
-    ui.toast("\u8FD8\u6CA1\u6709\u63A5\u62C6\u9664\u4EFB\u52A1");
-    return;
-  }
+  const b = targetBuilding();
+  if (!b) return;
   if (CONFIG.tools.requireSafeDistance && !b.isSafe(player.x, player.z)) {
     ui.toast("\u5148\u9000\u5230\u91D1\u8272\u5B89\u5168\u7EBF\u5916\u518D\u5F15\u7206");
     return;
@@ -4989,9 +4994,9 @@ function initLiftPanel() {
 function refreshLiftPanel(force = false) {
   if (!liftPanel) return;
   const b = liftBuilding();
-  const offer = activeBuilding() ? null : world.activation.nearestOffer(player.x, player.z);
+  const offer = null;
   const nearLift = !!b && (b.isRiding || Math.hypot(player.x - b.panelPos.x, player.z - b.panelPos.z) < 2.6 && Math.abs(player.y - b.elevator.y) < 2.2);
-  const show = nearLift || !!offer || !!activeBuilding();
+  const show = nearLift;
   const el = b?.elevator;
   const key = `${show}|${nearLift}|${b?.lot.id ?? ""}|${b?.mode ?? ""}|${offer?.lot.id ?? ""}|${el?.displayFloor() ?? -1}|${el?.status ?? ""}|${el?.doorState ?? ""}|${b?.isRiding ?? false}|${b ? b.playerFloor(player.y) : -1}`;
   if (!force && key === liftKey) return;
@@ -5014,7 +5019,7 @@ function refreshLiftPanel(force = false) {
     });
   }
   const act = activeBuilding();
-  liftTask.style.display = act || offer ? "" : "none";
+  liftTask.style.display = "none";
   liftTask.textContent = act ? "\u5B8C\u6210\u4EFB\u52A1" : "\u63A5\u62C6\u9664\u4EFB\u52A1";
 }
 function newGame() {
@@ -5162,7 +5167,7 @@ function frame(tNow) {
   world.syncVisuals(dt);
   if (started && !xray && (++hoverTick & 1) === 0) {
     aimRay();
-    const b = activeBuilding();
+    const b = targetBuilding();
     const p = b?.pick(aimO, aimD, CONFIG.tools.reach) ?? null;
     b?.setHover(p ? p.node : -1);
     ui.setCrosshair(!!p);
