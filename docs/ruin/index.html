@@ -131,6 +131,11 @@ body[data-input="touch"] #joy-ghost { display: block; }
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+#objective {
+  position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 14px + 82px + 12px + 56px);
+  max-width: 78vw; text-align: center; font-size: 13px; color: var(--cyan); text-shadow: 0 1px 3px #000; pointer-events: none;
+}
+
 /* ───────── 底部：延时/装药数、工具栏、使用键 ───────── */
 #chips {
   position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center;
@@ -184,6 +189,7 @@ body[data-input="touch"] .desktop-only { display: none !important; }
 
 /* 手机横屏 / 矮屏：工具栏竖排到右侧，使用键挪到工具栏左边，装药信息放顶部 */
 @media (orientation: landscape) and (max-height: 560px) {
+  #objective { bottom: auto; top: calc(var(--sat) + 62px); max-width: 40vw; }
   #toolbar { left: auto; right: calc(var(--sar) + 14px); bottom: calc(var(--sab) + 12px); transform: none; flex-direction: column-reverse; gap: 10px; }
   .tool { width: 64px; height: 64px; }
   #tool-boom { width: 74px; height: 74px; }
@@ -336,6 +342,7 @@ html.rot #map-list { flex-direction: column; flex-wrap: nowrap; max-height: 86%;
     </div>
     <div id="stats"><pre id="stats-text">…</pre></div>
     <div id="toast"></div>
+    <div id="objective"></div>
 
     <div id="chips">
       <span id="chip-charges">雷 0/16</span>
@@ -403,6 +410,6 @@ html.rot #map-list { flex-direction: column; flex-wrap: nowrap; max-height: 86%;
   </div>
 
   </div>
-<script type="module" src="./game.js?v=11"></script>
+<script type="module" src="./game.js?v=12"></script>
 </body>
 </html>
