@@ -2639,7 +2639,7 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6)}
 </head>
 <body>
 <header class="pageTop">
-  <a class="backLink" href="../">← 返回</a>
+  <a class="backLink" href="../test/">← 返回</a>
   <img class="pageTopLogo" src="../orchat-logo.webp" alt="ORCHAT">
   <span class="pageTopTitle">全部 artist</span>
   <button type="button" class="themeBtn" id="themeBtn" aria-label="切换深浅色">☾</button>
@@ -2647,12 +2647,12 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6)}
 <main class="wrap">
   <p class="intro">在这里可以和artist聊天：每位 artist 都有自己的chat，发消息只有你和artist 看得到。选择一位artist卡片，进入房间chat。</p>
   <div class="roomCards" id="roomCards" hidden>
-    <a class="roomCard" href="../rosie/" onclick="return enterRoom(event, 'rosie', 'rosie')">
+    <a class="roomCard" href="../rosie/test/" onclick="return enterRoom(event, 'rosie', 'rosie')">
       <img class="roomCardAva" src="../avatar-head.webp" alt="">
       <span class="roomCardMeta"><span class="roomCardName">rosie <span class="artistChip">artist</span></span><span class="roomCardSub">花栗鼠本鼠，天天营业中</span></span>
       <span class="roomCardGo">进入 →</span>
     </a>
-    <a class="roomCard" href="../nirin/" onclick="return enterRoom(event, 'nirin', 'NIRIN')">
+    <a class="roomCard" href="../nirin/test/" onclick="return enterRoom(event, 'nirin', 'NIRIN')">
       <img class="roomCardAva" src="../nirin.webp" alt="">
       <span class="roomCardMeta"><span class="roomCardName">NIRIN <span class="artistChip">artist</span></span><span class="roomCardSub">站长本长，不定期出没</span></span>
       <span class="roomCardGo">进入 →</span>
@@ -2661,7 +2661,7 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6)}
   <div class="lockBox" id="lockBox" hidden>
     <div class="lockTitle">先登录才能看</div>
     <p class="lockText">artist 列表和聊天室都要登录后才能进。回主页登录一下，再回来就好。</p>
-    <a class="gate-btn" href="../">回主页登录</a>
+    <a class="gate-btn" href="../test/">回主页登录</a>
   </div>
 </main>
 
@@ -2729,7 +2729,7 @@ function jsStr(t){ return String(t == null ? '' : t).replace(/\\/g, '\\\\').repl
 function artistCard(a){
   const ava = a.avatar || LOCAL_AVA[a.slug] || '';
   const avaHTML = ava ? '<img class="roomCardAva" src="' + escA(ava) + '" alt="">' : '<span class="roomCardAva roomCardAvaTxt">' + escA((a.name || '?').slice(0, 1).toUpperCase()) + '</span>';
-  return '<a class="roomCard" href="../' + a.slug + '/" onclick="return enterRoom(event, \'' + jsStr(a.slug) + '\', \'' + jsStr(a.name) + '\')">' + avaHTML + '<span class="roomCardMeta"><span class="roomCardName">' + escA(a.name) + ' <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span><span class="roomCardGo">进入 →</span></a>';
+  return '<a class="roomCard" href="../' + a.slug + '/test/" onclick="return enterRoom(event, \'' + jsStr(a.slug) + '\', \'' + jsStr(a.name) + '\')">' + avaHTML + '<span class="roomCardMeta"><span class="roomCardName">' + escA(a.name) + ' <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span><span class="roomCardGo">进入 →</span></a>';
 }
 async function loadArtistCards(){
   let list = null;
@@ -2748,7 +2748,7 @@ let cgRoom = null;
 async function enterRoom(ev, slug, name){
   ev.preventDefault();
   await loadMyAccess();
-  if(hasAccess(slug)){ location.href = '../' + slug + '/'; return false; }
+  if(hasAccess(slug)){ location.href = '../' + slug + '/test/'; return false; }
   cgRoom = slug;
   document.getElementById('cgTitle').textContent = '进入 ' + name + ' 的房间';
   document.getElementById('cgMsg').textContent = '';
@@ -2784,7 +2784,7 @@ async function cgDoRedeem(){
     if(room === 'limit'){ msg.textContent = '今天兑换次数已用完（10 次），明天再试，或者点申请找管理员开通。'; return; }
     if(room === 'bad code'){ msg.textContent = '这个码不对，或者已经被用掉了。'; return; }
     msg.textContent = '兑换成功，正在进房…';
-    location.href = '../' + (room || cgRoom) + '/';
+    location.href = '../' + (room || cgRoom) + '/test/';
   }catch(e){ msg.textContent = '这个码不对，或者已经被用掉了。'; }
 }
 async function cgDoApply(){
