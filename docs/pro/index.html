@@ -3417,6 +3417,7 @@ body.lg-mast-on .masthead{background:transparent !important;-webkit-backdrop-fil
 .lg-navtabs{display:inline-flex;align-items:center}
 .masthead .navLinks:has(.lg-navtabs){justify-content:center}
 @media (max-width:640px){.masthead .navLinks .lg-navtabs{grid-column:1/-1;justify-self:center}}
+.g .who .lg-btnmount>button{float:right;margin:0 0 4px 10px;font-size:12px;line-height:1.5;height:24px;min-height:0;padding:2px 10px !important}
 .lg-inputmount{display:block}
 .lg-inputmount input{margin:0 !important;padding:0 !important;background:transparent !important;border:none !important;border-radius:0 !important;box-shadow:none !important;outline:none !important}
 .lg-checkmount{display:inline-flex;align-items:center;vertical-align:middle}
@@ -3501,6 +3502,35 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(h(App));
+</script>
+<script>
+/* /pro patch: a glass twin's physical click bubbles to #guestList after
+   the twin has already clicked the original .gDel (which arms it); the
+   page's delegated handler reads the physical click as "clicked
+   elsewhere" and disarms it again. Stop twin clicks at the row so the
+   two-step confirm flow works through the glass, exactly as on the
+   original button. Clicks on the original button itself (the twin's
+   synthetic click) do not come from .lg-btnmount and pass through. */
+(function () {
+  function guard(row) {
+    if (!row || row.__gdelGuard) return;
+    row.__gdelGuard = true;
+    row.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('.lg-btnmount')) e.stopPropagation();
+    });
+  }
+  function scan() {
+    var list = document.getElementById('guestList');
+    if (!list) return false;
+    list.querySelectorAll('.g').forEach(guard);
+    new MutationObserver(function () { list.querySelectorAll('.g').forEach(guard); }).observe(list, { childList: true, subtree: true });
+    return true;
+  }
+  if (!scan()) {
+    var iv = setInterval(function () { if (scan()) clearInterval(iv); }, 500);
+    setTimeout(function () { clearInterval(iv); }, 30000);
+  }
+})();
 </script>
 </body>
 </html>
