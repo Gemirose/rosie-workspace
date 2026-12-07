@@ -3432,6 +3432,17 @@ html[data-theme="dark"] .inputPill{background:rgba(56,66,78,.5)}
 html[data-theme="dark"] .sensCard{background:rgba(38,46,55,.66);border-color:rgba(169,200,228,.16)}
 .gate-btn{border-radius:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
 .quoteBox{border-radius:12px}
+/* ===== 防横滚补强：消息区只能竖向滚，弹窗锁定横向 ===== */
+.roomScroll{overflow-x:hidden}
+.sensModal{overflow:hidden}
+.chatLock{overflow:hidden}
+/* ===== 档位滚动标记（右下角，与主页同款；房间页避开底部输入区） ===== */
+#tierTicker{position:fixed;right:10px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:65;width:96px;height:24px;border-radius:999px;overflow:hidden;background:rgba(255,253,249,.6);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border:1px solid rgba(127,168,201,.35);color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em;display:flex;align-items:center;pointer-events:none}
+html[data-theme="dark"] #tierTicker{background:rgba(38,46,55,.6)}
+#tierTicker .ttTrack{display:flex;white-space:nowrap;animation:ttScroll 5s linear infinite;will-change:transform}
+#tierTicker .ttTrack span{flex:0 0 auto}
+@keyframes ttScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion: reduce){#tierTicker .ttTrack{animation:none}}
 
 
 /* ===== Liquid Glass（原版 WebGL 组件）收养层：无 WebGL2 时上面的 CSS 玻璃就是回退 ===== */
@@ -3480,7 +3491,6 @@ html[data-theme="dark"] .roomScroll{border-color:rgba(169,200,228,.14);box-shado
     </div>
     <img class="orchatLogo roomTopLogo" src="../../orchat-logo.webp" alt="ORCHAT">
     <button id="themeBtn" class="roomThemeBtn2" type="button" onclick="toggleTheme()">夜里模式</button>
-  <span class="tierChip">Max 玻璃版演示</span>
   </header>
   <div class="roomStreak" id="roomStreak" hidden></div>
   <div class="gingham roomGingham" aria-hidden="true"></div>
@@ -3941,6 +3951,7 @@ document.addEventListener('wheel', e => { if(e.ctrlKey) e.preventDefault(); }, {
 document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && ['+','=','-','0'].indexOf(e.key) >= 0) e.preventDefault(); });
 
 </script>
+<div id="tierTicker" aria-hidden="true"><div class="ttTrack"><span>Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;</span><span>Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;</span></div></div>
 <script type="module">
 import('./liquid.bundle.js').then(m => { try { if (m && m.mountLiquidGlass) m.mountLiquidGlass(); } catch (e) {} }).catch(() => {});
 </script>
