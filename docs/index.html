@@ -1841,9 +1841,11 @@
         const loc = await getLoc();
         if(loc) payload.loc = loc;
       }
+      let gTok = SB_KEY;
+      try{ const gs = JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null'); if(gs && gs.access_token) gTok = gs.access_token; }catch(e){}
       const res = await fetch(SB_URL + '/rest/v1/guestbook', {
         method: 'POST',
-        headers: Object.assign({}, sbHead, { 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + gTok, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
         body: JSON.stringify(payload)
       });
       if(!res.ok) throw new Error('post failed');
