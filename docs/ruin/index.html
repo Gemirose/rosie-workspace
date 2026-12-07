@@ -306,17 +306,18 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
 #overlay-map.show { display: flex; }
 #map-canvas { width: min(92%, 560px); height: auto; border-radius: 12px; border: 1px solid var(--line); touch-action: none; }
 #map-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: min(92%, 560px); max-height: 24%; overflow-y: auto; margin-top: 12px; touch-action: pan-y; }
+#map-list .chipbtn { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 html.rot #btn-act { left: auto; right: calc(var(--sar) + 112px); transform: none; bottom: calc(var(--sab) + 16px); max-width: 38%; min-height: 52px; }
 html.rot #elev-panel { right: calc(var(--sar) + 104px); max-height: 94%; }
 html.rot #overlay-map { flex-direction: row; gap: 14px; }
 html.rot #map-canvas { width: min(54%, 500px); }
-html.rot #map-list { flex-direction: column; flex-wrap: nowrap; max-height: 86%; max-width: 34%; margin-top: 0; }
+html.rot #map-list { flex-direction: column; flex-wrap: wrap; align-content: flex-start; max-height: 86%; max-width: 40%; margin-top: 0; overflow: hidden; }
 @media (orientation: landscape) and (max-height: 560px) {
   #btn-act { left: auto; right: calc(var(--sar) + 112px); transform: none; bottom: calc(var(--sab) + 16px); max-width: 38%; }
   #elev-panel { right: calc(var(--sar) + 104px); max-height: 94%; }
   #overlay-map { flex-direction: row; gap: 14px; }
   #map-canvas { width: min(54%, 500px); }
-  #map-list { flex-direction: column; flex-wrap: nowrap; max-height: 86%; max-width: 34%; margin-top: 0; }
+  #map-list { flex-direction: column; flex-wrap: wrap; align-content: flex-start; max-height: 86%; max-width: 40%; margin-top: 0; overflow: hidden; }
 }
 </style>
 </head>
@@ -410,6 +411,6 @@ html.rot #map-list { flex-direction: column; flex-wrap: nowrap; max-height: 86%;
   </div>
 
   </div>
-<script type="module" src="./game.js?v=13"></script>
+<script type="module" src="./game.js?v=14"></script>
 </body>
 </html>
