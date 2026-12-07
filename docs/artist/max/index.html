@@ -2829,6 +2829,20 @@ html[data-theme="dark"] .lg-ambient{background:radial-gradient(700px 480px at 8%
 .lg-adopted#roomCards{margin-top:0}
 .roomCards{gap:16px}
 </style>
+<style id="lgScrollLock">
+/* 防横滚补强（与主页同款）：玻璃出血区不许撑出横向滚动，弹窗锁定 */
+html,body{overflow-x:clip}
+html,body{overflow-x:hidden;overscroll-behavior-x:none}
+.sensModal{overflow:hidden !important}
+
+#reactBadge{display:none !important}
+#tierTicker{position:fixed;right:10px;bottom:10px;z-index:65;width:96px;height:24px;border-radius:999px;overflow:hidden;background:rgba(255,253,249,.6);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border:1px solid rgba(127,168,201,.35);color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em;display:flex;align-items:center;pointer-events:none}
+html[data-theme="dark"] #tierTicker{background:rgba(38,46,55,.6)}
+#tierTicker .ttTrack{display:flex;white-space:nowrap;animation:ttScroll 5s linear infinite;will-change:transform}
+#tierTicker .ttTrack span{flex:0 0 auto}
+@keyframes ttScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion: reduce){#tierTicker .ttTrack{animation:none}}
+</style>
 </head>
 <body>
 <header class="pageTop">
@@ -3028,5 +3042,6 @@ document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && ['+',
   } catch (e) {}
 })();
 </script>
+<div id="tierTicker" aria-hidden="true"><div class="ttTrack"><span>Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;</span><span>Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;</span></div></div>
 </body>
 </html>

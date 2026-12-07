@@ -3490,6 +3490,20 @@ html[data-theme="dark"] .code-box,html[data-theme="dark"] .vcode-box{background:
 .lg-timertabs [role="tab"][aria-selected="true"]{color:#1E2A36}
 .lg-screengroup{display:inline-flex}
 </style>
+<style id="lgScrollLock">
+/* 防横滚/防缩放补强：弹窗只能竖向滚，玻璃出血区不许撑出横向滚动 */
+.modalOverlay{overflow:hidden !important}
+.modalPanel{overflow-x:hidden !important;overscroll-behavior:contain}
+.sensModal{overflow:hidden !important}
+
+#reactBadge{display:none !important}
+#tierTicker{position:fixed;right:10px;bottom:10px;z-index:65;width:96px;height:24px;border-radius:999px;overflow:hidden;background:rgba(255,253,249,.6);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border:1px solid rgba(127,168,201,.35);color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em;display:flex;align-items:center;pointer-events:none}
+html[data-theme="dark"] #tierTicker{background:rgba(38,46,55,.6)}
+#tierTicker .ttTrack{display:flex;white-space:nowrap;animation:ttScroll 5s linear infinite;will-change:transform}
+#tierTicker .ttTrack span{flex:0 0 auto}
+@keyframes ttScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion: reduce){#tierTicker .ttTrack{animation:none}}
+</style>
 </head>
 <body>
 <div id="root"></div>
@@ -3591,5 +3605,6 @@ createRoot(document.getElementById('root')).render(h(App));
   }
 })();
 </script>
+<div id="tierTicker" aria-hidden="true"><div class="ttTrack"><span>Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;</span><span>Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;Max ·&nbsp;</span></div></div>
 </body>
 </html>

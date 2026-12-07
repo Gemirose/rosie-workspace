@@ -3431,6 +3431,20 @@ body.lg-sensdlg #sensModal{background:transparent !important;pointer-events:none
 .lg-ambient{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(560px 380px at 12% -4%,rgba(127,183,230,.32),transparent 62%),radial-gradient(640px 460px at 88% 22%,rgba(246,205,160,.28),transparent 62%),radial-gradient(720px 520px at 50% 108%,rgba(168,216,190,.26),transparent 62%)}
 html[data-theme="dark"] .lg-ambient{background:radial-gradient(560px 380px at 12% -4%,rgba(64,110,160,.34),transparent 62%),radial-gradient(640px 460px at 88% 22%,rgba(150,110,60,.20),transparent 62%),radial-gradient(720px 520px at 50% 108%,rgba(50,110,90,.24),transparent 62%)}
 </style>
+<style id="lgScrollLock">
+/* 防横滚/防缩放补强：弹窗只能竖向滚，玻璃出血区不许撑出横向滚动 */
+.modalOverlay{overflow:hidden !important}
+.modalPanel{overflow-x:hidden !important;overscroll-behavior:contain}
+.sensModal{overflow:hidden !important}
+
+#reactBadge{display:none !important}
+#tierTicker{position:fixed;right:10px;bottom:10px;z-index:65;width:96px;height:24px;border-radius:999px;overflow:hidden;background:rgba(255,253,249,.6);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border:1px solid rgba(127,168,201,.35);color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em;display:flex;align-items:center;pointer-events:none}
+html[data-theme="dark"] #tierTicker{background:rgba(38,46,55,.6)}
+#tierTicker .ttTrack{display:flex;white-space:nowrap;animation:ttScroll 5s linear infinite;will-change:transform}
+#tierTicker .ttTrack span{flex:0 0 auto}
+@keyframes ttScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion: reduce){#tierTicker .ttTrack{animation:none}}
+</style>
 </head>
 <body>
 <div id="root"></div>
@@ -3532,5 +3546,6 @@ createRoot(document.getElementById('root')).render(h(App));
   }
 })();
 </script>
+<div id="tierTicker" aria-hidden="true"><div class="ttTrack"><span>Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;</span><span>Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;</span></div></div>
 </body>
 </html>
