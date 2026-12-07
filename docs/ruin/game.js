@@ -81,7 +81,7 @@ var CONFIG = {
     grid: { pitch: 110, street: 18, blockHalf: 46 },
     // 街区间距 / 路宽 / 街区半宽
     terrain: { chunk: 96, res: [36, 18, 8], lodDist: [170, 360], perFrame: 1, skirt: 4 },
-    lod: { dormantIn: 300, dormantOut: 380, interactRange: 36, maxActive: 1 },
+    lod: { dormantIn: 300, dormantOut: 380, interactRange: 36, maxActive: 99 },
     spawn: { x: 0, z: 34 },
     waterTexRes: 512,
     bounds: 760,
@@ -119,7 +119,7 @@ var CONFIG = {
     chargeEnergy: 5200,
     delays: [0, 0.4, 0.8, 1.2, 2],
     holdToDetonate: 0.7,
-    requireSafeDistance: true,
+    requireSafeDistance: false,
     safeMargin: 7
   },
   /* ───────── 玩家 / 相机 ───────── */
@@ -3199,7 +3199,8 @@ var Activation = class {
   makeDormant(l) {
     const b = new Building(this.env, { id: l.id, x: l.x, z: l.z, archetype: l.archetype, name: l.name });
     this.buildings.set(l.id, b);
-    this.states.set(l.id, "dormant");
+    b.activate();
+    this.states.set(l.id, "active");
     this.scenery.setLotVisible(l.id, false);
   }
   makeProxy(l) {
@@ -4056,12 +4057,15 @@ var IslandWorld = class {
   /** 固定步长：激活楼的 求解器 → 共享 Rapier 步进；所有非废墟楼的电梯；扶梯踏步 */
   stepSim(dt, px, py, pz) {
     let solver = 0, physics2 = 0;
-    const act = this.activation.active();
+    let anyActive = false;
     for (const b of this.activation.all()) {
       if (b.mode !== "ruin" && Math.hypot(b.lot.x - px, b.lot.z - pz) < 200) b.stepElevator(dt, px, py, pz);
+      if (b.mode === "active") {
+        solver += b.preStep(dt).solver;
+        anyActive = true;
+      }
     }
-    if (act) {
-      solver = act.preStep(dt).solver;
+    if (anyActive) {
       this.d.physics.step();
       physics2 = this.d.physics.stepMs;
     }
@@ -4949,12 +4953,6 @@ function findInteraction(c) {
       }
     }
   }
-  const act = world2.active();
-  if (act && c.canFinish) return { id: "finish", label: "\u5B8C\u6210\u4EFB\u52A1 \xB7 \u6E05\u7406\u573A\u5730", run: () => c.onFinish() };
-  if (!act) {
-    const offer = world2.activation.nearestOffer(p.x, p.z);
-    if (offer) return { id: "accept", label: `\u63A5\u4EFB\u52A1 \xB7 \u62C6\u9664${offer.lot.name}`, run: () => c.onActivate(offer) };
-  }
   return null;
 }
 
@@ -5023,12 +5021,23 @@ function aimRay() {
   const cp = Math.cos(player.pitch);
   aimD.set(-Math.sin(player.yaw) * cp, Math.sin(player.pitch), -Math.cos(player.yaw) * cp);
 }
-var activeB = () => world.active();
+var activeB = () => {
+  let best = null, bd = 1e9;
+  for (const b of world.activation.all()) {
+    if (b.mode !== "active") continue;
+    const d = Math.hypot(b.lot.x - player.x, b.lot.z - player.z);
+    if (d < bd) {
+      bd = d;
+      best = b;
+    }
+  }
+  return best;
+};
 function useTool() {
   if (!started) return;
   const b = activeB(), T2 = CONFIG.tools;
   if (!b) {
-    ui.toast("\u5148\u8D70\u8FD1\u4E00\u680B\u53EF\u62C6\u7684\u697C\uFF0C\u70B9\u4EA4\u4E92\u952E\u300C\u63A5\u4EFB\u52A1\u300D");
+    ui.toast("\u9644\u8FD1\u6CA1\u6709\u53EF\u62C6\u7684\u697C");
     return;
   }
   if (tool === 0) {
@@ -5079,7 +5088,7 @@ function detonate() {
   if (!started) return;
   const b = activeB();
   if (!b) {
-    ui.toast("\u6CA1\u6709\u6FC0\u6D3B\u7684\u5EFA\u7B51");
+    ui.toast("\u9644\u8FD1\u6CA1\u6709\u53EF\u62C6\u7684\u697C");
     return;
   }
   if (CONFIG.tools.requireSafeDistance && !b.isSafe(player.x, player.z)) {
@@ -5104,7 +5113,7 @@ function computeInteraction() {
     player,
     aim: aimD,
     eye: aimO,
-    canFinish: !!a && a.failed && !perf.collapseActive && !a.isActive(),
+    canFinish: false,
     onActivate: (b) => {
       const t0 = performance.now(), r = world.activation.activate(b.lot.id);
       if (r === "ok") {
@@ -5187,10 +5196,7 @@ var hooks = {
     ui.toast(ev.mode === 2 /* Overturn */ ? "\u697C\u4F53\u5931\u7A33 \xB7 \u503E\u8986" : ev.mode === 3 /* SlabPunch */ ? "\u697C\u677F\u88AB\u70B8\u7A7F" : "\u697C\u4F53\u5931\u7A33 \xB7 \u538B\u6E83", 2600);
   },
   onToast: (m) => ui.toast(m),
-  onCabinDetached: () => {
-    if (player.riding) world.requestEvac("\u7535\u68AF\u968F\u697C\u4F53\u8131\u79BB\uFF01\u5DF2\u628A\u4F60\u64A4\u79BB\u5230\u5B89\u5168\u533A");
-    else ui.toast("\u7535\u68AF\u968F\u697C\u4F53\u4E00\u8D77\u5760\u843D", 2400);
-  },
+  onCabinDetached: () => ui.toast("\u7535\u68AF\u968F\u697C\u4F53\u4E00\u8D77\u5760\u843D", 2400),
   onCabinCrash: (sp, x, y, z) => {
     addShake(x, y, z, 0.9);
     fx.dust.emit(x, y + 0.6, z, Math.round(40 * (tier.dust / 1400)), { speed: 4, size: 2.4, life: 5 });
@@ -5296,12 +5302,6 @@ function frame(tNow) {
     const lk = input.takeLook();
     player.look(lk.x, lk.y);
     player.update(dt, input.move.x, input.move.y, input.sprint, world.walk);
-    const reason = world.evacuateCheck(player.x, player.z);
-    if (reason) {
-      const s = world.safeSpot(player.x, player.z);
-      player.teleport(s.x, s.y, s.z);
-      ui.toast(reason, 2800);
-    }
     if ((input.useHeld || ui.useHeld) && tool === 0) useTool();
   }
   shake = Math.max(0, shake - dt * CONFIG.look.shakeDecay * (0.35 + shake));
@@ -5418,7 +5418,7 @@ function updateHud() {
   if (a) text = !a.failed ? `\u4EFB\u52A1\uFF1A\u62C6\u9664\u300C${a.lot.name}\u300D \xB7 \u5E03\u96F7/\u9524\u51FB \u2192 \u9000\u5230\u91D1\u7EBF\u5916 \u2192 \u957F\u6309\u5F15\u7206` : perf.collapseActive || a.isActive() ? "\u574D\u584C\u4E2D\u2026" : "\u62C6\u9664\u5B8C\u6210\uFF1A\u70B9\u4EA4\u4E92\u952E\u300C\u5B8C\u6210\u4EFB\u52A1\u300D";
   else {
     const o = world.activation.nearestOffer(player.x, player.z, 80);
-    text = o ? `\u9644\u8FD1\u53EF\u62C6\uFF1A\u300C${o.lot.name}\u300D \xB7 \u8D70\u8FD1\u540E\u70B9\u4EA4\u4E92\u952E\u63A5\u4EFB\u52A1` : "\u81EA\u7531\u63A2\u7D22 \xB7 \u5730\u56FE\u53EF\u5FEB\u901F\u65C5\u884C \xB7 \u8D70\u8FD1\u9AD8\u4EAE\u7684\u53EF\u62C6\u5EFA\u7B51\u63A5\u4EFB\u52A1";
+    text = o ? `\u9644\u8FD1\u53EF\u62C6\uFF1A\u300C${o.lot.name}\u300D \xB7 \u8D70\u8FD1\u5C31\u80FD\u62C6` : "\u81EA\u7531\u63A2\u7D22 \xB7 \u5730\u56FE\u53EF\u5FEB\u901F\u65C5\u884C \xB7 \u8D70\u8FD1\u53EF\u62C6\u5EFA\u7B51\u76F4\u63A5\u62C6";
   }
   ui.setObjective(text);
 }
