@@ -728,7 +728,7 @@ html[data-theme="dark"] .sensCard{background:rgba(38,46,55,.66);border-color:rgb
 <body>
 <div id="roomApp" style="display:none;">
   <header class="roomTop">
-    <a class="roomBackBtn" href="../../#orchat" aria-label="返回">←</a>
+    <a class="roomBackBtn" href="../../test/#orchat" aria-label="返回">←</a>
     <img class="roomTopAva" src="../../xinn.webp?v=final" alt="">
     <div class="roomTopMeta">
       <div class="roomTopName">xinn <span class="artistChip">artist</span></div>
@@ -761,7 +761,7 @@ html[data-theme="dark"] .sensCard{background:rgba(38,46,55,.66);border-color:rgb
   <div class="sensCard" role="alertdialog" aria-modal="true">
     <div class="sensTitle" id="lockTitle">先去小博客登录一下</div>
     <p class="sensText" id="lockText">聊天室只对登录并通过邀请的朋友开放。先回主页登录，再点房间卡片进来就好。</p>
-    <a class="gate-btn" id="lockBtn" style="display:block; text-decoration:none; text-align:center;" href="../../">去登录</a>
+    <a class="gate-btn" id="lockBtn" style="display:block; text-decoration:none; text-align:center;" href="../../test/">去登录</a>
   </div>
 </div>
 <div id="shotModal" class="sensModal" hidden>
@@ -1119,7 +1119,7 @@ html[data-theme="dark"] .sensCard{background:rgba(38,46,55,.66);border-color:rgb
     if(!allowed){
       document.getElementById('lockTitle').textContent = '这个房间需要 CHAT 兑换码';
       document.getElementById('lockText').textContent = '回主页点这位 artist 的卡片，输入兑换码，或者点申请等管理员授权，通过后就能进来啦。';
-      const lb = document.getElementById('lockBtn'); lb.textContent = '回主页'; lb.setAttribute('href', '../../#orchat');
+      const lb = document.getElementById('lockBtn'); lb.textContent = '回主页'; lb.setAttribute('href', '../../test/#orchat');
       lock.hidden = false;
       return;
     }
