@@ -641,13 +641,10 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 /*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
 @layer properties;
 :root, :host {
-  --color-red-400: oklch(70.4% 0.191 22.216);
-  --color-red-600: oklch(57.7% 0.245 27.325);
   --color-sky-500: oklch(68.5% 0.169 237.323);
-  --color-neutral-300: oklch(87% 0 none);
+  --color-blue-500: oklch(62.3% 0.214 259.815);
   --color-neutral-400: oklch(70.8% 0 none);
   --color-neutral-500: oklch(55.6% 0 none);
-  --color-neutral-600: oklch(43.9% 0 none);
   --color-neutral-700: oklch(37.1% 0 none);
   --color-neutral-900: oklch(20.5% 0 none);
   --color-black: #000;
@@ -657,7 +654,9 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
   --text-xs--line-height: calc(1 / 0.75);
   --text-sm: 0.875rem;
   --text-sm--line-height: calc(1.25 / 0.875);
-  --font-weight-medium: 500;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: calc(1.75 / 1.125);
+  --font-weight-normal: 400;
   --font-weight-semibold: 600;
   --radius-lg: 0.5rem;
   --radius-2xl: 1rem;
@@ -670,17 +669,11 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .pointer-events-none {
   pointer-events: none;
 }
-.collapse {
-  visibility: collapse;
-}
 .invisible {
   visibility: hidden;
 }
 .visible {
   visibility: visible;
-}
-.visible\! {
-  visibility: visible !important;
 }
 .sr-only {
   position: absolute;
@@ -711,20 +704,8 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .inset-0 {
   inset: 0px;
 }
-.inset-x-0 {
-  inset-inline: 0px;
-}
-.-inset-y-2 {
-  inset-block: calc(var(--spacing) * -2);
-}
-.inset-y-0 {
-  inset-block: 0px;
-}
 .inset-y-2 {
   inset-block: calc(var(--spacing) * 2);
-}
-.-top-1 {
-  top: calc(var(--spacing) * -1);
 }
 .-top-2 {
   top: calc(var(--spacing) * -2);
@@ -732,56 +713,17 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .top-0 {
   top: 0px;
 }
-.top-1 {
-  top: var(--spacing);
-}
 .-right-2 {
   right: calc(var(--spacing) * -2);
 }
 .right-0 {
   right: 0px;
 }
-.right-full {
-  right: 100%;
-}
-.left-0 {
-  left: 0px;
-}
-.left-1 {
-  left: var(--spacing);
-}
-.left-9 {
-  left: calc(var(--spacing) * 9);
-}
-.left-10 {
-  left: calc(var(--spacing) * 10);
-}
-.left-11 {
-  left: calc(var(--spacing) * 11);
-}
-.left-12 {
-  left: calc(var(--spacing) * 12);
-}
-.left-14 {
-  left: calc(var(--spacing) * 14);
-}
-.left-24 {
-  left: calc(var(--spacing) * 24);
-}
-.left-\[52px\] {
-  left: 52px;
-}
-.left-\[92px\] {
-  left: 92px;
-}
 .isolate {
   isolation: isolate;
 }
 .z-20 {
   z-index: 20;
-}
-.z-40 {
-  z-index: 40;
 }
 .col-start-1 {
   grid-column-start: 1;
@@ -831,9 +773,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .inline {
   display: inline;
 }
-.inline-block {
-  display: inline-block;
-}
 .inline-flex {
   display: inline-flex;
 }
@@ -857,10 +796,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
   width: calc(var(--spacing) * 44);
   height: calc(var(--spacing) * 44);
 }
-.size-\[88px\] {
-  width: 88px;
-  height: 88px;
-}
 .h-7 {
   height: calc(var(--spacing) * 7);
 }
@@ -873,44 +808,20 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .h-12 {
   height: calc(var(--spacing) * 12);
 }
-.h-14 {
-  height: calc(var(--spacing) * 14);
-}
 .h-16 {
   height: calc(var(--spacing) * 16);
-}
-.h-24 {
-  height: calc(var(--spacing) * 24);
 }
 .h-\[22px\] {
   height: 22px;
 }
-.h-\[104px\] {
-  height: 104px;
-}
-.h-full {
-  height: 100%;
-}
 .w-0 {
   width: 0px;
-}
-.w-8 {
-  width: calc(var(--spacing) * 8);
-}
-.w-10 {
-  width: calc(var(--spacing) * 10);
-}
-.w-12 {
-  width: calc(var(--spacing) * 12);
 }
 .w-16 {
   width: calc(var(--spacing) * 16);
 }
 .w-64 {
   width: calc(var(--spacing) * 64);
-}
-.w-\[88px\] {
-  width: 88px;
 }
 .w-full {
   width: 100%;
@@ -942,27 +853,11 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .grow {
   flex-grow: 1;
 }
-.\[transform\:translateX\(-75\%\)\] {
-  transform: translateX(-75%);
-}
-.\[transform\:translateX\(75\%\)\] {
-  transform: translateX(75%);
-}
 .transform {
   transform: var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, );
 }
-.transform\! {
-  transform: var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, ) !important;
-}
-.cursor-grab {
-  cursor: grab;
-}
 .cursor-pointer {
   cursor: pointer;
-}
-.touch-pan-y {
-  --tw-pan-y: pan-y;
-  touch-action: var(--tw-pan-x, ) var(--tw-pan-y, ) var(--tw-pinch-zoom, );
 }
 .resize {
   resize: both;
@@ -982,6 +877,9 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .gap-2 {
   gap: calc(var(--spacing) * 2);
 }
+.gap-2\.5 {
+  gap: calc(var(--spacing) * 2.5);
+}
 .justify-self-start {
   justify-self: flex-start;
 }
@@ -993,18 +891,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 }
 .rounded {
   border-radius: 0.25rem;
-}
-.rounded-\[12px\] {
-  border-radius: 12px;
-}
-.rounded-\[16px\] {
-  border-radius: 16px;
-}
-.rounded-\[18px\] {
-  border-radius: 18px;
-}
-.rounded-\[20px\] {
-  border-radius: 20px;
 }
 .rounded-\[24px\] {
   border-radius: 24px;
@@ -1025,14 +911,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
   border-top-left-radius: var(--radius-2xl);
   border-top-right-radius: var(--radius-2xl);
 }
-.rounded-t-none {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-.rounded-b-\[24px\] {
-  border-bottom-right-radius: 24px;
-  border-bottom-left-radius: 24px;
-}
 .border {
   border-style: var(--tw-border-style);
   border-width: 1px;
@@ -1046,6 +924,9 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .border-transparent {
   border-color: transparent;
 }
+.bg-\[\#7FA8C9\]\/\[0\.12\] {
+  background-color: color-mix(in oklab, #7FA8C9 12%, transparent);
+}
 .bg-\[\#222B35\] {
   background-color: #222B35;
 }
@@ -1055,17 +936,17 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .bg-\[\#3291FF\] {
   background-color: #3291FF;
 }
+.bg-\[\#CBE4F6\] {
+  background-color: #CBE4F6;
+}
 .bg-black\/\[0\.05\] {
   background-color: color-mix(in srgb, #000 5%, transparent);
   @supports (color: color-mix(in lab, red, red)) {
     background-color: color-mix(in oklab, var(--color-black) 5%, transparent);
   }
 }
-.bg-black\/\[0\.06\] {
-  background-color: color-mix(in srgb, #000 6%, transparent);
-  @supports (color: color-mix(in lab, red, red)) {
-    background-color: color-mix(in oklab, var(--color-black) 6%, transparent);
-  }
+.bg-blue-500 {
+  background-color: var(--color-blue-500);
 }
 .bg-current {
   background-color: currentcolor;
@@ -1106,9 +987,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .px-1 {
   padding-inline: var(--spacing);
 }
-.px-2 {
-  padding-inline: calc(var(--spacing) * 2);
-}
 .px-3 {
   padding-inline: calc(var(--spacing) * 3);
 }
@@ -1118,14 +996,17 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .px-4 {
   padding-inline: calc(var(--spacing) * 4);
 }
+.px-5 {
+  padding-inline: calc(var(--spacing) * 5);
+}
 .px-6 {
   padding-inline: calc(var(--spacing) * 6);
 }
+.px-8 {
+  padding-inline: calc(var(--spacing) * 8);
+}
 .ps-\[var\(--glass-gap\,0\.5em\)\] {
   padding-inline-start: var(--glass-gap,0.5em);
-}
-.pr-3 {
-  padding-right: calc(var(--spacing) * 3);
 }
 .pl-4 {
   padding-left: calc(var(--spacing) * 4);
@@ -1139,6 +1020,13 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .text-center {
   text-align: center;
 }
+.text-left {
+  text-align: left;
+}
+.text-lg {
+  font-size: var(--text-lg);
+  line-height: var(--tw-leading, var(--text-lg--line-height));
+}
 .text-sm {
   font-size: var(--text-sm);
   line-height: var(--tw-leading, var(--text-sm--line-height));
@@ -1147,22 +1035,22 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
   font-size: var(--text-xs);
   line-height: var(--tw-leading, var(--text-xs--line-height));
 }
+.text-\[11px\] {
+  font-size: 11px;
+}
 .text-\[13px\] {
   font-size: 13px;
 }
 .text-\[15px\] {
   font-size: 15px;
 }
-.text-\[20px\] {
-  font-size: 20px;
-}
 .leading-none {
   --tw-leading: 1;
   line-height: 1;
 }
-.font-medium {
-  --tw-font-weight: var(--font-weight-medium);
-  font-weight: var(--font-weight-medium);
+.font-normal {
+  --tw-font-weight: var(--font-weight-normal);
+  font-weight: var(--font-weight-normal);
 }
 .font-semibold {
   --tw-font-weight: var(--font-weight-semibold);
@@ -1172,26 +1060,18 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
   --tw-tracking: -0.01em;
   letter-spacing: -0.01em;
 }
+.tracking-\[0\.14em\] {
+  --tw-tracking: 0.14em;
+  letter-spacing: 0.14em;
+}
 .whitespace-nowrap {
   white-space: nowrap;
-}
-.text-\[color\:var\(--glass-slide-ink\)\] {
-  color: var(--glass-slide-ink);
-}
-.text-black {
-  color: var(--color-black);
 }
 .text-neutral-500 {
   color: var(--color-neutral-500);
 }
-.text-neutral-600 {
-  color: var(--color-neutral-600);
-}
 .text-neutral-900 {
   color: var(--color-neutral-900);
-}
-.text-red-600 {
-  color: var(--color-red-600);
 }
 .text-white {
   color: var(--color-white);
@@ -1205,18 +1085,11 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .uppercase {
   text-transform: uppercase;
 }
-.opacity-0 {
-  opacity: 0%;
-}
 .opacity-20 {
   opacity: 20%;
 }
 .shadow {
   --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
-  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-}
-.shadow-\[0_1px_2px_rgb\(0_0_0\/0\.14\)\,0_3px_8px_rgb\(0_0_0\/0\.12\)\] {
-  --tw-shadow: 0 1px 2px var(--tw-shadow-color, rgb(0 0 0/0.14)), 0 3px 8px var(--tw-shadow-color, rgb(0 0 0/0.12));
   box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
 .shadow-sm {
@@ -1237,9 +1110,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 }
 .filter {
   filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
-}
-.filter\! {
-  filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, ) !important;
 }
 .backdrop-blur-\(--glass-card-blur\) {
   --tw-backdrop-blur: blur(var(--glass-card-blur));
@@ -1262,11 +1132,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 }
 .transition {
   transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
-  transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
-  transition-duration: var(--tw-duration, var(--default-transition-duration));
-}
-.transition-\[filter\] {
-  transition-property: filter;
   transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
   transition-duration: var(--tw-duration, var(--default-transition-duration));
 }
@@ -1294,10 +1159,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
   transition-property: opacity;
   transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
   transition-duration: var(--tw-duration, var(--default-transition-duration));
-}
-.duration-150 {
-  --tw-duration: 150ms;
-  transition-duration: 150ms;
 }
 .duration-200 {
   --tw-duration: 200ms;
@@ -1335,9 +1196,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
   -webkit-user-select: none;
   user-select: none;
 }
-.\[-webkit-tap-highlight-color\:transparent\] {
-  -webkit-tap-highlight-color: transparent;
-}
 @media (hover: hover) {
   .hover\:text-neutral-900:hover {
     color: var(--color-neutral-900);
@@ -1363,10 +1221,7 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .aria-disabled\:cursor-default[aria-disabled="true"] {
   cursor: default;
 }
-.data-\[disabled\]\:cursor-not-allowed[data-disabled] {
-  cursor: not-allowed;
-}
-.data-\[disabled\]\:opacity-40[data-disabled] {
+.aria-disabled\:opacity-40[aria-disabled="true"] {
   opacity: 40%;
 }
 .data-\[glass-tone\=dark\]\:text-white[data-glass-tone="dark"] {
@@ -1374,11 +1229,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 }
 .data-\[glass-tone\=light\]\:text-neutral-900[data-glass-tone="light"] {
   color: var(--color-neutral-900);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .motion-safe\:text-neutral-400 {
-    color: var(--color-neutral-400);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .motion-reduce\:block {
@@ -1403,6 +1253,9 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
     border-color: color-mix(in oklab, var(--color-white) 45%, transparent);
   }
 }
+.dark\:bg-\[\#2C3A48\]:where(html[data-theme="dark"], html[data-theme="dark"] *) {
+  background-color: #2C3A48;
+}
 .dark\:bg-\[\#282828\]\/\(--glass-card-tint-dark\):where(html[data-theme="dark"], html[data-theme="dark"] *) {
   background-color: #282828;
   @supports (color: color-mix(in lab, red, red)) {
@@ -1421,10 +1274,10 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
     background-color: color-mix(in oklab, var(--color-white) 10%, transparent);
   }
 }
-.dark\:bg-white\/\[0\.1\]:where(html[data-theme="dark"], html[data-theme="dark"] *) {
-  background-color: color-mix(in srgb, #fff 10%, transparent);
+.dark\:bg-white\/\[0\.06\]:where(html[data-theme="dark"], html[data-theme="dark"] *) {
+  background-color: color-mix(in srgb, #fff 6%, transparent);
   @supports (color: color-mix(in lab, red, red)) {
-    background-color: color-mix(in oklab, var(--color-white) 10%, transparent);
+    background-color: color-mix(in oklab, var(--color-white) 6%, transparent);
   }
 }
 .dark\:bg-white\/\[0\.08\]:where(html[data-theme="dark"], html[data-theme="dark"] *) {
@@ -1436,14 +1289,8 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .dark\:text-\[\#1E2A36\]:where(html[data-theme="dark"], html[data-theme="dark"] *) {
   color: #1E2A36;
 }
-.dark\:text-neutral-300:where(html[data-theme="dark"], html[data-theme="dark"] *) {
-  color: var(--color-neutral-300);
-}
 .dark\:text-neutral-400:where(html[data-theme="dark"], html[data-theme="dark"] *) {
   color: var(--color-neutral-400);
-}
-.dark\:text-red-400:where(html[data-theme="dark"], html[data-theme="dark"] *) {
-  color: var(--color-red-400);
 }
 .dark\:text-white:where(html[data-theme="dark"], html[data-theme="dark"] *) {
   color: var(--color-white);
@@ -1451,11 +1298,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 @media (hover: hover) {
   .dark\:hover\:text-white:where(html[data-theme="dark"], html[data-theme="dark"] *):hover {
     color: var(--color-white);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .dark\:motion-safe\:text-neutral-500:where(html[data-theme="dark"], html[data-theme="dark"] *) {
-    color: var(--color-neutral-500);
   }
 }
 .\[\&_svg\]\:size-3\.5 svg {
@@ -1469,10 +1311,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .\[\&_svg\]\:size-5 svg {
   width: calc(var(--spacing) * 5);
   height: calc(var(--spacing) * 5);
-}
-.\[\&_svg\]\:size-8 svg {
-  width: calc(var(--spacing) * 8);
-  height: calc(var(--spacing) * 8);
 }
 .\[\&_svg\]\:size-\[18px\] svg {
   width: 18px;
@@ -1490,20 +1328,11 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 [data-glass-moving] .\[\[data-glass-moving\]_\&\]\:transition-none {
   transition-property: none;
 }
-[data-glass-traveling] .\[\[data-glass-traveling\]_\&\]\:text-\[color\:var\(--glass-slide-ink\)\] {
-  color: var(--glass-slide-ink);
-}
 [data-glass-traveling] .\[\[data-glass-traveling\]_\&\]\:text-neutral-500 {
   color: var(--color-neutral-500);
 }
-[data-glass-traveling] .\[\[data-glass-traveling\]_\&\]\:\[filter\:drop-shadow\(0_0_5px_rgb\(255_255_255\/0\.35\)\)\] {
-  filter: drop-shadow(0 0 5px rgb(255 255 255/0.35));
-}
 [data-glass-traveling] .dark\:\[\[data-glass-traveling\]_\&\]\:text-neutral-400:where(html[data-theme="dark"], html[data-theme="dark"] *) {
   color: var(--color-neutral-400);
-}
-[data-glass-traveling] .dark\:\[\[data-glass-traveling\]_\&\]\:text-white:where(html[data-theme="dark"], html[data-theme="dark"] *) {
-  color: var(--color-white);
 }
 @property --tw-rotate-x {
   syntax: "*";
@@ -1522,18 +1351,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
   inherits: false;
 }
 @property --tw-skew-y {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-pan-x {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-pan-y {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-pinch-zoom {
   syntax: "*";
   inherits: false;
 }
@@ -1729,9 +1546,6 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
       --tw-rotate-z: initial;
       --tw-skew-x: initial;
       --tw-skew-y: initial;
-      --tw-pan-x: initial;
-      --tw-pan-y: initial;
-      --tw-pinch-zoom: initial;
       --tw-border-style: solid;
       --tw-leading: initial;
       --tw-font-weight: initial;
@@ -1785,6 +1599,8 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6);}
 .lg-btnmount{display:contents}
 .lg-mastmount{display:contents}
 .lg-tabmount{display:inline-block;margin-top:20px}
+.lg-navmount{display:inline-flex;margin-left:26px}
+@media (max-width:640px){.masthead .lg-navmount{grid-column:1/6;justify-self:center;margin-left:0}}
 .lg-host-proj{padding:6px 16px;margin:12px 0}
 #projects .lg-host-proj:first-of-type{margin-top:2px}
 .lg-adopted.projRow{border-top:none !important;padding:16px 4px !important}
