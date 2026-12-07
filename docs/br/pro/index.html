@@ -3935,9 +3935,10 @@ document.addEventListener('wheel', e => { if(e.ctrlKey) e.preventDefault(); }, {
 document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && ['+','=','-','0'].indexOf(e.key) >= 0) e.preventDefault(); });
 
 </script>
-<div id="tierTicker" aria-hidden="true"><div class="ttTrack"><span>Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;</span><span>Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;</span></div></div>
+<div id="tierTicker" data-word="Pro" aria-hidden="true"><div class="ttTrack"><span>Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;</span><span>Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;Pro ·&nbsp;</span></div></div>
 <script type="module">
 import('./liquid.bundle.js').then(m => { try { if (m && m.mountLiquidGlass) m.mountLiquidGlass(); } catch (e) {} }).catch(() => {});
 </script>
+<script src="../../ticker-glass.js" defer></script>
 </body>
 </html>

@@ -1207,6 +1207,7 @@ document.addEventListener('wheel', e => { if(e.ctrlKey) e.preventDefault(); }, {
 document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && ['+','=','-','0'].indexOf(e.key) >= 0) e.preventDefault(); });
 
 </script>
-<div id="tierTicker" aria-hidden="true"><div class="ttTrack"><span>Test ·&nbsp;Test ·&nbsp;Test ·&nbsp;Test ·&nbsp;</span><span>Test ·&nbsp;Test ·&nbsp;Test ·&nbsp;Test ·&nbsp;</span></div></div>
+<div id="tierTicker" data-word="Test" aria-hidden="true"><div class="ttTrack"><span>Test ·&nbsp;Test ·&nbsp;Test ·&nbsp;Test ·&nbsp;</span><span>Test ·&nbsp;Test ·&nbsp;Test ·&nbsp;Test ·&nbsp;</span></div></div>
+<script src="../../ticker-glass.js" defer></script>
 </body>
 </html>
