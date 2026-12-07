@@ -5033,30 +5033,81 @@ var activeB = () => {
   }
   return best;
 };
+function pickTarget() {
+  aimRay();
+  let best = null;
+  for (const b of world.activation.all()) {
+    if (b.mode !== "active") continue;
+    const p = b.pick(aimO, aimD, CONFIG.tools.reach);
+    if (p && (!best || p.dist < best.p.dist)) best = { b, p };
+  }
+  return best;
+}
+function chargeB() {
+  let best = null, bd = 1e9;
+  for (const b of world.activation.all()) {
+    if (b.chargeCount === 0) continue;
+    const d = Math.hypot(b.lot.x - player.x, b.lot.z - player.z);
+    if (d < bd) {
+      bd = d;
+      best = b;
+    }
+  }
+  return best;
+}
+function sceneryAimName() {
+  let bd = 15, name = null;
+  const o = [aimO.x, aimO.y, aimO.z], d = [aimD.x, aimD.y, aimD.z];
+  for (const l of world.plan.lots) {
+    if (l.archetype) continue;
+    const mins = [l.x - l.w / 2, -2, l.z - l.d / 2], maxs = [l.x + l.w / 2, l.floors * l.storyH + 1, l.z + l.d / 2];
+    let tmin = 0, tmax = bd, hit = true;
+    for (let i = 0; i < 3 && hit; i++) {
+      if (Math.abs(d[i]) < 1e-8) {
+        if (o[i] < mins[i] || o[i] > maxs[i]) hit = false;
+      } else {
+        let t1 = (mins[i] - o[i]) / d[i], t2 = (maxs[i] - o[i]) / d[i];
+        if (t1 > t2) {
+          const tt = t1;
+          t1 = t2;
+          t2 = tt;
+        }
+        tmin = Math.max(tmin, t1);
+        tmax = Math.min(tmax, t2);
+        if (tmin > tmax) hit = false;
+      }
+    }
+    if (hit && tmin < bd) {
+      bd = tmin;
+      name = l.name;
+    }
+  }
+  return name;
+}
+var sceneryToast = (name) => `\u300C${name}\u300D\u662F\u8FDC\u666F\u697C\uFF0C\u62C6\u4E0D\u4E86\uFF1B\u80FD\u62C6\u7684\u697C\u6709\u91D1\u8272\u5B89\u5168\u7EBF`;
 function useTool() {
   if (!started) return;
-  const b = activeB(), T2 = CONFIG.tools;
-  if (!b) {
-    ui.toast("\u9644\u8FD1\u6CA1\u6709\u53EF\u62C6\u7684\u697C");
-    return;
-  }
+  const T2 = CONFIG.tools;
   if (tool === 0) {
     const t = performance.now() / 1e3;
     if (t < nextHammer) return;
     nextHammer = t + T2.hammerCooldown;
     vm.swing(() => {
-      aimRay();
-      const p = b.pick(aimO, aimD, T2.reach);
-      if (p) b.hammer(p);
+      const hit = pickTarget();
+      if (hit) hit.b.hammer(hit.p);
+      else {
+        const sn = sceneryAimName();
+        if (sn) ui.toast(sceneryToast(sn));
+      }
     });
   } else {
-    aimRay();
-    const p = b.pick(aimO, aimD, T2.reach);
-    if (!p) {
-      ui.toast("\u9760\u8FD1\u4E00\u70B9\uFF0C\u5BF9\u51C6\u67F1\u5B50\u3001\u4E95\u58C1\u3001\u697C\u677F\u6216\u5899");
+    const hit = pickTarget();
+    if (!hit) {
+      const sn = sceneryAimName();
+      ui.toast(sn ? sceneryToast(sn) : "\u9760\u8FD1\u4E00\u70B9\uFF0C\u5BF9\u51C6\u67F1\u5B50\u3001\u4E95\u58C1\u3001\u697C\u677F\u6216\u5899");
       return;
     }
-    const r = b.placeCharge(p, T2.delays[delayIdx]);
+    const r = hit.b.placeCharge(hit.p, T2.delays[delayIdx]);
     if (r === "full") ui.toast("\u88C5\u836F\u5DF2\u6EE1");
     else if (r === "armed") ui.toast("\u5F15\u7206\u5E8F\u5217\u8FDB\u884C\u4E2D\uFF0C\u4E0D\u80FD\u518D\u5E03\u96F7");
     else {
@@ -5081,12 +5132,12 @@ function cycleDelay() {
   ui.toast(`\u65B0\u88C5\u836F\u5EF6\u65F6 ${CONFIG.tools.delays[delayIdx].toFixed(1)} \u79D2`);
 }
 function refreshChargeUi() {
-  const b = activeB();
+  const b = chargeB() ?? activeB();
   ui.setCharges(b?.chargeCount ?? 0, CONFIG.tools.maxCharges, CONFIG.tools.delays[delayIdx], b?.armed ?? false);
 }
 function detonate() {
   if (!started) return;
-  const b = activeB();
+  const b = chargeB() ?? activeB();
   if (!b) {
     ui.toast("\u9644\u8FD1\u6CA1\u6709\u53EF\u62C6\u7684\u697C");
     return;
@@ -5321,10 +5372,10 @@ function frame(tNow) {
     solverMs += t.solver;
     physMs += t.physics;
     if (perf.collapseActive) {
-      const a2 = activeB();
-      perf.physSample(t.physics, a2?.stats().bodies ?? 0);
+      const a = activeB();
+      perf.physSample(t.physics, a?.stats().bodies ?? 0);
       collapseT += DT;
-      quiet = a2 && a2.isActive() ? 0 : quiet + DT;
+      quiet = a && a.isActive() ? 0 : quiet + DT;
       if (quiet >= CONFIG.sim.settleSeconds && collapseT > 1.5 || collapseT > CONFIG.sim.collapseTimeout) {
         const rep = perf.endCollapse(tier.label);
         if (rep) ui.toast(`\u574D\u584C\u7ED3\u675F \xB7 P95 ${rep.p95.toFixed(1)}ms \xB7 \u6700\u5927 ${rep.max.toFixed(1)}ms`, 3600);
@@ -5339,13 +5390,11 @@ function frame(tNow) {
   const s0 = performance.now();
   world.syncVisuals(dt);
   world.update(player.x, player.z, cam.position.x, cam.position.z, moodShown);
-  const a = activeB();
-  if (started && a && !xray && (++hoverTick & 1) === 0) {
-    aimRay();
-    const p = a.pick(aimO, aimD, CONFIG.tools.reach);
-    a.setHover(p ? p.node : -1);
-    ui.setCrosshair(!!p);
-  } else if (!a && (++hoverTick & 7) === 0) ui.setCrosshair(false);
+  if (started && !xray && (++hoverTick & 1) === 0) {
+    const hit = pickTarget();
+    for (const b of world.activation.all()) b.setHover(hit && hit.b === b ? hit.p.node : -1);
+    ui.setCrosshair(!!hit);
+  } else if ((++hoverTick & 7) === 0) ui.setCrosshair(false);
   fx.dust.update();
   fx.bits.update(dt);
   fx.flash.update(dt);
@@ -5381,7 +5430,7 @@ function frame(tNow) {
     chargeUiT = 0.25;
   }
   autoQuality(tNow, raw);
-  const st = a?.stats() ?? { bodies: 0, awake: 0, charges: 0 }, live = perf.collapseLive();
+  const st = activeB()?.stats() ?? { bodies: 0, awake: 0, charges: 0 }, live = perf.collapseLive();
   const modes = { dormant: 0, active: 0, ruin: 0 };
   for (const b of world.activation.all()) modes[b.mode]++;
   ui.updateStats({
@@ -5415,7 +5464,7 @@ function updateHud() {
   } else ui.updateElevator(null);
   const a = activeB();
   let text;
-  if (a) text = !a.failed ? `\u4EFB\u52A1\uFF1A\u62C6\u9664\u300C${a.lot.name}\u300D \xB7 \u5E03\u96F7/\u9524\u51FB \u2192 \u9000\u5230\u91D1\u7EBF\u5916 \u2192 \u957F\u6309\u5F15\u7206` : perf.collapseActive || a.isActive() ? "\u574D\u584C\u4E2D\u2026" : "\u62C6\u9664\u5B8C\u6210\uFF1A\u70B9\u4EA4\u4E92\u952E\u300C\u5B8C\u6210\u4EFB\u52A1\u300D";
+  if (a) text = !a.failed ? `\u62C6\u9664\u300C${a.lot.name}\u300D \xB7 \u5E03\u96F7/\u9524\u51FB \u2192 \u957F\u6309\u5F15\u7206` : perf.collapseActive || a.isActive() ? "\u574D\u584C\u4E2D\u2026" : "\u62C6\u9664\u5B8C\u6210";
   else {
     const o = world.activation.nearestOffer(player.x, player.z, 80);
     text = o ? `\u9644\u8FD1\u53EF\u62C6\uFF1A\u300C${o.lot.name}\u300D \xB7 \u8D70\u8FD1\u5C31\u80FD\u62C6` : "\u81EA\u7531\u63A2\u7D22 \xB7 \u5730\u56FE\u53EF\u5FEB\u901F\u65C5\u884C \xB7 \u8D70\u8FD1\u53EF\u62C6\u5EFA\u7B51\u76F4\u63A5\u62C6";
