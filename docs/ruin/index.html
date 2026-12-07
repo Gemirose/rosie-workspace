@@ -305,19 +305,22 @@ html.rot #btn-start { margin-top: 12px; min-height: 50px; }
 #overlay-map { display: none; z-index: 22; background: rgba(4,12,16,.94); }
 #overlay-map.show { display: flex; }
 #map-canvas { width: min(92%, 560px); height: auto; border-radius: 12px; border: 1px solid var(--line); touch-action: none; }
-#map-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: min(92%, 560px); max-height: 24%; overflow-y: auto; margin-top: 12px; touch-action: pan-y; }
-#map-list .chipbtn { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+#map-side { width: min(92%, 560px); }
+#map-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); gap: 8px; width: 100%; max-height: 24%; overflow-y: auto; margin-top: 12px; touch-action: pan-y; }
+#map-list .chipbtn { width: 100%; max-width: none; white-space: normal; line-height: 1.25; padding: 8px 4px; text-align: center; }
 html.rot #btn-act { left: auto; right: calc(var(--sar) + 112px); transform: none; bottom: calc(var(--sab) + 16px); max-width: 38%; min-height: 52px; }
 html.rot #elev-panel { right: calc(var(--sar) + 104px); max-height: 94%; }
 html.rot #overlay-map { flex-direction: row; gap: 14px; }
 html.rot #map-canvas { width: min(54%, 500px); }
-html.rot #map-list { flex-direction: column; flex-wrap: wrap; align-content: flex-start; max-height: 86%; max-width: 40%; margin-top: 0; overflow: hidden; }
+html.rot #map-side { flex: 0 0 37%; width: 37%; min-width: 0; }
+html.rot #map-list { grid-template-columns: 1fr 1fr; max-height: 76%; margin-top: 0; overflow-y: auto; }
 @media (orientation: landscape) and (max-height: 560px) {
   #btn-act { left: auto; right: calc(var(--sar) + 112px); transform: none; bottom: calc(var(--sab) + 16px); max-width: 38%; }
   #elev-panel { right: calc(var(--sar) + 104px); max-height: 94%; }
   #overlay-map { flex-direction: row; gap: 14px; }
   #map-canvas { width: min(54%, 500px); }
-  #map-list { flex-direction: column; flex-wrap: wrap; align-content: flex-start; max-height: 86%; max-width: 40%; margin-top: 0; overflow: hidden; }
+  #map-side { flex: 0 0 37%; width: 37%; min-width: 0; }
+  #map-list { grid-template-columns: 1fr 1fr; max-height: 76%; margin-top: 0; overflow-y: auto; }
 }
 </style>
 </head>
@@ -394,7 +397,7 @@ html.rot #map-list { flex-direction: column; flex-wrap: wrap; align-content: fle
 
   <div id="overlay-map" class="overlay scroll-ok">
     <canvas id="map-canvas" width="320" height="274"></canvas>
-    <div><div id="map-list"></div><div class="row"><button class="chipbtn" id="btn-map-close">关闭</button></div></div>
+    <div id="map-side"><div id="map-list"></div><div class="row"><button class="chipbtn" id="btn-map-close">关闭</button></div></div>
   </div>
 
   <div id="overlay-data" class="overlay scroll-ok">
@@ -411,6 +414,6 @@ html.rot #map-list { flex-direction: column; flex-wrap: wrap; align-content: fle
   </div>
 
   </div>
-<script type="module" src="./game.js?v=14"></script>
+<script type="module" src="./game.js?v=15"></script>
 </body>
 </html>
