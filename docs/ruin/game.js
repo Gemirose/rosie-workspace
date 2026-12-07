@@ -445,8 +445,6 @@ var StructureSolver = class {
     this.sufMz = new Float64Array(S + 1);
     this.refreshSuffix();
   }
-  g;
-  cfg;
   sc = new Scratch();
   res = newResult();
   queue = [];
@@ -1681,7 +1679,6 @@ var Escalator = class {
     this.len = Math.hypot(s.run, s.rise);
     this.cosT = s.run / this.len;
   }
-  s;
   slope;
   cosT;
   len;
@@ -1770,7 +1767,6 @@ var EscalatorView = class {
     for (const t of [0.15, S.run - 0.15]) place(new THREE6.BoxGeometry(S.width, 0.04, 0.3), mats2.metal, t, 0, 0.02);
     this.update();
   }
-  esc;
   group = new THREE6.Group();
   steps;
   owned = [];
@@ -1838,10 +1834,6 @@ var RigidBridge = class {
       this.handleNode.set(c.handle, i);
     }
   }
-  world;
-  solver;
-  cfg;
-  rng;
   eq = new RAPIER2.EventQueue(true);
   /** 粒子/尘埃特效钩子：节点永久消失时调用（渲染层在这里生成碎玻璃、扬尘） */
   onDebris;
@@ -2315,6 +2307,91 @@ var Elevator = class {
 
 // src/elevator-view.ts
 import * as THREE7 from "three";
+
+// src/rope.ts
+var Rope = class {
+  n;
+  x;
+  y;
+  z;
+  px;
+  py;
+  pz;
+  free = false;
+  seg = 1;
+  constructor(n) {
+    this.n = n;
+    const m = n + 1;
+    this.x = new Float32Array(m);
+    this.y = new Float32Array(m);
+    this.z = new Float32Array(m);
+    this.px = new Float32Array(m);
+    this.py = new Float32Array(m);
+    this.pz = new Float32Array(m);
+  }
+  /** 把缆摆成 (x,yTop,z) → (x,yBot,z) 的竖直线（完好状态） */
+  setStraight(x, z, yTop, yBot) {
+    this.seg = Math.max(0.05, (yTop - yBot) / this.n);
+    for (let i = 0; i <= this.n; i++) {
+      const y = yTop + (yBot - yTop) * (i / this.n);
+      this.x[i] = this.px[i] = x;
+      this.y[i] = this.py[i] = y;
+      this.z[i] = this.pz[i] = z;
+    }
+  }
+  /** 断裂：上端自由；按 whip（m/s）给越靠上越大的横向速度 */
+  snap(whipX, whipZ) {
+    this.free = true;
+    for (let i = 0; i <= this.n; i++) {
+      const w = Math.pow(1 - i / this.n, 1.5), dt = 1 / 60;
+      this.px[i] = this.x[i] - whipX * w * dt;
+      this.pz[i] = this.z[i] - whipZ * w * dt;
+    }
+  }
+  /** pin：下端（i=n）跟随的位置（轿厢顶）；floor：底坑地面高度 */
+  step(dt, pin, floor) {
+    if (!this.free) return;
+    const n = this.n, g = -9.81 * dt * dt, damp = 0.995;
+    for (let i = 0; i <= n; i++) {
+      const vx = (this.x[i] - this.px[i]) * damp, vy = (this.y[i] - this.py[i]) * damp, vz = (this.z[i] - this.pz[i]) * damp;
+      this.px[i] = this.x[i];
+      this.py[i] = this.y[i];
+      this.pz[i] = this.z[i];
+      this.x[i] += vx;
+      this.y[i] += vy + g;
+      this.z[i] += vz;
+    }
+    for (let it = 0; it < 8; it++) {
+      if (pin) {
+        this.x[n] = pin.x;
+        this.y[n] = pin.y;
+        this.z[n] = pin.z;
+      }
+      for (let i = 0; i < n; i++) {
+        const dx = this.x[i + 1] - this.x[i], dy = this.y[i + 1] - this.y[i], dz = this.z[i + 1] - this.z[i];
+        const d = Math.hypot(dx, dy, dz) || 1e-6, k = (d - this.seg) / d;
+        const wA = 0.5, wB = pin && i + 1 === n ? 0 : 0.5, sum = wA + wB, a = wA / sum, b = wB / sum;
+        this.x[i] += dx * k * a;
+        this.y[i] += dy * k * a;
+        this.z[i] += dz * k * a;
+        this.x[i + 1] -= dx * k * b;
+        this.y[i + 1] -= dy * k * b;
+        this.z[i + 1] -= dz * k * b;
+      }
+      for (let i = 0; i <= n; i++) if (this.y[i] < floor) {
+        this.y[i] = floor;
+        this.py[i] = floor;
+      }
+    }
+  }
+  length() {
+    let L = 0;
+    for (let i = 0; i < this.n; i++) L += Math.hypot(this.x[i + 1] - this.x[i], this.y[i + 1] - this.y[i], this.z[i + 1] - this.z[i]);
+    return L;
+  }
+};
+
+// src/elevator-view.ts
 var ElevatorView = class {
   constructor(L, mats2) {
     this.L = L;
@@ -2376,9 +2453,15 @@ var ElevatorView = class {
     this.cw.position.set(L.cx, 0, L.cz - L.hd + 0.3);
     this.rails.add(this.cw);
     this.group.add(this.rails);
+    this.ropeGeo.setAttribute("position", new THREE7.BufferAttribute(this.ropePos, 3).setUsage(THREE7.DynamicDrawUsage));
+    const ropeMat = new THREE7.LineBasicMaterial({ color: "#14181b" });
+    this.owned.push(ropeMat, this.ropeGeo);
+    const ropeLine = new THREE7.Line(this.ropeGeo, ropeMat);
+    ropeLine.frustumCulled = false;
+    this.group.add(ropeLine);
+    this.rope.setStraight(L.cx, L.cz, L.floorY[n - 1] + E.cabinH + 1.2, L.floorY[0] + E.cabinH);
     this.update(null, null);
   }
-  L;
   group = new THREE7.Group();
   floorAlive;
   cabin = new THREE7.Group();
@@ -2391,6 +2474,12 @@ var ElevatorView = class {
   lastDisp = "";
   lastLanding = "";
   lastHall = "";
+  /* 钢缆：完好时每帧摆直（曳引轮→轿厢顶）；坠落/脱离瞬间 snap 成 Verlet 链甩动，下端钉在轿厢顶 */
+  rope = new Rope(16);
+  ropePos = new Float32Array((this.rope.n + 1) * 3);
+  ropeGeo = new THREE7.BufferGeometry();
+  ropeFree = false;
+  cabinGoneFlag = false;
   owned = [];
   m4 = new THREE7.Matrix4();
   p = new THREE7.Vector3();
@@ -2404,8 +2493,9 @@ var ElevatorView = class {
   }
   hideCabin() {
     this.cabin.visible = false;
+    this.cabinGoneFlag = true;
   }
-  update(el, pose) {
+  update(el, pose, dt = 0) {
     if (!el) return;
     const L = this.L, E = CONFIG.elevator, n = L.floors, intact = el.status === "ok" || el.status === "jammed";
     if (pose) {
@@ -2414,6 +2504,28 @@ var ElevatorView = class {
     } else {
       this.cabin.position.set(L.cx, el.y, L.cz);
       this.cabin.quaternion.identity();
+    }
+    {
+      let tx = L.cx, ty = el.y + E.cabinH, tz = L.cz;
+      if (pose) {
+        this.p.set(0, E.cabinH, 0).applyQuaternion(pose.quat);
+        tx = pose.pos.x + this.p.x;
+        ty = pose.pos.y + this.p.y;
+        tz = pose.pos.z + this.p.z;
+      }
+      if (!this.ropeFree && (el.status === "falling" || el.status === "detached")) {
+        this.rope.snap(2.4, 1.6);
+        this.ropeFree = true;
+      }
+      if (this.ropeFree) {
+        if (dt > 0) this.rope.step(dt, this.cabinGoneFlag ? null : { x: tx, y: ty, z: tz }, el.pitY);
+      } else this.rope.setStraight(L.cx, L.cz, L.floorY[n - 1] + E.cabinH + 1.2, ty);
+      for (let i = 0; i <= this.rope.n; i++) {
+        this.ropePos[3 * i] = this.rope.x[i];
+        this.ropePos[3 * i + 1] = this.rope.y[i];
+        this.ropePos[3 * i + 2] = this.rope.z[i];
+      }
+      this.ropeGeo.getAttribute("position").needsUpdate = true;
     }
     for (let i = 0; i < 2; i++) this.leaf[i].position.x = (i === 0 ? -1 : 1) * (0.275 + el.door * 0.55);
     this.rails.visible = intact;
@@ -2464,6 +2576,136 @@ var ElevatorView = class {
     this.panels.dispose();
     this.owned.forEach((o) => o.dispose());
     this.disp.tex.dispose();
+  }
+};
+
+// src/cabinrider.ts
+function qRot2(q, v) {
+  const [x, y, z] = v, ux = q.x, uy = q.y, uz = q.z, w = q.w;
+  const tx = uy * z - uz * y + w * x, ty = uz * x - ux * z + w * y, tz = ux * y - uy * x + w * z;
+  return [x + 2 * (uy * tz - uz * ty), y + 2 * (uz * tx - ux * tz), z + 2 * (ux * ty - uy * tx)];
+}
+var qInv = (q) => ({ x: -q.x, y: -q.y, z: -q.z, w: q.w });
+var CabinRider = class {
+  constructor(radius = 0.3, height = 1.75) {
+    this.radius = radius;
+    this.height = height;
+  }
+  lx = 0;
+  ly = 0;
+  lz = 0;
+  // 脚底在轿厢局部系的位置
+  vx = 0;
+  vy = 0;
+  vz = 0;
+  // 相对轿厢的速度
+  grounded = true;
+  /** 0 = 正常重量，1 = 完全失重（给镜头/字幕用） */
+  weightless = 0;
+  /** 此刻玩家感受到的"重力倍数"（1 = 正常，>2 = 被压得喘不过气） */
+  gFeel = 1;
+  ev = {};
+  enter(lx, ly, lz, vy = 0) {
+    this.lx = lx;
+    this.ly = ly;
+    this.lz = lz;
+    this.vx = 0;
+    this.vy = vy;
+    this.vz = 0;
+    this.grounded = ly < 0.02;
+  }
+  /** mx,mz：玩家想沿轿厢局部 x/z 方向走的输入（-1..1），仅在着地时有效 */
+  update(dt, f, mx, mz, walk) {
+    const gl = qRot2(qInv(f.q), [-f.ax, -9.81 - f.ay, -f.az]);
+    const gmag = Math.hypot(gl[0], gl[1], gl[2]);
+    this.gFeel = gmag / 9.81;
+    this.weightless = Math.max(0, Math.min(1, 1 - gmag / 4));
+    if (f.dvY) {
+      this.vy -= f.dvY;
+      this.grounded = false;
+    }
+    const r = this.radius, top = f.H - this.height;
+    const standing = this.grounded && gl[1] < -3;
+    if (standing) {
+      const ax = mx * walk * 6, az = mz * walk * 6;
+      this.vx += (ax - this.vx) * Math.min(1, 10 * dt);
+      this.vz += (az - this.vz) * Math.min(1, 10 * dt);
+      this.vy = Math.min(this.vy, 0);
+    } else {
+      this.vx += gl[0] * dt;
+      this.vy += gl[1] * dt;
+      this.vz += gl[2] * dt;
+      this.vx *= 1 - 0.1 * dt;
+      this.vz *= 1 - 0.1 * dt;
+    }
+    if (!standing && this.grounded) {
+      this.vx += gl[0] * dt;
+      this.vz += gl[2] * dt;
+    }
+    this.vy += standing ? 0 : 0;
+    this.lx += this.vx * dt;
+    this.ly += this.vy * dt;
+    this.lz += this.vz * dt;
+    const hit = (v, where) => {
+      const m = Math.abs(v);
+      if (m > 3) this.ev.onImpact?.(m, where);
+    };
+    if (this.ly < 0) {
+      this.ly = 0;
+      if (this.vy < 0) {
+        hit(this.vy, "floor");
+        this.vy = -this.vy * 0.2;
+        if (this.vy < 0.4) {
+          this.vy = 0;
+        }
+      }
+      this.vx *= 0.8;
+      this.vz *= 0.8;
+    }
+    if (this.ly > top) {
+      this.ly = top;
+      if (this.vy > 0) {
+        hit(this.vy, "ceiling");
+        this.vy = -this.vy * 0.2;
+      }
+    }
+    const wx = f.hw - r, wz = f.hd - r;
+    if (this.lx > wx) {
+      this.lx = wx;
+      if (this.vx > 0) {
+        hit(this.vx, "wall");
+        this.vx = -this.vx * 0.2;
+      }
+    }
+    if (this.lx < -wx) {
+      this.lx = -wx;
+      if (this.vx < 0) {
+        hit(this.vx, "wall");
+        this.vx = -this.vx * 0.2;
+      }
+    }
+    if (this.lz > wz) {
+      this.lz = wz;
+      if (this.vz > 0) {
+        hit(this.vz, "wall");
+        this.vz = -this.vz * 0.2;
+      }
+    }
+    if (this.lz < -wz) {
+      this.lz = -wz;
+      if (this.vz < 0) {
+        hit(this.vz, "wall");
+        this.vz = -this.vz * 0.2;
+      }
+    }
+    this.grounded = this.ly <= 1e-3 && gl[1] < -1;
+  }
+  /** 脚底世界坐标 */
+  world(f, out) {
+    const r = qRot2(f.q, [this.lx, this.ly, this.lz]);
+    out[0] = f.px + r[0];
+    out[1] = f.py + r[1];
+    out[2] = f.pz + r[2];
   }
 };
 
@@ -2552,7 +2794,10 @@ var Building = class {
     this.dirty = new Uint8Array(this.groups.length);
     const E = L.elevator;
     this.elevator = new Elevator(E.floorY, 0);
-    this.elevator.ev.onCrash = (sp) => this.env.hooks.onCabinCrash(sp, E.cx, this.elevator.y, E.cz);
+    this.elevator.ev.onCrash = (sp) => {
+      this.pendingDvY = sp;
+      this.env.hooks.onCabinCrash(sp, E.cx, this.elevator.y, E.cz);
+    };
     this.view = new ElevatorView(E, env.mats);
     this.floorAlive = new Array(E.floors).fill(true);
     this.root.add(this.view.group);
@@ -2592,8 +2837,6 @@ var Building = class {
     this.refreshAlive();
     this.view.update(this.elevator, null);
   }
-  env;
-  lot;
   layout;
   graph;
   elevator;
@@ -2632,6 +2875,12 @@ var Building = class {
   cabinY0 = 0;
   cabinGone = false;
   cabinAnchor = -1;
+  /* 事故骑乘（cabinrider）：pendingDvY = 轿厢速度的一次性突变（撞底/安全钳急刹），由 cabinFrame 消费一次 */
+  pendingDvY = 0;
+  prevChunkVel = new THREE8.Vector3();
+  chunkVelOk = false;
+  riderSpentStatus = "";
+  // 骑乘者在该状态下已交还普通物理 → 同状态不再重启会话（防原地反复接管）
   goneCause = "debris";
   poseP = new THREE8.Vector3();
   poseQ = new THREE8.Quaternion();
@@ -2836,7 +3085,103 @@ var Building = class {
     if (this.mode === "ruin") return;
     const E = this.layout.elevator;
     const blocked = Math.abs(px - E.cx) < 0.8 && Math.abs(pz - E.frontZ) < 1.2 && Math.abs(py - this.elevator.y) < 1.3;
+    const pv = this.elevator.v, wasOk = this.elevator.status === "ok";
     this.elevator.update(dt, this.health, blocked);
+    if (wasOk && this.elevator.status === "jammed" && Math.abs(pv) > 0.4) this.pendingDvY = -pv;
+  }
+  /* ───────────────────────── 事故骑乘（cabinrider 的参考系供给） ───────────────────────── */
+  /** 脱离状态下轿厢的当前世界位姿（写进 poseP/poseQ，与画面严格同源）；块不在了返回 false */
+  cabinPoseNow() {
+    const c = this.bridge?.getChunk(this.cabinChunk);
+    if (!c) return false;
+    const E = this.layout.elevator, p = c.body.translation(), r = c.body.rotation();
+    this.poseQ.set(r.x, r.y, r.z, r.w);
+    this.poseP.set(E.cx - c.com0.x, this.cabinY0 - c.com0.y, E.cz - c.com0.z).applyQuaternion(this.poseQ).add(this.v3b.set(p.x, p.y, p.z));
+    return true;
+  }
+  /** 玩家此刻在不在轿厢盒内（按当前轿厢位姿换算到局部系） */
+  playerInCabin(px, py, pz) {
+    const el = this.elevator, E = this.layout.elevator, C3 = CONFIG.elevator;
+    let lx, ly, lz;
+    if (el.status === "detached") {
+      if (!this.cabinPoseNow()) return false;
+      const r = qRot2(qInv({ x: this.poseQ.x, y: this.poseQ.y, z: this.poseQ.z, w: this.poseQ.w }), [px - this.poseP.x, py - this.poseP.y, pz - this.poseP.z]);
+      lx = r[0];
+      ly = r[1];
+      lz = r[2];
+    } else {
+      lx = px - E.cx;
+      ly = py - el.y;
+      lz = pz - E.cz;
+    }
+    return Math.abs(lx) <= C3.cabinHW + 0.35 && Math.abs(lz) <= C3.cabinHD + 0.35 && ly >= -0.8 && ly <= C3.cabinH + 0.8;
+  }
+  /** 事故骑乘是否成立：轿厢坠落/脱离/已撞毁，或刚发生急停突变，且玩家就在轿厢里 */
+  cabinAccidentLive(px, py, pz) {
+    if (this.mode === "ruin" || this.cabinGone) return false;
+    const st = this.elevator.status;
+    if (st !== "falling" && st !== "detached" && st !== "wrecked" && this.pendingDvY === 0) {
+      this.riderSpentStatus = "";
+      return false;
+    }
+    if (!this.playerInCabin(px, py, pz)) {
+      this.riderSpentStatus = "";
+      return false;
+    }
+    if (this.riderSpentStatus === st) return false;
+    return true;
+  }
+  /** 本帧的轿厢参考系（位姿 + 世界加速度 + 一次性速度突变）；dvY 在此被消费。脱离的块没了返回 null */
+  cabinFrame(dt) {
+    const el = this.elevator, E = this.layout.elevator, C3 = CONFIG.elevator;
+    const f = {
+      px: E.cx,
+      py: el.y,
+      pz: E.cz,
+      q: { x: 0, y: 0, z: 0, w: 1 },
+      ax: 0,
+      ay: 0,
+      az: 0,
+      dvY: this.pendingDvY,
+      hw: C3.cabinHW,
+      hd: C3.cabinHD,
+      H: C3.cabinH,
+      status: el.status
+    };
+    this.pendingDvY = 0;
+    if (el.status === "falling") {
+      f.ay = CONFIG.sim.gravity;
+      this.chunkVelOk = false;
+    } else if (el.status === "detached") {
+      const c = this.bridge?.getChunk(this.cabinChunk);
+      if (!c || !this.cabinPoseNow()) return null;
+      f.px = this.poseP.x;
+      f.py = this.poseP.y;
+      f.pz = this.poseP.z;
+      f.q = { x: this.poseQ.x, y: this.poseQ.y, z: this.poseQ.z, w: this.poseQ.w };
+      const v = c.body.linvel();
+      if (this.chunkVelOk && dt > 1e-4) {
+        const k = 1 / dt;
+        let ax = (v.x - this.prevChunkVel.x) * k, ay = (v.y - this.prevChunkVel.y) * k, az = (v.z - this.prevChunkVel.z) * k;
+        const m = Math.hypot(ax, ay, az), cap = 80;
+        if (m > cap) {
+          const s = cap / m;
+          ax *= s;
+          ay *= s;
+          az *= s;
+        }
+        f.ax = ax;
+        f.ay = ay;
+        f.az = az;
+      }
+      this.prevChunkVel.set(v.x, v.y, v.z);
+      this.chunkVelOk = true;
+    } else this.chunkVelOk = false;
+    return f;
+  }
+  /** 骑乘者已落稳、交还普通物理时调用：同一轿厢状态下不再重启会话 */
+  endRiderSession() {
+    this.riderSpentStatus = this.elevator.status;
   }
   handleEvent(ev) {
     if (!this.bridge) return;
@@ -2950,18 +3295,13 @@ var Building = class {
     }
     let pose = null;
     if (this.elevator.status === "detached") {
-      const c = this.bridge?.getChunk(this.cabinChunk);
-      if (c) {
-        const E = this.layout.elevator, p = c.body.translation(), r = c.body.rotation();
-        this.poseQ.set(r.x, r.y, r.z, r.w);
-        this.poseP.set(E.cx - c.com0.x, this.cabinY0 - c.com0.y, E.cz - c.com0.z).applyQuaternion(this.poseQ).add(this.v3b.set(p.x, p.y, p.z));
-        pose = this.pose;
-      } else if (!this.cabinGone && this.mode === "active") {
+      if (this.cabinPoseNow()) pose = this.pose;
+      else if (!this.cabinGone && this.mode === "active") {
         this.cabinGone = true;
         this.view.hideCabin();
       }
     }
-    if (!this.cabinGone) this.view.update(this.elevator, pose);
+    if (!this.cabinGone) this.view.update(this.elevator, pose, dt);
     for (let gi = 0; gi < this.groups.length; gi++) if (this.dirty[gi]) this.groups[gi].mesh.instanceMatrix.needsUpdate = true;
   }
   refreshAlive() {
@@ -3176,8 +3516,6 @@ var Activation = class {
     this.lots = plan.lots.filter((l) => l.archetype);
     for (const l of this.lots) this.states.set(l.id, "proxy");
   }
-  env;
-  scenery;
   buildings = /* @__PURE__ */ new Map();
   states = /* @__PURE__ */ new Map();
   activeId = null;
@@ -3535,7 +3873,6 @@ var Scenery = class {
     this.group.add(dash);
     if (tier2.props) this.buildProps(plan);
   }
-  plan;
   group = new THREE9.Group();
   proxy;
   owned = [];
@@ -3627,7 +3964,6 @@ var Terrain = class {
   constructor(tier2) {
     this.tier = tier2;
   }
-  tier;
   group = new THREE10.Group();
   chunks = /* @__PURE__ */ new Map();
   mat = new THREE10.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
@@ -3929,7 +4265,6 @@ var IslandWorld = class {
     this.buildSkybridge();
     this.buildDestinations();
   }
-  d;
   plan = buildCityPlan();
   terrain;
   water;
@@ -4384,10 +4719,6 @@ var Input = class {
       hooks2.onDetonate(false);
     });
   }
-  canvas;
-  layer;
-  joy;
-  hooks;
   mode;
   /** 移动向量：x 右为正，y 前为正，长度 0..1 */
   move = { x: 0, y: 0 };
@@ -4559,7 +4890,6 @@ var UI = class {
     });
     this.mapCanvas.addEventListener("pointerdown", (e) => this.onMapTap(e));
   }
-  cb;
   /** 触摸"使用"大按钮是否按住（和鼠标左键并列，main 里取或） */
   useHeld = false;
   toastEl = $("toast");
@@ -5014,6 +5344,70 @@ var drT0 = 0;
 var drMs = 0;
 var interaction = null;
 var ridingBuilding = null;
+var rider = new CabinRider();
+var riderB = null;
+var riderSettle = 0;
+var riderWorldPos = [0, 0, 0];
+rider.ev.onImpact = (mag) => {
+  addShake(player.x, player.y, player.z, Math.min(1.1, mag * 0.085));
+  if (mag > 7) mood = Math.min(1, mood + 0.12);
+};
+var camEyeY = 0;
+function placeCamera() {
+  const amp = shake * shake * 0.16, r = () => (Math.random() - 0.5) * 2, cam = kit.camera;
+  camEyeY = player.eyeY();
+  cam.position.set(player.x + r() * amp, camEyeY + r() * amp, player.z + r() * amp);
+  cam.rotation.set(player.pitch + r() * amp * 0.05, player.yaw + r() * amp * 0.05, r() * amp * 0.08);
+}
+function updateRider(dt) {
+  let b = riderB;
+  if (b && !b.cabinAccidentLive(player.x, player.y, player.z)) {
+    riderB = null;
+    b = null;
+  }
+  if (!b) {
+    for (const bb of world.activation.all()) if (bb.cabinAccidentLive(player.x, player.y, player.z)) {
+      b = bb;
+      break;
+    }
+  }
+  if (!b) return false;
+  const f = b.cabinFrame(dt);
+  if (!f) {
+    riderB = null;
+    return false;
+  }
+  if (riderB !== b) {
+    riderB = b;
+    riderSettle = 0;
+    const d = qRot2(qInv(f.q), [player.x - f.px, player.y - f.py, player.z - f.pz]);
+    rider.enter(d[0], Math.max(0, d[1]), d[2]);
+  }
+  const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+  let wx = input.move.x * cy - input.move.y * sy, wz = -input.move.x * sy - input.move.y * cy;
+  const wl = Math.hypot(wx, wz);
+  if (wl > 1) {
+    wx /= wl;
+    wz /= wl;
+  }
+  const loc = qRot2(qInv(f.q), [wx, 0, wz]);
+  rider.update(dt, f, loc[0], loc[2], CONFIG.player.walk);
+  rider.world(f, riderWorldPos);
+  player.x = riderWorldPos[0];
+  player.y = riderWorldPos[1];
+  player.z = riderWorldPos[2];
+  player.vy = 0;
+  player.grounded = rider.grounded;
+  player.riding = true;
+  if (f.status !== "falling" && rider.grounded && Math.abs(rider.vy) < 0.05) {
+    riderSettle += dt;
+    if (riderSettle > 1.2) {
+      b.endRiderSession();
+      riderB = null;
+    }
+  } else riderSettle = 0;
+  return true;
+}
 var aimO = new THREE14.Vector3();
 var aimD = new THREE14.Vector3();
 function aimRay() {
@@ -5352,13 +5746,11 @@ function frame(tNow) {
     input.update();
     const lk = input.takeLook();
     player.look(lk.x, lk.y);
-    player.update(dt, input.move.x, input.move.y, input.sprint, world.walk);
+    player.update(dt, riderB ? 0 : input.move.x, riderB ? 0 : input.move.y, input.sprint, world.walk);
     if ((input.useHeld || ui.useHeld) && tool === 0) useTool();
   }
   shake = Math.max(0, shake - dt * CONFIG.look.shakeDecay * (0.35 + shake));
-  const amp = shake * shake * 0.16, r = () => (Math.random() - 0.5) * 2, cam = kit.camera, ey = player.eyeY();
-  cam.position.set(player.x + r() * amp, ey + r() * amp, player.z + r() * amp);
-  cam.rotation.set(player.pitch + r() * amp * 0.05, player.yaw + r() * amp * 0.05, r() * amp * 0.08);
+  placeCamera();
   perf.setStage("input", performance.now() - i0);
   let acc = simAcc + dt, steps = 0, solverMs = 0, physMs = 0;
   lagging = false;
@@ -5387,6 +5779,8 @@ function frame(tNow) {
   simAcc = acc;
   perf.setStage("solver", solverMs);
   perf.setStage("physics", physMs);
+  if (started && updateRider(dt)) placeCamera();
+  const cam = kit.camera;
   const s0 = performance.now();
   world.syncVisuals(dt);
   world.update(player.x, player.z, cam.position.x, cam.position.z, moodShown);
@@ -5403,7 +5797,7 @@ function frame(tNow) {
   mood = Math.max(0, mood - dt / CONFIG.look.moodDecaySec);
   moodShown += (mood - moodShown) * Math.min(1, dt * 2.5);
   kit.setMood(moodShown);
-  kit.follow(player.x, ey, player.z);
+  kit.follow(player.x, camEyeY, player.z);
   const r0 = performance.now();
   vm.update(dt, cam, player.walkPhase, player.speed);
   renderer.info.reset();
