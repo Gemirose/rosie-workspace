@@ -3490,25 +3490,68 @@ html[data-theme="dark"] .code-box,html[data-theme="dark"] .vcode-box{background:
 .lg-timertabs [role="tab"][aria-selected="true"]{color:#1E2A36}
 .lg-screengroup{display:inline-flex}
 
-/* —— /ultra: one spacing scale, a quiet marquee, budget sheen ——
-   The bundle re-orders the sections (identity, state, interaction,
-   content, play); this layer gives every section the same vertical
-   rhythm from a single scale, so nothing carries its own margin
-   habit any more. Section hosts that /max spaced themselves defer
-   to the scale. */
-:root{--sec-gap:72px}
-@media (max-width:640px){:root{--sec-gap:52px}}
-.wrap>section{margin-top:var(--sec-gap)}
-.wrap>.lg-mount{margin-top:var(--sec-gap)}
-.wrap>.gingham{margin-top:var(--sec-gap)}
-.lg-host-sheet{margin-top:0}
-.lg-host-hero,.lg-host-fig{margin-top:0}
-/* The corner marker is the page's own #tierTicker (scrolling
-   "Ultra · " only, wording swapped above); #reactBadge stays hidden
-   by the page's lgScrollLock block, exactly as on the other tiers. */
-/* Budget-exempt utility buttons (code generators, modal closers,
-   the guest-list expander) keep their original element and colours;
-   this sheen is their whole glass budget — no canvas is spent. */
+/* —— /ultra · GPT spec v1: presence panel, three-level materials,
+   four-step spacing, tier fallbacks ——
+   Replaces the first /ultra layer (the first one-scale layer).
+   Spacing now comes only from the spec table (12/24/48/64); each
+   adjacency's gap rides on the lower section's flow box — the
+   section itself, or its glass mount when the section is sheeted. */
+:root{--space-related:12px;--space-section:24px;--space-chapter:48px;--space-transition:64px;--glass-divider:rgba(46,72,96,.11)}
+html[data-theme="dark"]{--glass-divider:rgba(224,237,249,.10)}
+/* Page frame: max width 760, side padding on the spec's scale
+   (vertical padding stays the original's). */
+.wrap{max-width:760px;padding-left:20px;padding-right:20px}
+@media (max-width:374px){.wrap{padding-left:16px;padding-right:16px}}
+@media (min-width:768px){.wrap{padding-left:24px;padding-right:24px}}
+/* Anchors: the .wrap scroller already starts below the fixed bar,
+   so scroll-margin is the spec's +12px of breathing room. */
+.wrap section[id],.wrap header.hero{scroll-margin-top:12px}
+/* The adjacency table (spec §4). Sheeted sections carry their gap
+   on the glass host itself: .lg-mount is display:contents, so a
+   margin on the mount would go nowhere. */
+.lg-mount:has(.presence-panel)>[data-glass-host],.wrap>.presence-panel{margin-top:var(--space-section)}
+.wrap>section#lab{margin-top:var(--space-chapter)}
+.wrap>section#projects{margin-top:var(--space-section)}
+.wrap>section#guest{margin-top:var(--space-chapter)}
+.wrap>section#orchat{margin-top:var(--space-related)}
+.wrap>section#notes{margin-top:var(--space-chapter)}
+.wrap>section#story{margin-top:var(--space-section)}
+.lg-mount:has(#play)>[data-glass-host]{margin-top:var(--space-chapter)}
+.lg-mount #play{margin-top:0}
+.wrap>section#fortune{margin-top:var(--space-section)}
+.wrap>section#radio{margin-top:var(--space-transition)}
+.wrap>.gingham{margin-top:0}
+/* The footer keeps its original margin-top:48px (radio→footer 48). */
+/* —— Presence panel (spec §2): one L2 surface; the three original
+   sections inside lose their own outer material and are divided by
+   11px + a 1px line — 12px in all. —— */
+.presence-panel{display:flex;flex-direction:column;padding:20px}
+@media (max-width:374px){.presence-panel{padding:16px}}
+.presence-section{margin:0!important}
+.presence-section+.presence-section{margin-top:11px!important;border-top:1px solid var(--glass-divider)}
+.presence-inner-surface{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0!important}
+.presence-inner-surface::before,.presence-inner-surface::after{content:none!important;display:none!important}
+/* The check-in button fills its row at the spec's 48px height. */
+.presence-panel .checkTop .lg-btnmount{flex:1 1 auto;display:flex}
+.presence-panel .checkTop .lg-btnmount [data-glass-host]{flex:1 1 auto;width:100%;min-height:48px}
+.presence-panel #checkinBtn{flex:1 1 auto;min-height:48px}
+/* —— L3 reading materials (spec §3): near-solid, a whisper of
+   backdrop blur on the lab, none on true reading surfaces; the
+   highlight is a directional inset line at the top edge. —— */
+.glass-l3{position:relative;background:rgba(250,251,252,.96);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border:1px solid rgba(46,72,96,.075);border-radius:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.36)}
+.glass-static-reading{position:relative;background:rgb(250,251,252);border:1px solid rgba(46,72,96,.075);border-radius:24px;box-shadow:none}
+section.glass-static-reading{padding:20px;max-width:680px;width:100%;margin-left:auto;margin-right:auto}
+.guestArea.glass-static-reading{max-width:680px;margin-left:auto;margin-right:auto}
+html[data-theme="dark"] .glass-l3{background:rgba(35,46,59,.97);border-color:rgba(218,235,250,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.045)}
+html[data-theme="dark"] .glass-static-reading{background:rgb(35,46,59);border-color:rgba(218,235,250,.07)}
+/* —— Tier fallbacks (spec §3/§5): in Hybrid the L3 blur goes; in
+   Static every CSS-worn surface turns solid. Engine-drawn L1/L2
+   blur follows the tier inside the bundle instead. —— */
+:root[data-glass-tier="hybrid"] .glass-l3,:root[data-glass-tier="static"] .glass-l3{background:rgb(250,251,252);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-theme="dark"][data-glass-tier="hybrid"] .glass-l3,:root[data-theme="dark"][data-glass-tier="static"] .glass-l3{background:rgb(35,46,59)}
+:root[data-glass-tier="static"] [data-glass-fallback="css"]{background:rgb(250,251,252);-webkit-backdrop-filter:none;backdrop-filter:none;border-color:rgba(46,72,96,.075)}
+:root[data-theme="dark"][data-glass-tier="static"] [data-glass-fallback="css"]{background:rgb(35,46,59);border-color:rgba(218,235,250,.07)}
+/* Budget-exempt utility buttons keep the first /ultra's CSS sheen. */
 .lg-cssbtn{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 16px rgba(30,42,54,.08)}
 html[data-theme="dark"] .lg-cssbtn{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px rgba(0,0,0,.30)}
 </style>
