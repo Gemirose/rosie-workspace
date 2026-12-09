@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09070c">
+<title>Epoch Vault</title>
+<style>
+:root{color-scheme:dark;--gold:#f4cf87;--muted:#ada0b6;--line:#392947;--panel:#15101c;font:16px system-ui,sans-serif;background:#000;color:#fcf6ef}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 42%,#1b1027 0%,#08060c 39%,#000 72%);padding-bottom:100px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+header{max-width:1120px;margin:auto;min-height:78px;display:flex;align-items:center;justify-content:space-between;padding:12px clamp(16px,4vw,48px);border-bottom:1px solid #241a2e}
+.brand{font-size:.82rem;font-weight:800;letter-spacing:.19em;background:none;border:0;padding:0;color:var(--gold);white-space:nowrap}
+.sigil{font-size:1.7rem;vertical-align:middle;margin-right:4px}
+.header-right{display:flex;align-items:center;gap:12px}
+.visitor,.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;font-size:.78rem;white-space:nowrap}
+.visitor{color:var(--muted)}
+.pill{background:#1a1023;color:var(--gold)}
+main{max-width:900px;margin:auto;padding:34px 20px 16px}
+h1,h2,h3,p{margin-top:0}
+h1,h2{font-family:Georgia,serif;font-weight:500}
+h1{font-size:clamp(2.8rem,8vw,5rem);margin-bottom:12px;line-height:1;color:#ffe3ab}
+h2{font-size:2rem;color:var(--gold)}
+.home,.opening{text-align:center}
+.subtitle,.muted{color:var(--muted)}
+.level{max-width:290px;margin:20px auto 25px}
+.level-row{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--gold);margin-bottom:7px}
+.level-row button{padding:3px 8px}
+.segments{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.segments i{height:5px;background:#3a2945;border-radius:8px}
+.segments .filled{background:var(--gold)}
+.pack{width:194px;height:264px;position:relative;margin:0 auto;isolation:isolate;filter:drop-shadow(0 16px 27px #754bad45)}
+.wrapper,.seal{position:absolute;left:0;width:100%;border:1px solid #a87952;background:linear-gradient(105deg,#48305c,#1b1126 21%,#331e4a 56%,#6a4c75 82%,#271637)}
+.wrapper{inset:20px 0 0;display:grid;place-content:center;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 100%,97% 98%,94% 100%,91% 98%,88% 100%,85% 98%,82% 100%,79% 98%,76% 100%,73% 98%,70% 100%,67% 98%,64% 100%,61% 98%,58% 100%,55% 98%,52% 100%,49% 98%,46% 100%,43% 98%,40% 100%,37% 98%,34% 100%,31% 98%,28% 100%,25% 98%,22% 100%,19% 98%,16% 100%,13% 98%,10% 100%,7% 98%,4% 100%,0 98%)}
+.wrapper::before{content:"";position:absolute;inset:13px 8px;border:1px solid #dfb67e70;background:repeating-linear-gradient(122deg,transparent 0 12px,#d9aef00b 13px 14px);pointer-events:none}
+.planet{display:block;width:105px;height:105px;border-radius:50%;margin:0 auto 15px;position:relative;background:repeating-linear-gradient(148deg,#f8cf9125 0 5px,transparent 6px 11px),radial-gradient(circle at 30% 22%,#ffe7ac,#bf7b74 34%,#733e89 60%,#1c0b31 85%);box-shadow:0 0 28px #ac6ac89e,inset 0 0 0 1px #eac887}
+.planet::after{content:"";position:absolute;inset:31% -21%;border:2px solid #efcc8d;border-top-color:#f9d3a744;border-radius:50%;transform:rotate(-25deg)}
+.pack-title{font:1.55rem Georgia,serif;color:#ffdea0;letter-spacing:.05em}
+.pack-type{margin-top:5px;color:#ecd1dc;font-size:.64rem;letter-spacing:.2em;text-transform:uppercase}
+.seal{top:0;height:25px;z-index:1;touch-action:none;color:#ffdfa6;font-size:.63rem;font-weight:800;letter-spacing:.13em;background:repeating-linear-gradient(90deg,#ffffff15 0 2px,transparent 2px 5px),linear-gradient(100deg,#3b284c,#8b6089,#382642);border-bottom:2px dashed #d0a979}
+.seal:hover{filter:brightness(1.25)}
+.tear .seal{animation:tear .6s forwards}
+@keyframes tear{to{transform:translate(220px,-85px) rotate(35deg);opacity:0}}
+.counter{margin:18px 0 0;color:var(--muted);font-size:.9rem}
+nav{position:fixed;z-index:2;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,560px);display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #3e2b51;border-bottom:0;border-radius:20px 20px 0 0;background:#160e21;padding:8px 8px max(8px,env(safe-area-inset-bottom));box-shadow:0 -8px 45px #0009}
+nav button{border:0;border-radius:12px;background:none;padding:6px 2px;color:var(--muted);font-size:.75rem}
+nav button span{display:block;font-size:1.35rem;line-height:1.2;margin-bottom:4px}
+nav [aria-current=page]{background:#322044;color:var(--gold)}
+.action{background:var(--gold);color:#21162b;border:0;border-radius:9px;font-weight:750;padding:10px 16px}
+.secondary,input,select{border:1px solid var(--line);background:#22172e;border-radius:8px;padding:9px 12px}
+.filters,.actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.actions{justify-content:center;margin:18px 0 0}
+.filters input{flex:1;min-width:140px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile,.panel{border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:16px}
+.tile{text-align:left;display:grid;gap:8px;border-top:2px solid var(--rarity,var(--line))}
+.tile strong{color:var(--rarity,var(--gold))}
+.track{margin-bottom:10px}
+.track progress{display:block;width:100%;height:10px;margin-top:10px;accent-color:var(--gold)}
+dialog{border:1px solid #705381;border-radius:18px;background:#130e1b;color:inherit;padding:22px;max-width:min(420px,calc(100% - 28px));width:100%;max-height:calc(100dvh - 30px);overflow:auto;position:fixed}
+dialog::backdrop{background:#000b}
+.close{position:absolute;right:10px;top:8px;background:none;border:0;font-size:1.5rem;color:var(--muted)}
+.odds,.stats{list-style:none;padding:0;margin:12px 0}
+.odds li,.stats li{display:grid;grid-template-columns:1fr auto;gap:10px;padding:5px 0;border-bottom:1px solid #ffffff21}
+.stats li{grid-template-columns:1fr 38px 65px;text-align:left}
+.stats small{text-align:right;color:var(--muted)}
+.card{background:radial-gradient(ellipse at top,#332141,#150f1e 55%);border:2px solid var(--rarity);border-radius:15px;padding:16px;width:100%;text-align:left}
+.card h3{font:1.65rem Georgia,serif;margin:3px 0;color:var(--rarity)}
+.card p{font-size:.85rem;margin:5px 0}
+.card-top{display:flex;justify-content:space-between;color:var(--rarity);font-size:.76rem;letter-spacing:.09em;font-weight:750}
+.card progress{width:100%;height:10px;accent-color:var(--rarity)}
+.scratch-area{max-width:350px;margin:auto;position:relative;border-radius:15px;overflow:hidden}
+.scratch-cover{position:absolute;inset:0;display:grid;place-content:center;background:repeating-linear-gradient(130deg,#09080c 0 10px,#111018 11px 12px);border:1px solid #655076;border-radius:inherit;color:var(--gold);font-size:1.2rem}
+.scrubber{max-width:350px;margin:15px auto 0;display:grid;gap:9px;color:var(--gold);font-size:.84rem}
+.scrubber input{padding:0;appearance:none;background:#211729;height:14px;margin:10px 0;touch-action:pan-y}
+.scrubber input::-webkit-slider-thumb{appearance:none;width:32px;height:32px;background:var(--gold);clip-path:polygon(50% 0,63% 34%,100% 38%,73% 63%,80% 100%,50% 81%,20% 100%,27% 63%,0 38%,37% 34%);cursor:grab}
+.scrubber input::-moz-range-thumb{width:28px;height:28px;background:var(--gold);border:0;clip-path:polygon(50% 0,63% 34%,100% 38%,73% 63%,80% 100%,50% 81%,20% 100%,27% 63%,0 38%,37% 34%);cursor:grab}
+#flash.burst{position:fixed;inset:0;z-index:9;pointer-events:none;background:radial-gradient(circle,#fff6d6 0%,#eab2fe88 18%,transparent 65%),repeating-conic-gradient(from 15deg,#e9bcfe 0deg,transparent 10deg 29deg,#ffdea455 34deg 36deg);animation:burst 2.6s both}
+@keyframes burst{0%{opacity:0;transform:scale(.1)}35%{opacity:1}100%{opacity:0;transform:scale(2.5)}}
+#notice{position:fixed;right:16px;bottom:80px;z-index:5;margin:0;background:#2d1c3d;color:var(--gold);border-radius:8px;padding:9px 12px}
+#notice:empty{display:none}
+@media(max-width:420px){header{min-height:62px}.header-right{gap:6px}.visitor,.pill{padding:6px 8px}.brand{letter-spacing:.1em}main{padding-top:24px}.pack{height:238px;width:174px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important}}
+
+</style>
+<script>
+'use strict';
+
+const figures = [
+  ['Enheduanna', -2285, 'Mesopotamia', 'Poetry', 35],
+  ['Confucius', -551, 'Lu', 'Philosophy', 72],
+  ['Sappho', -630, 'Lesbos', 'Poetry', 60],
+  ['Cleopatra VII', -69, 'Alexandria', 'Diplomacy', 39],
+  ['Hypatia', 355, 'Alexandria', 'Mathematics', 60],
+  ['Ibn Sina', 980, 'Afshana', 'Medicine', 56],
+  ['Murasaki Shikibu', 973, 'Kyoto', 'Storytelling', 41],
+  ['Hildegard of Bingen', 1098, 'Bermersheim', 'Composition', 81],
+  ['Ibn Battuta', 1304, 'Tangier', 'Exploration', 64],
+  ['Leonardo da Vinci', 1452, 'Vinci', 'Invention', 67],
+  ['Artemisia Gentileschi', 1593, 'Rome', 'Painting', 63],
+  ['Matsuo Bashō', 1644, 'Iga', 'Poetry', 50],
+  ['Benjamin Banneker', 1731, 'Maryland', 'Astronomy', 74],
+  ['Toussaint Louverture', 1743, 'Saint-Domingue', 'Leadership', 59],
+  ['Ada Lovelace', 1815, 'London', 'Computation', 36],
+  ['Rabindranath Tagore', 1861, 'Calcutta', 'Literature', 80],
+  ['Marie Curie', 1867, 'Warsaw', 'Physics', 66],
+  ['Yuri Gagarin', 1934, 'Klushino', 'Spaceflight', 34],
+  ['Katherine Johnson', 1918, 'White Sulphur Springs', 'Mathematics', 101],
+  ['Wangari Maathai', 1940, 'Nyeri', 'Conservation', 71]
+];
+
+const statNames = ['Body', 'Mind', 'Joy', 'Fame', 'Luck', 'Looks'];
+const eras = ['Ancient', 'Medieval', 'Early modern', 'Modern'];
+const tiers = [
+  { label: 'N', min: 0, xp: 1, color: '#ccbcd7' },
+  { label: 'R', min: 300, xp: 2, color: '#8dd5fb' },
+  { label: 'SR', min: 420, xp: 5, color: '#d6a8ff' },
+  { label: 'SSR', min: 500, xp: 10, color: '#ffd37e' },
+  { label: 'UR', min: 570, xp: 50, color: '#ffa9c7' }
+];
+const saveKey = 'epoch-vault-v1';
+const shelfPeriod = 60 * 60 * 1000;
+const main = document.querySelector('#main');
+const modal = document.querySelector('#modal');
+const modalBody = document.querySelector('#modal-body');
+const flash = document.querySelector('#flash');
+const notice = document.querySelector('#notice');
+const daily = document.querySelector('#daily');
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(saveKey));
+    if (saved?.version === 1 && Array.isArray(saved.cards)) return saved;
+  } catch {
+    // A damaged or unavailable save can start a new game.
+  }
+  return { version: 1, cards: [], xp: 0, daily: '', shelfEnd: 0, shelfUsed: [], chest: 0, pending: null };
+}
+
+let save = load();
+let page = 'Home';
+let opening = Boolean(save.pending);
+let currentCard = null;
+let noticeTimer;
+const level = () => 1 + Math.floor(save.xp / 10);
+
+function persist() {
+  try {
+    localStorage.setItem(saveKey, JSON.stringify(save));
+  } catch {
+    notify('Progress could not be saved in this browser.');
+  }
+}
+
+function notify(message) {
+  notice.textContent = message;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { notice.textContent = ''; }, 3500);
+}
+
+function dayKey() {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
+}
+
+function odds(source) {
+  const boost = Math.min(level() - 1, 30);
+  const bonus = source === 'daily' ? 1.5 : source === 'chest' ? 2 : 1;
+  const rare = [18 + boost * .5, 5 + boost * .3, .95 + boost * .12, .05 + boost * .025]
+    .map(rate => rate * bonus);
+  return [100 - rare.reduce((sum, rate) => sum + rate, 0), ...rare];
+}
+
+function randomInt(min, max) {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+function generateCard(source) {
+  let roll = Math.random() * 100;
+  const rates = odds(source);
+  const chosen = rates.findIndex(rate => (roll -= rate) < 0);
+  const tierIndex = chosen < 0 ? tiers.length - 1 : chosen;
+  const minimum = tiers[tierIndex].min;
+  const maximum = (tiers[tierIndex + 1]?.min ?? 601) - 1;
+  let remaining = randomInt(Math.max(60, minimum), maximum);
+  const stats = statNames.map((_, index) => {
+    const slots = statNames.length - index - 1;
+    const value = randomInt(Math.max(0, remaining - slots * 100), Math.min(100, remaining));
+    remaining -= value;
+    return value;
+  });
+  for (let index = stats.length - 1; index > 0; index--) {
+    const other = randomInt(0, index);
+    [stats[index], stats[other]] = [stats[other], stats[index]];
+  }
+  return { id: save.cards.length + 1, figure: randomInt(0, figures.length - 1), stats };
+}
+
+function score(card) {
+  return card.stats.reduce((sum, value) => sum + value, 0);
+}
+
+function rarity(card) {
+  return tiers.findLast(tier => score(card) >= tier.min);
+}
+
+function era(card) {
+  const year = figures[card.figure][1];
+  return eras[year < 500 ? 0 : year < 1500 ? 1 : year < 1800 ? 2 : 3];
+}
+
+function cardMarkup(card) {
+  const [name, year, place, talent, lifespan] = figures[card.figure];
+  const tier = rarity(card);
+  const rows = statNames.map((name, index) => {
+    const points = card.stats[index];
+    return `<li><span>${name}</span><b>${points}</b><small>${points}%ile</small></li>`;
+  }).join('');
+  return `<article class="card" style="--rarity:${tier.color}">
+    <div class="card-top"><span>${era(card)}</span><span>${tier.label}</span></div>
+    <h3>${name}</h3><p class="muted">Born c. ${Math.abs(year)} ${year < 0 ? 'BCE' : 'CE'} · ${place}</p>
+    <ul class="stats">${rows}</ul><p><strong>${score(card)} total points</strong> · +${tier.xp} XP</p>
+    <p>Talent · ${talent}</p><p>Life span · c. ${lifespan} years</p>
+    <progress max="110" value="${lifespan}" aria-label="Life span in years"></progress>
+  </article>`;
+}
+
+function home() {
+  const xp = save.xp % 10;
+  const segments = Array.from({ length: 10 }, (_, index) => `<i class="${index < xp ? 'filled' : ''}"></i>`).join('');
+  return `<section class="home">
+    <h1>Epoch Vault</h1><p class="subtitle">Open a pack. Discover a life from history.</p>
+    <div class="level"><div class="level-row"><strong>Level ${level()}</strong><span>${xp} / 10 XP</span>
+    ${save.chest ? `<button class="pill" data-command="chest">Chest ×${save.chest}</button>` : ''}</div>
+    <div class="segments" role="progressbar" aria-label="Level progress" aria-valuenow="${xp}" aria-valuemax="10">${segments}</div></div>
+    <div class="pack"><div class="wrapper"><span class="planet" aria-hidden="true"></span>
+    <span class="pack-title">Epoch Vault</span><span class="pack-type">Archive pack</span></div>
+    <button class="seal" data-command="open" aria-label="Tear open archive pack">TEAR TO OPEN →</button></div>
+    <p class="counter">Opened ${save.cards.length} ${save.cards.length === 1 ? 'pack' : 'packs'}</p>
+  </section>`;
+}
+
+function collection() {
+  return `<section><h1>Collection</h1><p class="muted">${save.cards.length} cards collected</p>
+    <div class="filters"><input id="search" type="search" aria-label="Search cards" placeholder="Search cards">
+    <select id="rarity" aria-label="Filter by rarity"><option value="">All rarities</option>${tiers.map(tier => `<option>${tier.label}</option>`).join('')}</select>
+    <select id="era" aria-label="Filter by era"><option value="">All eras</option>${eras.map(name => `<option>${name}</option>`).join('')}</select>
+    <select id="sort" aria-label="Sort cards"><option value="recent">Newest first</option><option value="score">Highest score</option><option value="name">Name A–Z</option></select>
+    </div><div class="grid" id="card-list" aria-live="polite"></div></section>`;
+}
+
+function showCards() {
+  const query = document.querySelector('#search').value.trim().toLowerCase();
+  const filterRarity = document.querySelector('#rarity').value;
+  const filterEra = document.querySelector('#era').value;
+  const sort = document.querySelector('#sort').value;
+  const cards = save.cards.filter(card => {
+    const [name, , place, talent] = figures[card.figure];
+    return [name, place, talent].some(value => value.toLowerCase().includes(query))
+      && (!filterRarity || rarity(card).label === filterRarity)
+      && (!filterEra || era(card) === filterEra);
+  });
+  const sorters = {
+    recent: (a, b) => b.id - a.id,
+    score: (a, b) => score(b) - score(a) || b.id - a.id,
+    name: (a, b) => figures[a.figure][0].localeCompare(figures[b.figure][0])
+  };
+  cards.sort(sorters[sort]);
+  document.querySelector('#card-list').innerHTML = cards.map(card => {
+    const tier = rarity(card);
+    return `<button class="tile" data-card="${card.id}" style="--rarity:${tier.color}">
+      <strong>${tier.label} · ${score(card)} pts</strong><span>${figures[card.figure][0]}</span><small class="muted">${era(card)}</small></button>`;
+  }).join('') || `<p class="muted">${save.cards.length ? 'No cards match these filters.' : 'Open a pack to start your collection.'}</p>`;
+}
+
+function trophies() {
+  const tracks = [
+    ['Pack opener', save.cards.length, [1, 10, 50, 100]],
+    ['Rarity hunter', new Set(save.cards.map(card => rarity(card).label)).size, [2, 3, 5]],
+    ['Across the ages', new Set(save.cards.map(era)).size, [2, 3, 4]],
+    ['Vault keeper', level(), [2, 5, 10, 25]]
+  ];
+  return `<section><h1>Trophies</h1>${tracks.map(([name, value, milestones]) => {
+    const next = milestones.find(target => value < target);
+    const goal = next ?? milestones.at(-1);
+    return `<div class="panel track"><strong>${name}</strong><p class="counter">${next ? `${value} / ${goal}` : 'All milestones complete'}</p>
+      <progress aria-label="${name}" max="${goal}" value="${Math.min(value, goal)}"></progress>
+      <p class="counter">${milestones.map(target => `${value >= target ? '✓' : '○'} ${target}`).join('　')}</p></div>`;
+  }).join('')}</section>`;
+}
+
+function shelfAvailable(slot) {
+  return Date.now() >= save.shelfEnd || !save.shelfUsed.includes(slot);
+}
+
+function countdown(end) {
+  const seconds = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+  if (!seconds) return 'Refills available';
+  return `Refills in ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function market() {
+  if (level() < 2) return '<section><h1>Market</h1><div class="panel">Free shelf packs unlock at level 2.</div></section>';
+  return `<section><h1>Market</h1><p id="refill" class="muted">${countdown(save.shelfEnd)}</p>
+    <div class="grid">${[0, 1, 2].map(slot => `<button class="tile shelf" data-slot="${slot}" ${shelfAvailable(slot) ? '' : 'disabled'}>
+    <strong>Archive pack</strong><span>${shelfAvailable(slot) ? 'Open free pack' : 'Claimed'}</span></button>`).join('')}</div>
+    <div class="actions"><button class="pill" data-command="daily">Daily pack & odds</button></div></section>`;
+}
+
+function render() {
+  document.querySelectorAll('nav [data-page]').forEach(button => {
+    if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  daily.textContent = save.daily === dayKey() ? '✓ Daily pack' : '✦ Daily pack';
+  document.querySelectorAll('nav button, #daily, .brand').forEach(button => { button.disabled = opening; });
+  const views = { Home: home, Collection: collection, Trophies: trophies, Market: market };
+  main.innerHTML = views[page]();
+  if (page === 'Collection') showCards();
+}
+
+function openModal(markup) {
+  modalBody.innerHTML = markup;
+  if (!modal.open) modal.showModal();
+}
+
+function showDaily() {
+  const available = save.daily !== dayKey();
+  const rows = odds('daily').map((rate, index) => `<li><b>${tiers[index].label}</b><span>${Number(rate.toFixed(3))}%</span></li>`).join('');
+  openModal(`<h2 id="modal-title">Daily pack</h2><p class="muted">One free pack each day. Odds at level ${level()}.</p>
+    <ul class="odds">${rows}</ul><button class="action" data-command="claim-daily" ${available ? '' : 'disabled'}>${available ? 'Open daily pack' : 'Claimed today'}</button>`);
+}
+
+function beginPack(source, slot) {
+  if (opening || save.pending) return;
+  if (source === 'daily' && save.daily === dayKey()) return showDaily();
+  if (source === 'chest' && !save.chest) return;
+  if (source === 'shelf' && (level() < 2 || !shelfAvailable(slot))) return;
+  if (source === 'daily') save.daily = dayKey();
+  if (source === 'chest') save.chest--;
+  if (source === 'shelf') {
+    if (Date.now() >= save.shelfEnd) {
+      save.shelfEnd = Date.now() + shelfPeriod;
+      save.shelfUsed = [];
+    }
+    save.shelfUsed.push(slot);
+  }
+  save.pending = generateCard(source);
+  persist();
+  if (modal.open) modal.close();
+  opening = true;
+  page = 'Home';
+  render();
+  document.querySelector('.pack').classList.add('tear');
+  document.querySelector('.seal').disabled = true;
+  flash.classList.add('burst');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => {
+    flash.classList.remove('burst');
+    scratch();
+  }, reduce ? 30 : 2600);
+}
+
+function scratch() {
+  const card = save.pending;
+  main.innerHTML = `<section class="opening"><h2>Reveal your card</h2>
+    <div class="scratch-area"><div id="covered-card" aria-hidden="true">${cardMarkup(card)}</div>
+    <div class="scratch-cover" aria-hidden="true">✦</div></div>
+    <label class="scrubber">Drag the star to scratch off the cover
+    <input id="scratch-slider" type="range" min="0" max="100" value="0" step="1"></label>
+    <div class="actions"><button class="secondary" data-command="reveal">Reveal card</button></div></section>`;
+  document.querySelector('#scratch-slider').focus({ preventScroll: true });
+}
+
+function finishReveal() {
+  if (!save.pending) return;
+  currentCard = save.pending;
+  const previousLevel = level();
+  save.cards.push(currentCard);
+  save.xp += rarity(currentCard).xp;
+  save.chest += level() - previousLevel;
+  save.pending = null;
+  persist();
+  opening = false;
+  render();
+  main.innerHTML = `<section class="opening"><h2>Card revealed</h2><div class="scratch-area">${cardMarkup(currentCard)}</div>
+    <div class="actions"><button class="action" data-command="open">Open another pack</button>
+    <button class="secondary" data-command="share">Share Card</button></div></section>`;
+  main.focus({ preventScroll: true });
+  if (level() > previousLevel) {
+    openModal(`<h2 id="modal-title">Level ${level()} reached</h2><p>You earned ${level() - previousLevel === 1 ? 'a level chest' : `${level() - previousLevel} level chests`}.</p>
+    ${previousLevel === 1 ? '<p>The Market is now open.</p>' : ''}
+    <button class="action" data-command="chest">Open level chest</button>`);
+  }
+}
+
+async function shareCard() {
+  if (!currentCard) return;
+  const message = `${figures[currentCard.figure][0]} · ${rarity(currentCard).label} · ${score(currentCard)} points in Epoch Vault`;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Epoch Vault card', text: message });
+    else {
+      await navigator.clipboard.writeText(message);
+      notify('Card copied to clipboard.');
+    }
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+    openModal('<h2 id="modal-title">Share Card</h2><input id="share-text" aria-label="Card text" readonly>');
+    const field = document.querySelector('#share-text');
+    field.value = message;
+    field.select();
+  }
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.id === 'close') return modal.close();
+  if (button.id === 'daily') return showDaily();
+  if (button.dataset.page && !opening) {
+    page = button.dataset.page;
+    render();
+    main.focus({ preventScroll: true });
+  }
+  if (button.dataset.slot !== undefined) beginPack('shelf', Number(button.dataset.slot));
+  if (button.dataset.card) {
+    currentCard = save.cards.find(card => card.id === Number(button.dataset.card));
+    openModal(`<h2 id="modal-title">Card details</h2>${cardMarkup(currentCard)}
+      <div class="actions"><button class="action" data-command="share">Share Card</button></div>`);
+  }
+  switch (button.dataset.command) {
+    case 'open': beginPack('archive'); break;
+    case 'daily': showDaily(); break;
+    case 'claim-daily': beginPack('daily'); break;
+    case 'chest': beginPack('chest'); break;
+    case 'reveal': finishReveal(); break;
+    case 'share': shareCard(); break;
+  }
+});
+
+main.addEventListener('input', event => {
+  if (event.target.closest('.filters')) showCards();
+  if (event.target.id !== 'scratch-slider') return;
+  const amount = Number(event.target.value);
+  document.querySelector('.scratch-cover').style.clipPath = `inset(0 0 0 ${amount}%)`;
+  if (amount >= 100) finishReveal();
+});
+
+let drag = null;
+main.addEventListener('pointerdown', event => {
+  const seal = event.target.closest('.seal');
+  if (!seal || !event.isPrimary || event.button !== 0) return;
+  drag = { contact: event.pointerId, x: event.clientX };
+  seal.setPointerCapture(event.pointerId);
+});
+main.addEventListener('pointermove', event => {
+  if (drag?.contact !== event.pointerId || Math.abs(event.clientX - drag.x) < 38) return;
+  drag = null;
+  beginPack('archive');
+});
+for (const type of ['pointerup', 'pointercancel']) {
+  main.addEventListener(type, () => { drag = null; });
+}
+
+setInterval(() => {
+  daily.textContent = save.daily === dayKey() ? '✓ Daily pack' : '✦ Daily pack';
+  const refill = document.querySelector('#refill');
+  if (!refill) return;
+  refill.textContent = countdown(save.shelfEnd);
+  document.querySelectorAll('.shelf').forEach(button => {
+    const available = shelfAvailable(Number(button.dataset.slot));
+    if (button.disabled === !available) return;
+    button.disabled = !available;
+    button.lastElementChild.textContent = available ? 'Open free pack' : 'Claimed';
+  });
+}, 1000);
+
+render();
+if (save.pending) scratch();
+
+</script>
+</head>
+<body>
+<header><button class="brand" data-page="Home"><span class="sigil" aria-hidden="true">✧</span> EPOCH VAULT</button><div class="header-right"><span class="visitor">Visitor</span><button id="daily" class="pill">✦ Daily pack</button></div></header>
+<main id="main" tabindex="-1"></main>
+<nav aria-label="Game sections">
+<button data-page="Home"><span aria-hidden="true">⌂</span>Home</button>
+<button data-page="Collection"><span aria-hidden="true">▤</span>Collection</button>
+<button data-page="Trophies"><span aria-hidden="true">♜</span>Trophies</button>
+<button data-page="Market"><span aria-hidden="true">◇</span>Market</button>
+</nav>
+<dialog id="modal" aria-labelledby="modal-title"><div id="modal-body"></div><button id="close" class="close" aria-label="Close">×</button></dialog>
+<div id="flash" aria-hidden="true"></div>
+<p id="notice" role="status"></p>
+</body>
+</html>
