@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#F8F5F0">
+<title>ORCHAT · 全部 artist</title>
+<link rel="icon" href="../avatar-bighead.webp">
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#F8F5F0; --surface:#FFFDF9; --surface-alt:#ECE9E2;
+    --text:#303438; --muted:#626D75;
+    --brand:#527FA3; --accent:#456E90; --accent-hover:#355A79;
+    --accent-soft:#E4EEF5; --accent-soft-text:#3E6488;
+    --on-accent:#FFFFFF; --gold:#806044; --danger:#A43E3E;
+    --border:#D9DFE2; --control-border:#87939C;
+    --shadow-dialog:0 16px 48px rgba(30,42,54,.12);
+    --serif:Georgia,"Songti SC","Noto Serif SC","STSong",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --t:.25s cubic-bezier(.4,0,.2,1);
+  }
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#1E242B; --surface:#262E37; --surface-alt:#2D3641;
+    --text:#E9EEF3; --muted:#A9B6C2;
+    --brand:#A9C8E4; --accent:#A9C8E4; --accent-hover:#C2D9EF;
+    --accent-soft:#2C3A48; --accent-soft-text:#A9C8E4;
+    --on-accent:#1E2A36; --gold:#C3A47A; --danger:#F0A3A3;
+    --border:#39434E; --control-border:#6E7E8D;
+    --shadow-dialog:0 16px 48px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:var(--sans); -webkit-font-smoothing:antialiased; touch-action:manipulation;}
+  a{color:var(--accent); text-decoration:none;}
+  .pageTop{position:sticky; top:0; z-index:50; display:flex; align-items:center; gap:12px; padding:calc(10px + env(safe-area-inset-top, 0px)) 18px 10px; background:var(--bg); border-bottom:1px solid var(--border);}
+  .backLink{font-size:14px; font-weight:600; color:var(--accent); flex:none;}
+  .pageTopLogo{height:20px; width:auto; display:block;}
+  html[data-theme="dark"] .pageTopLogo{filter:invert(1);}
+  .pageTopTitle{font-size:13px; color:var(--muted); margin-left:auto;}
+  .themeBtn{flex:none; width:34px; height:34px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:16px; cursor:pointer; line-height:1;}
+  .wrap{max-width:1120px; margin:0 auto; padding:20px 40px 48px;}
+  @media (max-width:1024px){.wrap{padding:20px 32px 48px;}}
+  @media (max-width:640px){.wrap{padding:16px 24px 40px;}}
+  @media (max-width:360px){.wrap{padding:16px 16px 32px;}}
+  .intro{font-size:13.5px; color:var(--muted); line-height:1.8; margin:2px 0 0;}
+  html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after{transition:background-color .38s ease, border-color .38s ease, color .38s ease, box-shadow .38s ease, fill .38s ease, stroke .38s ease !important;}
+  .roomCards{display:grid; gap:12px; margin-top:14px;}
+  @media(min-width:641px){ .roomCards{grid-template-columns:1fr 1fr;} }
+  .roomCard{display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:16px 18px; text-decoration:none; color:var(--text); box-shadow:var(--shadow-dialog); transition:transform var(--t); -webkit-tap-highlight-color:transparent;}
+  a.roomCard:hover, a.roomCard:active, a.roomCard:focus, a.roomCard:visited{text-decoration:none;}
+  .roomCard *{text-decoration:none !important;}
+  .roomCard:active{transform:scale(.985);}
+  .roomCardAva{width:52px; height:52px; border-radius:50%; object-fit:cover; flex:none;}
+  .roomCardMeta{display:flex; flex-direction:column; gap:2px; min-width:0; flex:1;}
+  .roomCardName{font-weight:700; font-size:16px; display:flex; align-items:center; gap:7px;}
+  .roomCardSub{font-size:12.5px; color:var(--muted);}
+  .roomCardGo{color:var(--accent); font-size:13.5px; font-weight:600; flex:none;}
+  .roomCardAvaTxt{display:flex; align-items:center; justify-content:center; font-weight:700; font-size:22px; background:var(--accent-soft); color:var(--accent-soft-text);}
+  .artistChip{display:inline-flex; align-items:center; line-height:1; font-size:10.5px; font-weight:700; letter-spacing:.06em; color:#fff; background:linear-gradient(120deg,#527FA3,#8FB8D8); border-radius:999px; padding:3px 8px; vertical-align:middle;}
+  .lockBox{margin-top:26px; background:var(--surface); border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow-dialog); padding:34px 24px; text-align:center;}
+  .lockTitle{font-family:var(--serif); font-size:19px; font-weight:600; margin-bottom:8px;}
+  .lockText{font-size:14px; color:var(--muted); line-height:1.7; margin-bottom:18px;}
+  .gate-btn{display:block; width:100%; font:inherit; font-size:15px; font-weight:600; color:var(--on-accent); background:var(--accent); border:none; border-radius:10px; padding:12px; cursor:pointer; margin-top:4px; text-align:center;}
+  .genBtn{width:100%; margin-top:14px; padding:11px; border-radius:12px; border:1.5px dashed var(--control-border); background:none; color:var(--accent-soft-text); font-size:14px; font-weight:600; cursor:pointer;}
+  .gate-msg{min-height:22px; font-size:13px; color:var(--danger); margin-top:12px; line-height:1.6;}
+  .sensModal{position:fixed; inset:0; z-index:1500; background:rgba(20,28,36,.45); display:flex; align-items:center; justify-content:center; padding:22px;}
+  .sensModal[hidden]{display:none;}
+  .sensCard{width:100%; max-width:340px; background:var(--surface); border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow-dialog); padding:26px 24px 22px; text-align:center;}
+  .sensTitle{font-family:var(--serif); font-size:19px; font-weight:600; color:var(--text); margin-bottom:8px;}
+  .sensText{font-size:14px; color:var(--muted); line-height:1.7; margin-bottom:18px;}
+  .cgInput{width:100%; font:inherit; font-size:16px; padding:11px 12px; border:1px solid var(--control-border); border-radius:10px; background:var(--surface); color:var(--text); text-transform:uppercase; text-align:center; letter-spacing:.22em; margin-bottom:10px; box-sizing:border-box;}
+</style>
+<style id="appleCss">
+/* ============================================================
+   /artist/apple · ChatGPT / Apple-style design layer
+   Same language as the /apple homepage: gray scale + the blog's
+   own blue as the single accent, flat white cards, hairline
+   borders, pill buttons, no glass, no canvas. Appended after
+   the artist page's own stylesheet; wins on order.
+   ============================================================ */
+
+/* ---------- tokens ---------- */
+:root{
+  --bg:#F5F5F7; --surface:#FFFFFF; --surface-alt:#F5F5F7;
+  --text:#1D1D1F; --muted:#6E6E73;
+  --brand:#527FA3; --accent:#456E90; --accent-hover:#355A79;
+  --accent-soft:#EEF3F7; --accent-soft-text:#3E6488;
+  --border:#E3E3E6; --control-border:#C6C9CD;
+  --shadow-dialog:0 16px 48px rgba(0,0,0,.10);
+  --serif:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+}
+html[data-theme="dark"]{
+  --bg:#101013; --surface:#1D1D20; --surface-alt:#26262A;
+  --text:#F5F5F7; --muted:#A1A1A6;
+  --brand:#A9C8E4; --accent:#A9C8E4; --accent-hover:#C2D9EF;
+  --accent-soft:#26292E; --accent-soft-text:#A9C8E4;
+  --on-accent:#16222D;
+  --border:#2E2E33; --control-border:#4A4A50;
+  --shadow-dialog:0 16px 48px rgba(0,0,0,.5);
+}
+
+/* ---------- base ---------- */
+body{font-size:16px; line-height:1.75;}
+::selection{background:#CFE2F1; color:#1D1D1F;}
+html[data-theme="dark"] ::selection{background:#33506E; color:#F5F5F7;}
+
+/* ---------- top bar: the one frosted surface ---------- */
+.pageTop{background:rgba(251,251,253,.75);
+  -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5);
+  border-bottom:1px solid rgba(0,0,0,.07);}
+html[data-theme="dark"] .pageTop{background:rgba(16,16,19,.72); border-bottom-color:rgba(255,255,255,.09);}
+.backLink{color:var(--accent);}
+.pageTopTitle{letter-spacing:.02em;}
+
+/* ---------- layout ---------- */
+.wrap{max-width:780px;}
+.intro{font-size:14.5px;}
+
+/* ---------- flat cards ---------- */
+.roomCard{border-radius:16px; box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.roomCardName{letter-spacing:-.01em;}
+.lockBox{border-radius:20px; box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.lockTitle{font-family:var(--sans); font-weight:700; letter-spacing:-.01em;}
+.sensCard{border-radius:20px;}
+.sensTitle{font-family:var(--sans); font-weight:700; letter-spacing:-.01em;}
+
+/* ---------- controls: pills, one accent ---------- */
+.gate-btn{border-radius:980px;}
+.genBtn{border-radius:980px;}
+.cgInput{border-radius:12px;}
+
+/* ---------- static tier badge (no scrolling text in this tier) ---------- */
+#appleBadge{position:fixed; right:14px; bottom:calc(12px + env(safe-area-inset-bottom, 0px)); z-index:65;
+  font-size:11px; letter-spacing:.04em; color:var(--muted);
+  background:rgba(255,255,255,.78); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  border:1px solid var(--border); padding:5px 11px; border-radius:999px; pointer-events:none;}
+html[data-theme="dark"] #appleBadge{background:rgba(29,29,32,.78);}
+
+</style>
+</head>
+<body>
+<header class="pageTop">
+  <a class="backLink" href="../apple/">← 返回</a>
+  <img class="pageTopLogo" src="../orchat-logo.webp" alt="ORCHAT">
+  <span class="pageTopTitle">全部 artist</span>
+  <button type="button" class="themeBtn" id="themeBtn" aria-label="切换深浅色">☾</button>
+</header>
+<main class="wrap">
+  <p class="intro">在这里可以和artist聊天：每位 artist 都有自己的chat，发消息只有你和artist 看得到。选择一位artist卡片，进入房间chat。</p>
+  <div class="roomCards" id="roomCards" hidden>
+    <a class="roomCard" href="../rosie/apple/" onclick="return enterRoom(event, 'rosie', 'rosie')">
+      <img class="roomCardAva" src="../avatar-head.webp" alt="">
+      <span class="roomCardMeta"><span class="roomCardName">rosie <span class="artistChip">artist</span></span><span class="roomCardSub">花栗鼠本鼠，天天营业中</span></span>
+      <span class="roomCardGo">进入 →</span>
+    </a>
+    <a class="roomCard" href="../nirin/apple/" onclick="return enterRoom(event, 'nirin', 'NIRIN')">
+      <img class="roomCardAva" src="../nirin.webp" alt="">
+      <span class="roomCardMeta"><span class="roomCardName">NIRIN <span class="artistChip">artist</span></span><span class="roomCardSub">站长本长，不定期出没</span></span>
+      <span class="roomCardGo">进入 →</span>
+    </a>
+  </div>
+  <div class="lockBox" id="lockBox" hidden>
+    <div class="lockTitle">先登录才能看</div>
+    <p class="lockText">artist 列表和聊天室都要登录后才能进。回主页登录一下，再回来就好。</p>
+    <a class="gate-btn" href="../apple/">回主页登录</a>
+  </div>
+</main>
+
+<div id="chatGateModal" class="sensModal" hidden>
+  <div class="sensCard" role="alertdialog" aria-modal="true">
+    <div class="sensTitle" id="cgTitle">进入房间</div>
+    <p class="sensText">这个房间需要一张 CHAT 兑换码。有码直接输入，没有就点申请，管理员通过后自动开通，跟你的账号绑定。</p>
+    <input id="cgCode" class="cgInput" type="text" maxlength="6" placeholder="输入 6 位兑换码" autocomplete="off">
+    <button type="button" id="cgRedeem" class="gate-btn">兑换并进入</button>
+    <button type="button" id="cgApply" class="genBtn" style="margin-top:10px;">申请兑换码</button>
+    <p class="gate-msg" id="cgMsg" role="status"></p>
+    <button type="button" id="cgClose" class="genBtn" style="margin-top:6px;">先不进</button>
+  </div>
+</div>
+
+<script>
+const SB_URL = 'https://bbytsiespxrsinhexmtg.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJieXRzaWVzcHhyc2luaGV4bXRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUxNjAsImV4cCI6MjExMTc3MTE2MH0.hu9PZN3NylPgbNrOwsUpreXHW6MfYFsNu85nICUxwHY';
+
+// 主题：跟全站共用 rosie_theme
+(function(){
+  const btn = document.getElementById('themeBtn');
+  function apply(){
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀' : '☾';
+  }
+  try{
+    if(localStorage.getItem('rosie_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  }catch(e){}
+  apply();
+  btn.addEventListener('click', () => {
+    document.documentElement.classList.add('theme-anim');
+    setTimeout(() => document.documentElement.classList.remove('theme-anim'), 480);
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if(dark){ document.documentElement.removeAttribute('data-theme'); try{ localStorage.setItem('rosie_theme', 'light'); }catch(e){} }
+    else{ document.documentElement.setAttribute('data-theme', 'dark'); try{ localStorage.setItem('rosie_theme', 'dark'); }catch(e){} }
+    apply();
+  });
+})();
+
+// ===== ORCHAT 进房门禁：跟主页同一套逻辑，只是进房地址多一层 ../ =====
+let myAccess = null;
+function cgSess(){ try{ return JSON.parse(localStorage.getItem('rosie_session') || sessionStorage.getItem('rosie_session') || 'null'); }catch(e){ return null; } }
+function cgHead(){ const s = cgSess(); const t = s && s.access_token ? s.access_token : SB_KEY; return { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + t }; }
+async function loadMyAccess(){
+  const s = cgSess();
+  if(!s || !s.user){ myAccess = new Set(); return; }
+  const em = (s.user.email || '').toLowerCase();
+  if(em === '1403887244@qq.com'){ myAccess = 'ALL'; return; }
+  try{
+    const res = await fetch(SB_URL + '/rest/v1/chat_access?select=room&email=eq.' + encodeURIComponent(em), { headers: cgHead() });
+    myAccess = res.ok ? new Set((await res.json()).map(r => r.room)) : new Set();
+  }catch(e){ if(!myAccess) myAccess = new Set(); }
+  // 艺人本人进自己的房间不需要申请：把自己名下已通过的房间也算作有权限
+  try{
+    const ra = await fetch(SB_URL + '/rest/v1/artists?email=eq.' + encodeURIComponent(em) + '&status=eq.approved&select=slug', { headers: cgHead() });
+    if(ra.ok){ (await ra.json()).forEach(r => { if(r && r.slug) myAccess.add(r.slug); }); }
+  }catch(e){}
+}
+function hasAccess(slug){ return myAccess === 'ALL' || !!(myAccess && myAccess.has(slug)); }
+function escA(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const LOCAL_AVA = { xinn: '../xinn.webp?v=final', niuniu: '../niuniu.webp', tan: '../tan.webp', br: '../br.webp', CUI: '../cui.webp', CZM: '../czm.webp' };
+const FALLBACK_ARTISTS = [ { slug: 'xinn', name: 'xinn', avatar: '' }, { slug: 'niuniu', name: '牛牛', avatar: '' }, { slug: 'tan', name: 'tan', avatar: '' }, { slug: 'br', name: 'Briar', avatar: '' }, { slug: 'YOUNGHAN', name: 'YOUNG HAN', avatar: '' }, { slug: 'CUI', name: '脆脆', avatar: '' }, { slug: 'CZM', name: '车仔面', avatar: '' } ];
+function jsStr(t){ return String(t == null ? '' : t).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+function artistCard(a){
+  const ava = a.avatar || LOCAL_AVA[a.slug] || '';
+  const avaHTML = ava ? '<img class="roomCardAva" src="' + escA(ava) + '" alt="">' : '<span class="roomCardAva roomCardAvaTxt">' + escA((a.name || '?').slice(0, 1).toUpperCase()) + '</span>';
+  return '<a class="roomCard" href="../' + a.slug + '/apple/" onclick="return enterRoom(event, \'' + jsStr(a.slug) + '\', \'' + jsStr(a.name) + '\')">' + avaHTML + '<span class="roomCardMeta"><span class="roomCardName">' + escA(a.name) + ' <span class="artistChip">artist</span></span><span class="roomCardSub">新来的artist，来打个招呼吧</span></span><span class="roomCardGo">进入 →</span></a>';
+}
+async function loadArtistCards(){
+  let list = null;
+  for(let attempt = 0; attempt < 2 && !list; attempt++){
+    try{
+      const r = await fetch(SB_URL + '/rest/v1/rpc/public_artists', { method: 'POST', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json' }), body: '{}' });
+      if(r.ok){ const rows = await r.json(); if(Array.isArray(rows) && rows.length) list = rows.filter(x => x && x.slug && x.slug !== 'rosie' && x.slug !== 'nirin'); }
+    }catch(e){}
+    if(!list && attempt === 0) await new Promise(res => setTimeout(res, 800));
+  }
+  if(!list) list = FALLBACK_ARTISTS;
+  const box = document.getElementById('roomCards');
+  list.forEach(x => { const d = document.createElement('div'); d.innerHTML = artistCard(x); box.appendChild(d.firstChild); });
+}
+let cgRoom = null;
+async function enterRoom(ev, slug, name){
+  ev.preventDefault();
+  await loadMyAccess();
+  if(hasAccess(slug)){ location.href = '../' + slug + '/apple/'; return false; }
+  cgRoom = slug;
+  document.getElementById('cgTitle').textContent = '进入 ' + name + ' 的房间';
+  document.getElementById('cgMsg').textContent = '';
+  document.getElementById('cgCode').value = '';
+  const applyBtn = document.getElementById('cgApply');
+  applyBtn.disabled = false; applyBtn.textContent = '申请兑换码';
+  checkMyRequest();
+  document.getElementById('chatGateModal').hidden = false;
+  return false;
+}
+async function checkMyRequest(){
+  const s = cgSess(); if(!s || !s.user || !cgRoom) return;
+  const em = (s.user.email || '').toLowerCase();
+  try{
+    const res = await fetch(SB_URL + '/rest/v1/chat_requests?select=status&email=eq.' + encodeURIComponent(em) + '&room=eq.' + encodeURIComponent(cgRoom), { headers: cgHead() });
+    if(!res.ok) return;
+    const rows = await res.json();
+    const msg = document.getElementById('cgMsg');
+    const applyBtn = document.getElementById('cgApply');
+    if(rows.length && rows[0].status === 'pending'){ msg.textContent = '你已经申请过了，正在等管理员授权，通过后点卡片就能进。'; applyBtn.disabled = true; applyBtn.textContent = '已申请，等授权'; }
+    else if(rows.length && rows[0].status === 'rejected'){ msg.textContent = '上一次申请没通过，可以再申请一次。'; }
+  }catch(e){}
+}
+async function cgDoRedeem(){
+  const code = document.getElementById('cgCode').value.trim().toUpperCase();
+  const msg = document.getElementById('cgMsg');
+  if(code.length < 4){ msg.textContent = '先把兑换码填完整。'; return; }
+  msg.textContent = '兑换中…';
+  try{
+    const res = await fetch(SB_URL + '/rest/v1/rpc/redeem_chat_code', { method: 'POST', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ p_code: code }) });
+    if(!res.ok) throw new Error('bad code');
+    const room = await res.json();
+    if(room === 'limit'){ msg.textContent = '今天兑换次数已用完（10 次），明天再试，或者点申请找管理员开通。'; return; }
+    if(room === 'bad code'){ msg.textContent = '这个码不对，或者已经被用掉了。'; return; }
+    msg.textContent = '兑换成功，正在进房…';
+    location.href = '../' + (room || cgRoom) + '/apple/';
+  }catch(e){ msg.textContent = '这个码不对，或者已经被用掉了。'; }
+}
+async function cgDoApply(){
+  const s = cgSess(); const msg = document.getElementById('cgMsg');
+  if(!s || !s.user){ msg.textContent = '先登录才能申请。'; return; }
+  const em = (s.user.email || '').toLowerCase();
+  const nm = (s.user.user_metadata && s.user.user_metadata.display_name) || '';
+  msg.textContent = '提交中…';
+  try{
+    const res = await fetch(SB_URL + '/rest/v1/chat_requests', { method: 'POST', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify({ email: em, room: cgRoom, name: nm }) });
+    if(!res.ok){
+      const up = await fetch(SB_URL + '/rest/v1/chat_requests?email=eq.' + encodeURIComponent(em) + '&room=eq.' + encodeURIComponent(cgRoom), { method: 'PATCH', headers: Object.assign({}, cgHead(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ status: 'pending', name: nm }) });
+      if(!up.ok) throw new Error('apply failed');
+    }
+    msg.textContent = '申请已发给管理员，通过后点卡片就能进房。';
+    const applyBtn = document.getElementById('cgApply');
+    applyBtn.disabled = true; applyBtn.textContent = '已申请，等授权';
+  }catch(e){ msg.textContent = '没提交成功，网络不太顺，等会儿再试。'; }
+}
+document.getElementById('cgRedeem').addEventListener('click', cgDoRedeem);
+document.getElementById('cgApply').addEventListener('click', cgDoApply);
+document.getElementById('cgClose').addEventListener('click', () => { document.getElementById('chatGateModal').hidden = true; });
+document.getElementById('chatGateModal').addEventListener('click', e => { if(e.target.id === 'chatGateModal') e.target.hidden = true; });
+
+// 没登录就只显示登录提示，登录了才显示卡片
+(function(){
+  const s = cgSess();
+  if(s && s.user){ document.getElementById('roomCards').hidden = false; loadMyAccess(); loadArtistCards(); }
+  else{ document.getElementById('lockBox').hidden = false; }
+})();
+
+// 全站一致的保护：禁长按菜单/复制（输入框除外）、禁图片拖拽、禁双指/双击缩放
+document.addEventListener('contextmenu', e => { if(!/INPUT|TEXTAREA/.test((e.target.tagName || ''))) e.preventDefault(); });
+document.addEventListener('copy', e => { if(!/INPUT|TEXTAREA/.test((e.target.tagName || ''))) e.preventDefault(); });
+document.addEventListener('dragstart', e => { if(e.target.tagName === 'IMG') e.preventDefault(); });
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('touchstart', e => { if(e.touches.length > 1) e.preventDefault(); }, {passive:false});
+document.addEventListener('wheel', e => { if(e.ctrlKey) e.preventDefault(); }, {passive:false});
+document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && ['+','-','=','0'].includes(e.key)) e.preventDefault(); });
+</script>
+<div id="appleBadge" aria-hidden="true">Apple 版演示</div>
+</body>
+</html>
