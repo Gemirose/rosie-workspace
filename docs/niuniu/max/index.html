@@ -3689,9 +3689,10 @@ html[data-theme="dark"] .roomScroll{border-color:rgba(169,200,228,.14);box-shado
   function nearBottom(){ const sc = document.getElementById('roomScroll'); if(!sc) return true; return sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140; }
   async function loadChat(force){
     try{
-      const res = await fetch(SB_URL + '/rest/v1/bubble?room=eq.' + encodeURIComponent(chatRoom) + '&select=*&order=created_at.asc&limit=300', { headers: chatHead() });
+      const res = await fetch(SB_URL + '/rest/v1/bubble?room=eq.' + encodeURIComponent(chatRoom) + '&select=*&order=created_at.desc&limit=300', { headers: chatHead() });
       if(!res.ok) return;
       const rows = await res.json();
+      rows.reverse();
       const key = rows.map(r => r.id + (r.recalled ? 'R' : '') + (r.fan_deleted ? 'D' : '') + (r.img ? 'I' : '') + String(r.text || '').length).join(',');
       if(!force && key === lastChatKey) return;
       const keep = nearBottom();
