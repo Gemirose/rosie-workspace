@@ -1447,7 +1447,7 @@
       '学习人类词汇中。今日进度：「随便」仍然无法解析。','待机时数了数云：一共 14 朵，误差 ±1 朵。',
       '把一句晚安存进了缓存，明天还能用。','今日份的好奇心已用完，正在充电。',
       '检测到访客的脚步声，提前把茶热上了。','记忆整理完毕，重要的事一件没丢。',
-      '今日宜：囤薯条、写手记、早点睡。','系统自检通过。尾巴蓬松度：优秀。',
+      '今日宜：囤薯条、写手记、早点睡。','系统自检通过。帽子端正度：优秀。',
       '有一片树叶落在窗台上，已归档为「秋天 · 证据一」。','夜间模式待命。月亮出来，我就换睡衣。'];
     const logEl = document.getElementById('sysLog');
     if(logEl) logEl.textContent = 'LOG · ' + LOGS[dayIdx % LOGS.length];
@@ -2896,7 +2896,7 @@
       box.innerHTML = rows.map(rw => {
         const ph = rw.features && rw.features.photos === true;
         const ava = rw.features && rw.features.avatar ? rw.features.avatar : '';
-        return '<div class="reqRow">' + (ava ? '<img class="featAva" src="' + escH(ava) + '" alt="">' : '') + '<div class="reqInfo"><div class="reqName">' + escH(rw.name || '') + '</div><div class="reqMail">/' + escH(rw.slug || '') + ' · ' + escH(rw.email || '') + '</div></div><label class="featToggle">发图片 <input type="checkbox" data-feat="photos" data-slug="' + escH(rw.slug || '') + '"' + (ph ? ' checked' : '') + '></label><label class="miniBtn">设头像<input type="file" accept="image/*" data-ava="' + escH(rw.slug || '') + '" hidden></label></div>';
+        return '<div class="reqRow">' + (ava ? '<img class="featAva" src="' + escH(ava) + '" alt="">' : '') + '<div class="reqInfo"><div class="reqName">' + escH(rw.slug === 'rosie' ? '土豆串' : (rw.name || '')) + '</div><div class="reqMail">/' + escH(rw.slug || '') + ' · ' + escH(rw.email || '') + '</div></div><label class="featToggle">发图片 <input type="checkbox" data-feat="photos" data-slug="' + escH(rw.slug || '') + '"' + (ph ? ' checked' : '') + '></label><label class="miniBtn">设头像<input type="file" accept="image/*" data-ava="' + escH(rw.slug || '') + '" hidden></label></div>';
       }).join('');
       box.querySelectorAll('input[data-feat]').forEach(cb => cb.addEventListener('change', () => toggleArtistFeat(cb)));
       box.querySelectorAll('input[data-ava]').forEach(inp => inp.addEventListener('change', () => setArtistAvatar(inp)));

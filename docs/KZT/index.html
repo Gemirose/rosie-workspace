@@ -371,7 +371,7 @@ async function loadArt(){
     table($('artList'), state.arts.length ? '<table><tr><th>名字</th><th>房间</th><th>邮箱</th><th>头像</th><th>发照片</th></tr>' + state.arts.map(r => {
       const on = r.features && r.features.photos === true;
       const ava = r.features && r.features.avatar ? r.features.avatar : '';
-      return '<tr><td>' + esc(r.name) + '</td><td>/' + esc(r.slug) + '</td><td>' + esc(r.email) + '</td><td class="ops">' + (ava ? '<img class="artAva" src="' + esc(ava) + '" alt=""> ' : '') + '<label class="avaBtn"><button type="button">设头像</button><input type="file" accept="image/*" data-ava-input="' + r.id + '" data-slug="' + esc(r.slug) + '" hidden></label></td><td class="ops"><button data-act="photo" data-id="' + r.id + '" data-on="' + (on ? '1' : '0') + '">' + (on ? '开着 · 点我关' : '关着 · 点我开') + '</button></td></tr>';
+      return '<tr><td>' + esc(r.slug === 'rosie' ? '土豆串' : r.name) + '</td><td>/' + esc(r.slug) + '</td><td>' + esc(r.email) + '</td><td class="ops">' + (ava ? '<img class="artAva" src="' + esc(ava) + '" alt=""> ' : '') + '<label class="avaBtn"><button type="button">设头像</button><input type="file" accept="image/*" data-ava-input="' + r.id + '" data-slug="' + esc(r.slug) + '" hidden></label></td><td class="ops"><button data-act="photo" data-id="' + r.id + '" data-on="' + (on ? '1' : '0') + '">' + (on ? '开着 · 点我关' : '关着 · 点我开') + '</button></td></tr>';
     }).join('') + '</table>' : '', '还没有批准的 artist。');
     document.querySelectorAll('input[data-ava-input]').forEach(inp => inp.addEventListener('change', () => kztSetAvatar(inp)));
   }catch(e){ table($('areqList'), '', e.message); }
