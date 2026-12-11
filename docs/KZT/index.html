@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>KZT 控制台</title>
-<link rel="icon" href="../avatar-bighead.webp">
+<link rel="icon" href="../potato-avatar.webp">
 <style>
   :root{
-    --ink:#1E2B38; --sub:#71879A; --line:rgba(170,195,220,.55);
-    --accent:#456E90; --accent2:#5B8AB2; --danger:#B03A3A; --dangerBg:#FDF1F1;
+    --ink:#241812; --sub:#8A7460; --line:rgba(216,195,165,.55);
+    --accent:#8F5A2B; --accent2:#B07A45; --danger:#B03A3A; --dangerBg:#FDF1F1;
     --card:rgba(255,255,255,.92); --head:rgba(234,243,251,.85);
-    --shadow:0 6px 22px rgba(69,110,144,.09);
+    --shadow:0 6px 22px rgba(143,90,43,.09);
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   :where(button, input, select, .loginWrap, table, .pill, #toast, img.thumb){corner-shape:squircle;}
   body{margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--ink); font-size:14px; min-height:100vh;
-    background-color:#EDF2F7;
+    background-color:#FBF4E6;
     background-image:radial-gradient(at 85% 0%, hsla(210,80%,80%,.35) 0px, transparent 55%), radial-gradient(at 0% 40%, hsla(0,0%,100%,.6) 0px, transparent 50%), radial-gradient(at 90% 100%, hsla(189,90%,75%,.25) 0px, transparent 55%);
     background-attachment:fixed;}
 
@@ -28,8 +28,8 @@
   #loginView{min-height:100vh; display:flex; align-items:center; justify-content:center; padding-bottom:6vh;}
   .loginWrap{width:min(92vw,368px); margin-top:0; background:rgba(255,255,255,.88); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
     border:1px solid rgba(190,210,230,.8); border-radius:20px; padding:30px 26px 24px; text-align:center;
-    box-shadow:0 18px 50px rgba(69,110,144,.18), inset 0 1px 0 rgba(255,255,255,.9);}
-  .loginAva{width:66px; height:66px; border-radius:50%; object-fit:cover; box-shadow:0 4px 14px rgba(69,110,144,.3); display:block; margin:0 auto 10px;}
+    box-shadow:0 18px 50px rgba(143,90,43,.18), inset 0 1px 0 rgba(255,255,255,.9);}
+  .loginAva{width:66px; height:66px; border-radius:50%; object-fit:cover; box-shadow:0 4px 14px rgba(143,90,43,.3); display:block; margin:0 auto 10px;}
   .loginWrap h1{font-size:21px; margin:0 0 4px; letter-spacing:.18em; text-indent:.18em; font-weight:700;}
   .loginWrap p{color:var(--sub); margin:0 0 8px; font-size:13px;}
   .loginWrap label{display:block; font-size:12.5px; color:var(--sub); margin:14px 0 5px; text-align:left; letter-spacing:.06em;}
@@ -39,26 +39,26 @@
   .msg.ok{color:#2E7D4F;}
 
   /* ===== 通用控件 ===== */
-  button{display:inline-flex; align-items:center; justify-content:center; line-height:1.25; font:inherit; cursor:pointer; border:1px solid #B7CBDD; background:rgba(255,255,255,.85); color:#2C5A82; border-radius:9px; padding:6px 13px; transition:all .15s ease; box-shadow:0 1px 2px rgba(69,110,144,.08);}
-  button:hover{border-color:#8FB0CC; transform:translateY(-1px); box-shadow:0 3px 8px rgba(69,110,144,.14);}
+  button{display:inline-flex; align-items:center; justify-content:center; line-height:1.25; font:inherit; cursor:pointer; border:1px solid #D8C3A5; background:rgba(255,255,255,.85); color:#75471F; border-radius:9px; padding:6px 13px; transition:all .15s ease; box-shadow:0 1px 2px rgba(143,90,43,.08);}
+  button:hover{border-color:#C49A68; transform:translateY(-1px); box-shadow:0 3px 8px rgba(143,90,43,.14);}
   button:active{transform:translateY(0);}
-  button.primary{background:linear-gradient(135deg,var(--accent2),var(--accent)); border-color:var(--accent); color:#fff; box-shadow:0 2px 8px rgba(69,110,144,.3);}
+  button.primary{background:linear-gradient(135deg,var(--accent2),var(--accent)); border-color:var(--accent); color:#fff; box-shadow:0 2px 8px rgba(143,90,43,.3);}
   button.danger{background:var(--dangerBg); border-color:#E3BCBC; color:var(--danger); box-shadow:none;}
   button.danger:hover{border-color:#D89A9A;}
   button:disabled{opacity:.5; cursor:default; transform:none;}
   input, select{font:inherit; padding:8px 11px; border:1px solid #B9CCDE; border-radius:10px; background:rgba(255,255,255,.9); color:var(--ink); outline:none; transition:border-color .15s, box-shadow .15s;}
-  input:focus, select:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(69,110,144,.16);}
+  input:focus, select:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(143,90,43,.16);}
 
   /* ===== 应用骨架 ===== */
   .top{position:sticky; top:0; z-index:20; background:rgba(255,255,255,.78); backdrop-filter:blur(14px) saturate(1.4); -webkit-backdrop-filter:blur(14px) saturate(1.4);
     border-bottom:1px solid var(--line); padding:11px 18px; display:flex; align-items:center; gap:10px;}
-  .top .logo{width:28px; height:28px; border-radius:50%; object-fit:cover; box-shadow:0 1px 4px rgba(69,110,144,.35);}
+  .top .logo{width:28px; height:28px; border-radius:50%; object-fit:cover; box-shadow:0 1px 4px rgba(143,90,43,.35);}
   .top b{font-size:16.5px; letter-spacing:.14em; font-weight:700;}
   .top .who{margin-left:auto; color:var(--sub); font-size:12.5px;}
   .shell{max-width:1020px; margin:0 auto; padding:0 16px 48px;}
   .tabs{display:flex; gap:4px; flex-wrap:wrap; padding:14px 0 4px; justify-content:center;}
   .tabs button{border-radius:99px; padding:7px 16px; border-color:transparent; background:rgba(255,255,255,.55); box-shadow:none; color:#54687C;}
-  .tabs button.on{background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff; border-color:var(--accent); box-shadow:0 3px 10px rgba(69,110,144,.3);}
+  .tabs button.on{background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff; border-color:var(--accent); box-shadow:0 3px 10px rgba(143,90,43,.3);}
   main{padding-top:12px;}
   section{display:none;}
   section.on{display:block; animation:fadeIn .18s ease;}
@@ -68,7 +68,7 @@
   .barTitle{font-weight:700; letter-spacing:.05em; margin:22px 0 10px;}
   .barTitle:first-child{margin-top:0;}
   table{width:100%; border-collapse:separate; border-spacing:0; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--shadow);}
-  th, td{padding:10px 12px; border-bottom:1px solid #E8EFF5; text-align:left; vertical-align:middle; font-size:13px; line-height:1.55;}
+  th, td{padding:10px 12px; border-bottom:1px solid #F3E3CC; text-align:left; vertical-align:middle; font-size:13px; line-height:1.55;}
   th{background:var(--head); color:#5B7A96; font-weight:600; white-space:nowrap; font-size:11.5px; letter-spacing:.12em;}
   tr:last-child td{border-bottom:none;}
   td.txt{max-width:340px; word-break:break-word; white-space:pre-wrap; vertical-align:top;}
@@ -77,38 +77,38 @@
   .pill{display:inline-block; padding:1px 9px; border-radius:99px; font-size:11.5px; background:#E7F0F8; color:var(--accent); border:1px solid #C9DCEE;}
   .pill.used{background:#FBF0CD; color:#6B5510; border-color:#EAD88F;}
   .pill.off{background:#F0F0F0; color:#93A1AE; border-color:#E2E2E2;}
-  .empty{color:#8496A6; padding:20px 6px; font-size:13.5px;}
-  .note{color:#8496A6; font-size:12.5px; margin:8px 0;}
+  .empty{color:#A68B6B; padding:20px 6px; font-size:13.5px;}
+  .note{color:#A68B6B; font-size:12.5px; margin:8px 0;}
   .artAva{width:32px; height:32px; border-radius:50%; object-fit:cover; vertical-align:middle;}
 .avaBtn{display:inline-block; cursor:pointer;}
 img.thumb{width:54px; height:72px; object-fit:cover; border-radius:8px; display:block; box-shadow:0 2px 6px rgba(0,0,0,.15);}
-  #toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); background:#22303C; color:#fff; padding:10px 18px; border-radius:99px; font-size:13.5px; opacity:0; pointer-events:none; transition:all .25s ease; z-index:50; box-shadow:0 8px 24px rgba(0,0,0,.25); max-width:88vw; text-align:center;}
+  #toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); background:#2A1B10; color:#fff; padding:10px 18px; border-radius:99px; font-size:13.5px; opacity:0; pointer-events:none; transition:all .25s ease; z-index:50; box-shadow:0 8px 24px rgba(0,0,0,.25); max-width:88vw; text-align:center;}
   #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
 
   @media (prefers-color-scheme: dark){
-    :root{--ink:#DCE7F0; --sub:#8CA3B8; --line:rgba(70,100,135,.5); --card:rgba(24,38,54,.92); --head:rgba(34,52,74,.9); --dangerBg:#3A2629; --shadow:0 6px 22px rgba(0,0,0,.35);}
+    :root{--ink:#EFE3D2; --sub:#8CA3B8; --line:rgba(70,100,135,.5); --card:rgba(24,38,54,.92); --head:rgba(34,52,74,.9); --dangerBg:#3A2629; --shadow:0 6px 22px rgba(0,0,0,.35);}
     body{background-color:#101922; background-image:radial-gradient(at 85% 0%, hsla(210,70%,45%,.25) 0px, transparent 55%), radial-gradient(at 0% 40%, hsla(0,0%,100%,.07) 0px, transparent 50%), radial-gradient(at 90% 100%, hsla(189,80%,45%,.16) 0px, transparent 55%);}
     .top{background:rgba(18,28,40,.8);}
     .top b{color:#E6EFF7;}
     .loginWrap{background:rgba(24,38,54,.9); border-color:#2C415A; box-shadow:0 18px 50px rgba(0,0,0,.45);}
     th, td{border-color:#2A3F58;}
-    th{color:#9DBBD6;}
-    input, select{background:#22344A; border-color:#3A5878; color:#DCE7F0;}
-    button{background:#22344A; color:#A9C8E4; border-color:#3A5878;}
-    button.primary{background:linear-gradient(135deg,#527FA3,#3D5F7E); color:#fff;}
+    th{color:#D3A068;}
+    input, select{background:#3B2A1E; border-color:#8F5A2B; color:#EFE3D2;}
+    button{background:#3B2A1E; color:#E3B985; border-color:#8F5A2B;}
+    button.primary{background:linear-gradient(135deg,#A9713F,#75471F); color:#fff;}
     button.danger{border-color:#6E4040; color:#E5A3A3;}
-    .tabs button{background:rgba(34,52,74,.6); color:#9DBBD6;}
-    .tabs button.on{background:linear-gradient(135deg,#527FA3,#3D5F7E); color:#fff;}
-    .pill{background:#22344A; color:#A9C8E4; border-color:#3A5878;}
+    .tabs button{background:rgba(34,52,74,.6); color:#D3A068;}
+    .tabs button.on{background:linear-gradient(135deg,#A9713F,#75471F); color:#fff;}
+    .pill{background:#3B2A1E; color:#E3B985; border-color:#8F5A2B;}
     .pill.used{background:#3D3418; color:#E8CE7A; border-color:#6B5B23;}
-    #toast{background:#E8EFF5; color:#22303C;}
+    #toast{background:#F3E3CC; color:#2A1B10;}
   }
 </style>
 </head>
 <body>
 <div id="loginView">
   <div class="loginWrap">
-    <img class="loginAva" src="../avatar-bighead.webp" alt="">
+    <img class="loginAva" src="../potato-avatar.webp" alt="">
     <h1>KZT 控制台</h1>
     <p>仅限管理员账号登录。</p>
     <label>邮箱</label>
@@ -126,7 +126,7 @@ img.thumb{width:54px; height:72px; object-fit:cover; border-radius:8px; display:
 </div>
 
 <div id="appView">
-  <div class="top"><img class="logo" src="../avatar-bighead.webp" alt=""><b>KZT 控制台</b><span class="who" id="who"></span><button id="logoutBtn">退出</button></div>
+  <div class="top"><img class="logo" src="../potato-avatar.webp" alt=""><b>KZT 控制台</b><span class="who" id="who"></span><button id="logoutBtn">退出</button></div>
   <div class="shell">
     <div class="tabs" id="tabs">
       <button data-tab="gb" class="on">留言板</button>
@@ -187,7 +187,7 @@ img.thumb{width:54px; height:72px; object-fit:cover; border-radius:8px; display:
 const SB_URL = 'https://bbytsiespxrsinhexmtg.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJieXRzaWVzcHhyc2luaGV4bXRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUxNjAsImV4cCI6MjExMTc3MTE2MH0.hu9PZN3NylPgbNrOwsUpreXHW6MfYFsNu85nICUxwHY';
 const ADMIN_EMAIL = '1403887244@qq.com';
-const ROOMS = [['rosie','rosie'],['nirin','NIRIN'],['xinn','xinn'],['niuniu','牛牛'],['tan','Tan'],['br','Briar'],['YOUNGHAN','YOUNG HAN'],['CUI','脆脆'],['CZM','车仔面']];
+const ROOMS = [['rosie','土豆串'],['nirin','NIRIN'],['xinn','xinn'],['niuniu','牛牛'],['tan','Tan'],['br','Briar'],['YOUNGHAN','YOUNG HAN'],['CUI','脆脆'],['CZM','车仔面']];
 sessionStorage.removeItem('kzt_tok'); sessionStorage.removeItem('kzt_me');
 const state = { tok: '', me: '', arts: [] };
 const $ = id => document.getElementById(id);
@@ -295,7 +295,7 @@ async function loadChat(){
   try{
     const rows = await apiJson('/rest/v1/bubble?room=eq.' + room + '&select=id,name,email,text,img,is_artist,recalled,fan_deleted,created_at&order=id.desc&limit=200');
     table(box, rows.length ? '<table><tr><th>ID</th><th>发送者</th><th>内容</th><th>时间</th><th></th></tr>' + rows.map(r =>
-      '<tr><td>' + r.id + '</td><td>' + esc(r.name) + (r.is_artist ? ' <span class="pill">artist</span>' : '') + '<br><span style="color:#8496A6;font-size:11.5px;">' + esc(r.email || '') + '</span></td><td class="txt">' + (r.recalled ? '<span class="pill off">已撤回</span> ' : '') + (r.fan_deleted ? '<span class="pill off">粉丝已删除</span> ' : '') + esc(r.text) + (r.img ? '<br><a href="' + esc(r.img) + '" target="_blank" rel="noopener">' + (/\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(r.img) ? '<video class="thumb" src="' + esc(r.img) + '" muted preload="metadata"></video><span class="pill">LIVE</span>' : '<img class="thumb" src="' + esc(r.img) + '" alt="">') + '</a>' : '') + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-act="chat-del" data-id="' + r.id + '">删除</button></td></tr>').join('') + '</table>' : '', '这个房间还没有消息。');
+      '<tr><td>' + r.id + '</td><td>' + esc(r.name) + (r.is_artist ? ' <span class="pill">artist</span>' : '') + '<br><span style="color:#A68B6B;font-size:11.5px;">' + esc(r.email || '') + '</span></td><td class="txt">' + (r.recalled ? '<span class="pill off">已撤回</span> ' : '') + (r.fan_deleted ? '<span class="pill off">粉丝已删除</span> ' : '') + esc(r.text) + (r.img ? '<br><a href="' + esc(r.img) + '" target="_blank" rel="noopener">' + (/\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(r.img) ? '<video class="thumb" src="' + esc(r.img) + '" muted preload="metadata"></video><span class="pill">LIVE</span>' : '<img class="thumb" src="' + esc(r.img) + '" alt="">') + '</a>' : '') + '</td><td>' + fmtT(r.created_at) + '</td><td class="ops"><button class="danger" data-act="chat-del" data-id="' + r.id + '">删除</button></td></tr>').join('') + '</table>' : '', '这个房间还没有消息。');
   }catch(e){ table(box, '', e.message); }
 }
 $('chatReload').addEventListener('click', loadChat);
@@ -461,7 +461,7 @@ document.addEventListener('click', async e => {
       const up = await api('/rest/v1/invites?code=eq.' + encodeURIComponent(code), { method: 'PATCH', headers: head({ Prefer: 'return=representation' }), body: JSON.stringify(vacant ? { used_by: email } : { used_by: email, used_at: new Date().toISOString() }) });
       if(!up.ok) throw new Error('绑码失败');
       const updRows = await up.json().catch(() => []);
-      if(!updRows.length) throw new Error('绑码被拦住了（码的状态不允许这样改），找 rosie 用数据库直改');
+      if(!updRows.length) throw new Error('绑码被拦住了（码的状态不允许这样改），找土豆串用数据库直改');
       const r = await api('/rest/v1/invite_requests?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ status: 'approved', code: code, decided_at: new Date().toISOString() }) });
       if(!r.ok) throw new Error('处理失败');
       toast('已通过，邀请码 ' + code + ' 已绑定给 ' + email + '。'); loadIreq(); loadInv();
