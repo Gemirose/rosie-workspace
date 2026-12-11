@@ -4,31 +4,31 @@
 <meta charset="UTF-8">
 <base href="../">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#F8F5F0">
+<meta name="theme-color" content="#F7EFE3">
 <title>ORCHAT · 全部 artist</title>
-<link rel="icon" href="../avatar-bighead.webp">
+<link rel="icon" href="../potato-avatar.webp">
 <style>
   :root{
     color-scheme:light;
-    --bg:#F8F5F0; --surface:#FFFDF9; --surface-alt:#ECE9E2;
-    --text:#303438; --muted:#626D75;
-    --brand:#527FA3; --accent:#456E90; --accent-hover:#355A79;
-    --accent-soft:#E4EEF5; --accent-soft-text:#3E6488;
-    --on-accent:#FFFFFF; --gold:#806044; --danger:#A43E3E;
-    --border:#D9DFE2; --control-border:#87939C;
-    --shadow-dialog:0 16px 48px rgba(30,42,54,.12);
+    --bg:#F7EFE3; --surface:#FFF9F0; --surface-alt:#EFE3D2;
+    --text:#3B2A1E; --muted:#8A7460;
+    --brand:#A9713F; --accent:#8F5A2B; --accent-hover:#75471F;
+    --accent-soft:#F3E3CC; --accent-soft-text:#7C4F24;
+    --on-accent:#FFFFFF; --gold:#9A6B35; --danger:#A43E3E;
+    --border:#E3D3BC; --control-border:#B99B78;
+    --shadow-dialog:0 16px 48px rgba(74,48,26,.12);
     --serif:Georgia,"Songti SC","Noto Serif SC","STSong",serif;
     --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
     --t:.25s cubic-bezier(.4,0,.2,1);
   }
   html[data-theme="dark"]{
     color-scheme:dark;
-    --bg:#1E242B; --surface:#262E37; --surface-alt:#2D3641;
-    --text:#E9EEF3; --muted:#A9B6C2;
-    --brand:#A9C8E4; --accent:#A9C8E4; --accent-hover:#C2D9EF;
-    --accent-soft:#2C3A48; --accent-soft-text:#A9C8E4;
-    --on-accent:#1E2A36; --gold:#C3A47A; --danger:#F0A3A3;
-    --border:#39434E; --control-border:#6E7E8D;
+    --bg:#211712; --surface:#2E211A; --surface-alt:#3A2A20;
+    --text:#F3E7D7; --muted:#C4A98C;
+    --brand:#E3B985; --accent:#E3B985; --accent-hover:#EDC79B;
+    --accent-soft:#453222; --accent-soft-text:#E3B985;
+    --on-accent:#2A1B10; --gold:#C3A47A; --danger:#F0A3A3;
+    --border:#4A3828; --control-border:#7A5F45;
     --shadow-dialog:0 16px 48px rgba(0,0,0,.4);
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
@@ -59,7 +59,7 @@
   .roomCardSub{font-size:12.5px; color:var(--muted);}
   .roomCardGo{color:var(--accent); font-size:13.5px; font-weight:600; flex:none;}
   .roomCardAvaTxt{display:flex; align-items:center; justify-content:center; font-weight:700; font-size:22px; background:var(--accent-soft); color:var(--accent-soft-text);}
-  .artistChip{display:inline-flex; align-items:center; line-height:1; font-size:10.5px; font-weight:700; letter-spacing:.06em; color:#fff; background:linear-gradient(120deg,#527FA3,#8FB8D8); border-radius:999px; padding:3px 8px; vertical-align:middle;}
+  .artistChip{display:inline-flex; align-items:center; line-height:1; font-size:10.5px; font-weight:700; letter-spacing:.06em; color:#fff; background:linear-gradient(120deg,#A9713F,#D3A068); border-radius:999px; padding:3px 8px; vertical-align:middle;}
   .lockBox{margin-top:26px; background:var(--surface); border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow-dialog); padding:34px 24px; text-align:center;}
   .lockTitle{font-family:var(--serif); font-size:19px; font-weight:600; margin-bottom:8px;}
   .lockText{font-size:14px; color:var(--muted); line-height:1.7; margin-bottom:18px;}
@@ -2792,9 +2792,9 @@ html[data-theme="dark"] .lg-host-dlg{--glass-tint:initial}
 .lg-adopted.lockBox{margin-top:0}
 .lg-adopted.sensCard,.lg-adopted.lockBox{background:transparent !important;border-color:transparent !important;border-radius:24px;box-shadow:none !important}
 .lg-replaced{display:none !important}
-#reactBadge{position:fixed;right:10px;bottom:10px;z-index:65;font-size:11px;letter-spacing:.04em;color:var(--muted);background:rgba(255,253,249,.6);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border:1px solid rgba(127,168,201,.35);padding:4px 10px;border-radius:999px;pointer-events:none}
+#reactBadge{position:fixed;right:10px;bottom:10px;z-index:65;font-size:11px;letter-spacing:.04em;color:var(--muted);background:rgba(255,249,240,.6);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border:1px solid rgba(198,143,87,.35);padding:4px 10px;border-radius:999px;pointer-events:none}
 #reactBadge[hidden]{display:none}
-html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6)}
+html[data-theme="dark"] #reactBadge{background:rgba(46,33,26,.6)}
 
 /* —— artist/pro additions: full-glass adaptation —— */
 .lg-inputmount{display:block}
@@ -2802,13 +2802,13 @@ html[data-theme="dark"] #reactBadge{background:rgba(38,46,55,.6)}
 body.lg-sensdlg #chatGateModal{background:transparent !important;pointer-events:none !important}
 .lg-dlg-pane{border-radius:24px !important}
 #reactBadge.lg-badge-on{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0}
-.lg-ambient{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(560px 380px at 12% -4%,rgba(127,183,230,.32),transparent 62%),radial-gradient(640px 460px at 88% 22%,rgba(246,205,160,.28),transparent 62%),radial-gradient(720px 520px at 50% 108%,rgba(168,216,190,.26),transparent 62%)}
-html[data-theme="dark"] .lg-ambient{background:radial-gradient(560px 380px at 12% -4%,rgba(64,110,160,.34),transparent 62%),radial-gradient(640px 460px at 88% 22%,rgba(150,110,60,.20),transparent 62%),radial-gradient(720px 520px at 50% 108%,rgba(50,110,90,.24),transparent 62%)}
+.lg-ambient{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(560px 380px at 12% -4%,rgba(232,190,138,.32),transparent 62%),radial-gradient(640px 460px at 88% 22%,rgba(246,205,160,.28),transparent 62%),radial-gradient(720px 520px at 50% 108%,rgba(168,216,190,.26),transparent 62%)}
+html[data-theme="dark"] .lg-ambient{background:radial-gradient(560px 380px at 12% -4%,rgba(143,90,43,.34),transparent 62%),radial-gradient(640px 460px at 88% 22%,rgba(150,110,60,.20),transparent 62%),radial-gradient(720px 520px at 50% 108%,rgba(50,110,90,.24),transparent 62%)}
 /* The top bar turns to frosted glass; its items keep their places. */
 .pageTop{background:rgba(248,245,240,.72);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
 html[data-theme="dark"] .pageTop{background:rgba(30,36,43,.72)}
-.themeBtn{background:rgba(255,253,249,.55);-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5)}
-html[data-theme="dark"] .themeBtn{background:rgba(38,46,55,.55)}
+.themeBtn{background:rgba(255,249,240,.55);-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5)}
+html[data-theme="dark"] .themeBtn{background:rgba(46,33,26,.55)}
 </style>
 <style id="lgScrollLock">
 /* 防横滚补强（与主页同款）：玻璃出血区不许撑出横向滚动，弹窗锁定 */
@@ -2817,8 +2817,8 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 .sensModal{overflow:hidden !important}
 
 #reactBadge{display:none !important}
-#tierTicker{position:fixed;right:10px;bottom:10px;z-index:65;width:96px;height:24px;border-radius:999px;overflow:hidden;background:rgba(255,253,249,.6);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border:1px solid rgba(127,168,201,.35);color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em;display:flex;align-items:center;pointer-events:none}
-html[data-theme="dark"] #tierTicker{background:rgba(38,46,55,.6)}
+#tierTicker{position:fixed;right:10px;bottom:10px;z-index:65;width:96px;height:24px;border-radius:999px;overflow:hidden;background:rgba(255,249,240,.6);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border:1px solid rgba(198,143,87,.35);color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em;display:flex;align-items:center;pointer-events:none}
+html[data-theme="dark"] #tierTicker{background:rgba(46,33,26,.6)}
 #tierTicker .ttTrack{display:flex;white-space:nowrap;animation:ttScroll 5s linear infinite;will-change:transform}
 #tierTicker .ttTrack span{flex:0 0 auto}
 @keyframes ttScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
@@ -2835,9 +2835,9 @@ html[data-theme="dark"] #tierTicker{background:rgba(38,46,55,.6)}
 <main class="wrap">
   <p class="intro">在这里可以和artist聊天：每位 artist 都有自己的chat，发消息只有你和artist 看得到。选择一位artist卡片，进入房间chat。</p>
   <div class="roomCards" id="roomCards" hidden>
-    <a class="roomCard" href="../rosie/pro/" onclick="return enterRoom(event, 'rosie', 'rosie')">
-      <img class="roomCardAva" src="../avatar-head.webp" alt="">
-      <span class="roomCardMeta"><span class="roomCardName">rosie <span class="artistChip">artist</span></span><span class="roomCardSub">花栗鼠本鼠，天天营业中</span></span>
+    <a class="roomCard" href="../rosie/pro/" onclick="return enterRoom(event, 'rosie', '土豆串')">
+      <img class="roomCardAva" src="../potato-avatar.webp" alt="">
+      <span class="roomCardMeta"><span class="roomCardName">土豆串 <span class="artistChip">artist</span></span><span class="roomCardSub">小土豆本豆，天天营业中</span></span>
       <span class="roomCardGo">进入 →</span>
     </a>
     <a class="roomCard" href="../nirin/pro/" onclick="return enterRoom(event, 'nirin', 'NIRIN')">
